@@ -107,20 +107,27 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 <p class="text-[10px] text-pink-800 leading-relaxed">يرجى إتمام مسح بصمة الوجه ورفع صورة واضحة للبنت تطابق بصمة الوجه مع تأكيد أن العمر لا يقل عن 18 عاماً.</p>
 
-<!-- الخطوة 1: رفع صورة البنت لمطابقتها مع بصمة الوجه -->
-<div class="bg-white rounded-xl p-2.5 border border-pink-100 flex items-center justify-between gap-2">
+<!-- الخطوة 1: تصوير الوجه بالكاميرا الحية + رفع صورة مكمّلة لمطابقتها مع بصمة الوجه -->
+<div class="bg-white rounded-xl p-2.5 border border-pink-100 space-y-2">
+<div class="flex items-center justify-between gap-2">
 <div class="flex items-center gap-2 min-w-0">
 <span id="photo-match-icon" class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
 <div id="girl-match-photo-preview" class="w-9 h-9 rounded-full bg-pink-50 border border-pink-200 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-pink-600">♀</div>
-<div class="truncate">
-<div class="text-[11px] font-extrabold text-slate-800">صورة البنت المطابقة لبصمة الوجه</div>
-<div id="girl-photo-match-status" class="text-[10px] text-slate-400 truncate">مطلوب رفع صورة واضحة للبنت</div>
+<div class="min-w-0">
+<div class="text-[11px] font-extrabold text-slate-800">تصوير الوجه بالكاميرا + رفع صورة مكمّلة</div>
+<div id="girl-photo-match-status" class="text-[10px] text-slate-400 truncate">مطلوب تصوير الوجه بالكاميرا ورفع الصورة المكمّلة</div>
 </div>
 </div>
-<label class="cursor-pointer bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0">
-  <span>رفع صورة</span>
+</div>
+<div class="grid grid-cols-2 gap-1.5 pt-0.5">
+<button type="button" onclick="openGirlVerificationCamera()" class="bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+  <span>📷</span><span id="btn-cam-capture-label">تصوير بالكاميرا</span>
+</button>
+<label class="cursor-pointer bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+  <span>🖼️</span><span id="btn-upload-extra-label">رفع صورة مكمّلة</span>
   <input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
 </label>
+</div>
 </div>
 
 <!-- الخطوة 2: بصمة الوجه ومطابقتها مع صورة البنت -->
@@ -667,6 +674,34 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   </nav>
 </section>
 
+
+<!-- نافذة تصوير الوجه المباشر للتوثيق -->
+<div id="girl-camera-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex flex-col justify-between p-4 text-white">
+  <div class="flex items-center justify-between pt-1">
+    <div>
+      <h3 class="text-sm font-black">📸 تصوير الوجه المباشر للتوثيق</h3>
+      <p class="text-[10px] text-purple-200">اجعلي وجهك واضحاً داخل الإطار ثم التقطي الصورة</p>
+    </div>
+    <button type="button" onclick="closeGirlVerificationCamera()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center">✕</button>
+  </div>
+
+  <div class="relative flex-1 my-3 rounded-3xl overflow-hidden bg-slate-950 border-2 border-pink-400/60 flex items-center justify-center shadow-2xl">
+    <video id="girl-verify-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
+    <canvas id="girl-verify-canvas" class="hidden"></canvas>
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <div class="w-44 h-56 rounded-[50%] border-2 border-dashed border-emerald-400/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+    </div>
+    <div id="girl-camera-status" class="pointer-events-none absolute bottom-3 left-3 right-3 text-center text-[11px] font-extrabold bg-black/65 px-3 py-1 rounded-full text-emerald-300">
+      الكاميرا الحية نشطة...
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2.5 pb-1">
+    <button type="button" onclick="closeGirlVerificationCamera()" class="py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">إلغاء</button>
+    <button type="button" onclick="captureGirlVerificationPhoto()" class="py-3 rounded-2xl bg-gradient-to-l from-pink-600 to-purple-600 hover:opacity-95 text-white text-xs font-black shadow-lg">التقاط الصورة ✓</button>
+  </div>
+</div>
+
 <!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div class="bg-white w-full rounded-3xl p-5 shadow-2xl">
@@ -736,6 +771,8 @@ let authMode = 'signup';
 let selectedGender = 'male';
 let signupAvatarData = null;
 let girlPhotoMatched = false;
+let girlCameraCaptured = false;
+let girlExtraPhotoUploaded = false;
 let girlMatchPhotoData = null;
 let faceVerified = false;
 let biometricStream = null;
@@ -1089,7 +1126,8 @@ function isAge18Confirmed() {
 
 function refreshVerificationStatusUI() {
   const ageOk = isAge18Confirmed();
-  const photoOk = girlPhotoMatched;
+  const photoOk = girlCameraCaptured && girlExtraPhotoUploaded;
+  girlPhotoMatched = photoOk;
   const faceOk = faceVerified;
 
   const pIcon = document.getElementById('photo-match-icon');
@@ -1118,34 +1156,143 @@ function refreshVerificationStatusUI() {
   }
 }
 
+function updateGirlPhotoCombinedStatus() {
+  const st = document.getElementById('girl-photo-match-status');
+  if (!st) return;
+  if (girlCameraCaptured && girlExtraPhotoUploaded) {
+    st.textContent = faceVerified ? 'الكاميرا والصورة المكمّلة متطابقتان ✓' : 'تم التقاط الكاميرا ورفع الصورة المكمّلة - ابدئي بصمة الوجه';
+  } else if (girlCameraCaptured && !girlExtraPhotoUploaded) {
+    st.textContent = 'تم التقاط الكاميرا ✓ • تبقّى رفع الصورة المكمّلة';
+  } else if (!girlCameraCaptured && girlExtraPhotoUploaded) {
+    st.textContent = 'تم رفع الصورة المكمّلة ✓ • تبقّى تصوير الوجه بالكاميرا';
+  } else {
+    st.textContent = 'مطلوب تصوير الوجه بالكاميرا ورفع الصورة المكمّلة';
+  }
+}
+
 function handleGirlMatchPhotoUpload(e) {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   readImageAsDataURL(file, (dataUrl) => {
-    girlMatchPhotoData = dataUrl;
+    girlExtraPhotoUploaded = true;
+    if (!girlMatchPhotoData) girlMatchPhotoData = dataUrl;
     if (!signupAvatarData) {
       signupAvatarData = dataUrl;
       const sp = document.getElementById('signup-avatar-preview');
       if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
     }
     const prev = document.getElementById('girl-match-photo-preview');
-    if (prev) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
-    const st = document.getElementById('girl-photo-match-status');
-    if (st) st.textContent = faceVerified ? 'مطابقة مع بصمة الوجه ✓' : 'تم رفع الصورة - يرجى إتمام بصمة الوجه';
-    girlPhotoMatched = true;
+    if (prev && !girlCameraCaptured) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+    const upLbl = document.getElementById('btn-upload-extra-label');
+    if (upLbl) upLbl.textContent = 'مكمّل ✓';
+    updateGirlPhotoCombinedStatus();
     refreshVerificationStatusUI();
-    showToast('تم رفع صورة البنت بنجاح', 'success');
+    showToast('تم رفع الصورة المكمّلة بنجاح', 'success');
   });
 }
 
+let girlVerifyStream = null;
+
+function applyCapturedGirlVerificationImage(dataUrl) {
+  girlCameraCaptured = true;
+  girlMatchPhotoData = dataUrl;
+  signupAvatarData = dataUrl;
+  const sp = document.getElementById('signup-avatar-preview');
+  if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+  const prev = document.getElementById('girl-match-photo-preview');
+  if (prev) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+  const camLbl = document.getElementById('btn-cam-capture-label');
+  if (camLbl) camLbl.textContent = 'تم التصوير ✓';
+  updateGirlPhotoCombinedStatus();
+  refreshVerificationStatusUI();
+}
+
+async function openGirlVerificationCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('المتصفح لا يدعم الكاميرا المباشرة هنا، يمكنك استخدام زر رفع الصورة', 'warning');
+    return;
+  }
+  const modal = document.getElementById('girl-camera-modal');
+  const video = document.getElementById('girl-verify-video');
+  const statusEl = document.getElementById('girl-camera-status');
+  modal.classList.remove('hidden');
+  statusEl.textContent = 'جارٍ تشغيل الكاميرا...';
+  try {
+    girlVerifyStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640, max: 854 }, height: { ideal: 480, max: 480 } },
+      audio: false
+    });
+    video.srcObject = girlVerifyStream;
+    statusEl.textContent = 'الكاميرا مفتوحة • ضعي وجهك في الإطار ثم التقطي الصورة';
+  } catch (err) {
+    statusEl.textContent = 'تعذر فتح الكاميرا (تحققي من إذن الكاميرا في المتصفح)';
+    showToast('يرجى السماح بالوصول إلى الكاميرا أو استخدام زر رفع الصورة', 'warning');
+  }
+}
+
+function closeGirlVerificationCamera() {
+  if (girlVerifyStream) {
+    girlVerifyStream.getTracks().forEach(t => t.stop());
+    girlVerifyStream = null;
+  }
+  const video = document.getElementById('girl-verify-video');
+  if (video) video.srcObject = null;
+  document.getElementById('girl-camera-modal').classList.add('hidden');
+}
+
+function captureGirlVerificationPhoto() {
+  const video = document.getElementById('girl-verify-video');
+  const canvas = document.getElementById('girl-verify-canvas');
+  if (!video || !video.videoWidth) {
+    showToast('الكاميرا غير جاهزة بعد، انتظري لحظة أو استخدمي رفع الصورة', 'warning');
+    return;
+  }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  closeGirlVerificationCamera();
+  applyCapturedGirlVerificationImage(dataUrl);
+  showToast('تم التقاط صورة الوجه من الكاميرا بنجاح!', 'success');
+}
+
 async function startFaceBiometricScan() {
-  if (!girlPhotoMatched) {
-    showToast('يرجى رفع صورة البنت أولاً ليتم مطابقتها مع بصمة الوجه', 'warning');
+  if (!girlCameraCaptured) {
+    showToast('يرجى تصوير الوجه بالكاميرا الحية أولاً', 'warning');
+    return;
+  }
+  if (!girlExtraPhotoUploaded) {
+    showToast('يرجى رفع الصورة المكمّلة لتكتمل المطابقة مع الكاميرا', 'warning');
     return;
   }
   const vp = document.getElementById('face-scan-viewport');
+  const bioVideo = document.getElementById('biometric-video');
+  const bioFallback = document.getElementById('biometric-fallback');
   vp.classList.remove('hidden');
   faceVerified = false;
+
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !biometricStream) {
+    try {
+      biometricStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640, max: 854 }, height: { ideal: 480, max: 480 } },
+        audio: false
+      });
+      if (bioVideo) {
+        bioVideo.srcObject = biometricStream;
+        bioVideo.classList.remove('hidden');
+      }
+      if (bioFallback) bioFallback.classList.add('hidden');
+    } catch {
+      if (bioVideo) bioVideo.classList.add('hidden');
+      if (bioFallback) bioFallback.classList.remove('hidden');
+    }
+  }
+
   let progress = 0;
   clearInterval(faceScanTimer);
   faceScanTimer = setInterval(() => {
@@ -1153,6 +1300,15 @@ async function startFaceBiometricScan() {
     document.getElementById('face-scan-progress-badge').textContent = `${Math.min(progress,100)}%`;
     if (progress >= 100) {
       clearInterval(faceScanTimer);
+      if (biometricStream) {
+        biometricStream.getTracks().forEach(t => t.stop());
+        biometricStream = null;
+      }
+      if (bioVideo) {
+        bioVideo.srcObject = null;
+        bioVideo.classList.add('hidden');
+      }
+      if (bioFallback) bioFallback.classList.remove('hidden');
       faceVerified = true;
       const fSt = document.getElementById('face-status-text');
       if (fSt) fSt.textContent = 'تم مسح بصمة الوجه ومطابقتها مع الصورة ✓';
@@ -1173,7 +1329,8 @@ async function handleAuthSubmit(e) {
   if (authMode === 'signup') {
     if (!name) return showToast('يرجى إدخال الاسم','error');
     if (selectedGender==='female') {
-      if (!girlPhotoMatched) return showToast('يرجى رفع صورة البنت لمطابقتها مع بصمة الوجه','error');
+      if (!girlCameraCaptured) return showToast('يرجى تصوير الوجه بالكاميرا الحية للتوثيق','error');
+      if (!girlExtraPhotoUploaded) return showToast('يرجى رفع الصورة المكمّلة مع تصوير الكاميرا','error');
       if (!faceVerified) return showToast('يرجى إتمام مسح بصمة الوجه ومطابقتها مع الصورة','error');
       if (!isAge18Confirmed()) return showToast('يجب تأكيد أن العمر لا يقل عن 18 عاماً','error');
     }
