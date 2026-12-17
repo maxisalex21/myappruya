@@ -9,11 +9,11 @@
 body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 ::-webkit-scrollbar{width:3px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:rgba(139,44,245,.25);border-radius:10px}
+::-webkit-scrollbar-thumb{background:rgba(219,39,119,.3);border-radius:10px}
 .mirror-video{transform:scaleX(-1)}
-.treasure-banner-bg{background:radial-gradient(circle at 20% 50%,#6d28d9 0%,#3b0764 48%,#1e0536 100%)}
-.invite-coins-banner{background:linear-gradient(90deg,#6324f5 0%,#8a4fff 55%,#b993ff 100%)}
-.card-gradient-overlay{background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.82) 100%)}
+.treasure-banner-bg{background:radial-gradient(circle at 20% 50%,#db2777 0%,#9d174d 52%,#500724 100%)}
+.invite-coins-banner{background:linear-gradient(90deg,#ec4899 0%,#f472b6 55%,#fbcfe8 100%)}
+.card-gradient-overlay{background:linear-gradient(180deg,rgba(80,7,36,.18) 0%,rgba(0,0,0,0) 40%,rgba(59,7,34,.84) 100%)}
 .starburst-badge{clip-path:polygon(50% 0%,63% 10%,79% 6%,84% 21%,98% 28%,92% 43%,100% 57%,87% 67%,88% 83%,72% 85%,64% 99%,50% 91%,36% 99%,28% 85%,12% 83%,13% 67%,0% 57%,8% 43%,2% 28%,16% 21%,21% 6%,37% 10%)}
 @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.3)}}
 .online-dot{animation:pulse-dot 1.8s infinite ease-in-out}
@@ -25,127 +25,125 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 .face-scan-beam{animation:scan-line 2.2s infinite ease-in-out}
 @keyframes earn-pop{0%{transform:scale(1)}50%{transform:scale(1.35);color:#34d399}100%{transform:scale(1)}}
 .earn-pop{animation:earn-pop .6s ease-out}
-.level-bg{background:linear-gradient(135deg,#2d1b69 0%,#4c1d95 50%,#1e1b4b 100%)}
-.withdraw-bg{background:linear-gradient(135deg,#7c3aed 0%,#a855f7 60%,#c084fc 100%)}
+.level-bg{background:linear-gradient(135deg,#831843 0%,#be185d 52%,#500724 100%)}
+.withdraw-bg{background:linear-gradient(135deg,#db2777 0%,#ec4899 60%,#f9a8d4 100%)}
 .hidden-imp{display:none!important}
 
-.chat-item-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .15s}
-.chat-item-row:hover{background:#faf5ff}
+.chat-item-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #fce7f3;cursor:pointer;transition:background .15s}
+.chat-item-row:hover{background:#fdf2f8}
 .chat-unread-badge{background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 
 </style>
 </head>
-<body class="bg-slate-200 text-slate-900 min-h-screen flex items-center justify-center p-0 sm:p-4 select-none">
+<body class="bg-pink-100 text-slate-900 min-h-screen flex items-center justify-center p-0 sm:p-4 select-none">
 
-<div id="app-shell" class="w-full sm:w-[400px] h-screen sm:h-[810px] bg-white sm:rounded-[2.5rem] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden flex flex-col relative">
+<div id="app-shell" class="w-full sm:w-[400px] h-screen sm:h-[810px] bg-pink-50 sm:rounded-[2.5rem] sm:border-[8px] sm:border-pink-950 shadow-2xl overflow-hidden flex flex-col relative">
 
 <!-- شريط الحالة -->
-<div class="bg-white px-5 pt-2.5 pb-1 flex justify-between items-center text-[11px] text-slate-700 z-30 shrink-0">
+<div class="bg-pink-50 px-5 pt-2.5 pb-1 flex justify-between items-center text-[11px] text-pink-950 z-30 shrink-0">
 <div class="flex items-center gap-1.5 font-bold">
   <span id="server-status-dot" class="w-2 h-2 rounded-full bg-amber-400" title="حالة الاتصال بالخادم"></span>
   <span>Ruya رؤيا</span>
 </div>
 <div class="flex items-center gap-1.5">
-<svg class="w-3.5 h-3.5 text-slate-700" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+<svg class="w-3.5 h-3.5 text-pink-900" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
 
-<span class="border border-slate-400 rounded px-1 text-[9px] font-extrabold">480p</span>
+<span class="border border-pink-300 rounded px-1 text-[9px] font-extrabold">480p</span>
 </div>
 </div>
 
 <div id="toast-container" class="absolute top-12 left-3 right-3 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 <!-- ============ 1. شاشة التسجيل ============ -->
-<section id="screen-auth" class="flex-1 flex flex-col justify-between p-5 bg-white overflow-y-auto">
+<section id="screen-auth" class="flex-1 flex flex-col justify-between p-5 bg-pink-50 overflow-y-auto">
 <div class="text-center mt-1">
-<div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-lg shadow-purple-500/30 mb-2" style="background:linear-gradient(135deg,#8B2CF5,#EC4899)">
+<div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-lg shadow-pink-500/30 mb-2" style="background:linear-gradient(135deg,#ec4899,#db2777)">
 <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
 </div>
-<h1 class="text-xl font-black text-slate-900">Ruya رؤيا</h1>
-<p class="text-[11px] text-slate-500 mt-0.5">دردشة فيديو مباشرة • جودة اقتصادية 480p</p>
-<div class="mt-2 inline-flex items-center gap-1.5 bg-purple-50 border border-purple-200 text-purple-700 text-[11px] font-bold px-3 py-1 rounded-full">
+<h1 class="text-xl font-black text-pink-950">Ruya رؤيا</h1>
+<p class="text-[11px] text-pink-700 mt-0.5">دردشة فيديو مباشرة • جودة اقتصادية 480p</p>
+<div class="mt-2 inline-flex items-center gap-1.5 bg-pink-100 border border-pink-300 text-pink-800 text-[11px] font-bold px-3 py-1 rounded-full">
 <span>🎁</span><span>هدية الترحيب: <b>20 ثانية مجانية + 3 مطابقات</b></span>
 </div>
 </div>
 
 <div class="my-3">
-<div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl mb-3">
-<button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-xs font-extrabold rounded-xl bg-white text-slate-900 shadow-sm transition-all">إنشاء حساب جديد</button>
-<button type="button" id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition-all">تسجيل الدخول</button>
+<div class="grid grid-cols-2 bg-pink-100/90 p-1 rounded-2xl mb-3">
+<button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm transition-all">إنشاء حساب جديد</button>
+<button type="button" id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-xs font-bold rounded-xl text-pink-700 hover:text-pink-950 transition-all">تسجيل الدخول</button>
 </div>
 
 <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-2.5">
 <!-- إضافة صورة الملف الشخصي للولد والبنت أثناء التسجيل -->
 <div id="field-avatar-wrapper" class="flex flex-col items-center gap-1.5 py-1">
   <label class="relative cursor-pointer group">
-    <div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-slate-100 border-2 border-dashed border-purple-400 flex items-center justify-center overflow-hidden text-purple-600 font-black text-xl">
+    <div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-pink-400 flex items-center justify-center overflow-hidden text-pink-600 font-black text-xl">
       <span>📷</span>
     </div>
-    <span class="absolute bottom-0 left-0 w-5 h-5 rounded-full bg-purple-600 text-white text-[11px] font-black flex items-center justify-center shadow">+</span>
+    <span class="absolute bottom-0 left-0 w-5 h-5 rounded-full bg-pink-600 text-white text-[11px] font-black flex items-center justify-center shadow">+</span>
     <input type="file" id="input-signup-avatar" accept="image/*" onchange="handleSignupAvatarUpload(event)" class="hidden">
   </label>
-  <span class="text-[10px] font-bold text-slate-500">إضافة صورة شخصية (اختياري للولد والبنت)</span>
+  <span class="text-[10px] font-bold text-pink-700">إضافة صورة شخصية (اختياري للولد والبنت)</span>
 </div>
 
 <div id="field-name-wrapper">
-<label class="block text-xs font-bold text-slate-700 mb-1">الاسم المستعار</label>
-<input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-purple-500 focus:bg-white transition">
+<label class="block text-xs font-bold text-pink-950 mb-1">الاسم المستعار</label>
+<input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition">
 </div>
 
 <div id="field-gender-wrapper">
-<label class="block text-xs font-bold text-slate-700 mb-1">تحديد الجنس</label>
+<label class="block text-xs font-bold text-pink-950 mb-1">تحديد الجنس</label>
 <div class="grid grid-cols-2 gap-2">
-<button type="button" id="gender-btn-male" onclick="selectGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-purple-600 bg-purple-50 text-purple-900 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♂️</span><span>ذكر</span></button>
-<button type="button" id="gender-btn-female" onclick="selectGender('female')" class="py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♀️</span><span>أنثى</span></button>
+<button type="button" id="gender-btn-male" onclick="selectGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♂️</span><span>ذكر</span></button>
+<button type="button" id="gender-btn-female" onclick="selectGender('female')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♀️</span><span>أنثى</span></button>
 </div>
 </div>
 
-<!-- توثيق الإناث الحقيقي (بث مباشر حقيقي من الكاميرا + فحص حيوية الوجه ومطابقة البكسل + رمز تحقق يكتب في الكاميرا) -->
-<div id="female-verification-box" class="hidden bg-pink-50/90 border border-pink-200 rounded-2xl p-3 space-y-2.5">
+<!-- توثيق الإناث الحقيقي -->
+<div id="female-verification-box" class="hidden bg-pink-100/90 border border-pink-300 rounded-2xl p-3 space-y-2.5">
 <div class="flex items-center justify-between">
-<span class="text-xs font-black text-pink-900">🛡️ توثيق الحساب الأنثوي الحقيقي (إجباري)</span>
+<span class="text-xs font-black text-pink-950">🛡️ توثيق الحساب الأنثوي الحقيقي (إجباري)</span>
 <span id="verification-status-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">غير مكتمل</span>
 </div>
-<p class="text-[10px] text-pink-800 leading-relaxed">يُمنع الاعتماد على صورة ثابتة أو صورة سابقة أو أي جسم غير وجه حقيقي. يجب تشغيل الكاميرا الحية، تنفيذ حركة حقيقية أثناء الفحص، ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
+<p class="text-[10px] text-pink-900 leading-relaxed">يُمنع الاعتماد على صورة ثابتة أو صورة سابقة أو أي جسم غير وجه حقيقي. يجب تشغيل الكاميرا الحية، تنفيذ حركة حقيقية أثناء الفحص، ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
 
-<!-- الخطوة 1: تصوير حي حقيقي بالكاميرا + رفع صورة مكمّلة تطابق الوجه الحي -->
-<div class="bg-white rounded-xl p-2.5 border border-pink-100 space-y-2">
+<div class="bg-white rounded-xl p-2.5 border border-pink-200 space-y-2">
 <div class="flex items-center justify-between gap-2">
 <div class="flex items-center gap-2 min-w-0">
-<span id="photo-match-icon" class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
+<span id="photo-match-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
 <div id="girl-match-photo-preview" class="w-9 h-9 rounded-full bg-pink-50 border border-pink-200 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-pink-600">♀</div>
 <div class="min-w-0">
 <div class="text-[11px] font-extrabold text-slate-800">تصوير وجه حقيقي بالكاميرا + صورة مكمّلة متطابقة</div>
-<div id="girl-photo-match-status" class="text-[10px] text-slate-400 truncate">مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة</div>
+<div id="girl-photo-match-status" class="text-[10px] text-slate-500 truncate">مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة</div>
 </div>
 </div>
 </div>
 <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-<button type="button" onclick="openGirlVerificationCamera()" class="bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+<button type="button" onclick="openGirlVerificationCamera()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
   <span>📷</span><span id="btn-cam-capture-label">تصوير حي بالكاميرا</span>
 </button>
-<label class="cursor-pointer bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+<label class="cursor-pointer bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
   <span>🖼️</span><span id="btn-upload-extra-label">رفع صورة مكمّلة</span>
   <input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
 </label>
 </div>
 </div>
 
-<!-- الخطوة 2: فحص حيوية الوجه الحقيقي (Liveness) ومطابقة الكاميرا مع الصورة المكمّلة -->
-<div class="bg-white rounded-xl p-2.5 border border-pink-100">
+<div class="bg-white rounded-xl p-2.5 border border-pink-200">
 <div class="flex items-center justify-between gap-2">
 <div class="flex items-center gap-2">
-<span id="face-check-icon" class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">2</span>
+<span id="face-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">2</span>
 <div>
 <div class="text-[11px] font-extrabold text-slate-800">فحص الحيوية الحية ومطابقة الصور</div>
-<div id="face-status-text" class="text-[10px] text-slate-400">يتطلب كاميرا حية حقيقية + حركة وجه + تطابق الصور</div>
+<div id="face-status-text" class="text-[10px] text-slate-500">يتطلب كاميرا حية حقيقية + حركة وجه + تطابق الصور</div>
 </div>
 </div>
-<button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0">فحص الحيوية</button>
+<button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0">فحص الحيوية</button>
 </div>
-<div id="face-scan-viewport" class="hidden mt-2.5 relative h-40 rounded-xl overflow-hidden bg-slate-950 border border-purple-400/50 flex items-center justify-center">
+<div id="face-scan-viewport" class="hidden mt-2.5 relative h-40 rounded-xl overflow-hidden bg-pink-950 border border-pink-400/50 flex items-center justify-center">
 <video id="biometric-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
 <canvas id="biometric-motion-canvas" class="hidden"></canvas>
-<div id="biometric-fallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-purple-950 to-slate-950 text-white px-3 text-center">
+<div id="biometric-fallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-pink-950 to-rose-950 text-white px-3 text-center">
 <span class="text-[10px] text-rose-300 font-bold">تعذر تشغيل الكاميرا الحية — التوثيق يتطلب كاميرا حقيقية نشطة</span>
 </div>
 <div id="liveness-challenge-badge" class="hidden absolute top-2 left-2 right-2 bg-black/75 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg text-center">
@@ -157,10 +155,9 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 
-<!-- الخطوة 3: تأكيد أن العمر لا يقل عن 18 عاماً -->
-<label class="bg-white rounded-xl p-2.5 border border-pink-100 flex items-center justify-between gap-2 cursor-pointer">
+<label class="bg-white rounded-xl p-2.5 border border-pink-200 flex items-center justify-between gap-2 cursor-pointer">
   <div class="flex items-center gap-2">
-    <span id="age18-check-icon" class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
+    <span id="age18-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
     <div>
       <div class="text-[11px] font-extrabold text-slate-800">تأكيد العمر (18 سنة فأكثر)</div>
       <div class="text-[10px] text-slate-500">أقر بأن عمري لا يقل عن 18 عاماً</div>
@@ -171,44 +168,42 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 
 <div>
-<label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
-<input type="text" id="input-email" required placeholder="name@example.com" class="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-purple-500 focus:bg-white transition" dir="ltr">
+<label class="block text-xs font-bold text-pink-950 mb-1">البريد الإلكتروني</label>
+<input type="text" id="input-email" required placeholder="name@example.com" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
 </div>
 
 <div>
-<label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
-<input type="password" id="input-password" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-purple-500 focus:bg-white transition" dir="ltr">
+<label class="block text-xs font-bold text-pink-950 mb-1">كلمة المرور</label>
+<input type="password" id="input-password" required placeholder="••••••••" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
 </div>
 
-<button type="submit" id="auth-submit-btn" class="w-full text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-purple-500/30 transition transform active:scale-[.98] flex items-center justify-center gap-2 text-xs" style="background:linear-gradient(90deg,#8B2CF5,#A855F7)"><span>إنشاء حساب جديد</span></button>
+<button type="submit" id="auth-submit-btn" class="w-full text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-pink-500/30 transition transform active:scale-[.98] flex items-center justify-center gap-2 text-xs" style="background:linear-gradient(90deg,#ec4899,#db2777)"><span>إنشاء حساب جديد</span></button>
 </form>
 </div>
-
-
 </section>
 
-<!-- ============ 2. الشاشة الرئيسية = الاتصال الخاص ============ -->
-<section id="screen-home" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
-<header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-white z-20 shrink-0">
+<!-- ============ 2. الشاشة الرئيسية ============ -->
+<section id="screen-home" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
+<header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-pink-50 z-20 shrink-0">
 <div class="flex items-baseline gap-4">
-<button onclick="switchFeedTab('popular')" id="feed-tab-popular" class="relative text-xl font-black text-slate-900 pb-1.5 transition">رائج<span class="tab-indicator absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-slate-900 rounded-full"></span></button>
-<button onclick="switchFeedTab('new')" id="feed-tab-new" class="relative text-lg font-bold text-slate-400 hover:text-slate-600 pb-1.5 transition">جديد<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-slate-900 rounded-full"></span></button>
-<button onclick="switchFeedTab('posts')" id="feed-tab-posts" class="relative text-lg font-bold text-slate-400 hover:text-slate-600 pb-1.5 transition">المنشورات<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-slate-900 rounded-full"></span></button>
+<button onclick="switchFeedTab('popular')" id="feed-tab-popular" class="relative text-xl font-black text-pink-950 pb-1.5 transition">رائج<span class="tab-indicator absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
+<button onclick="switchFeedTab('new')" id="feed-tab-new" class="relative text-lg font-bold text-pink-400 hover:text-pink-700 pb-1.5 transition">جديد<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
+<button onclick="switchFeedTab('posts')" id="feed-tab-posts" class="relative text-lg font-bold text-pink-400 hover:text-pink-700 pb-1.5 transition">المنشورات<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
 </div>
 
 <div class="flex items-center gap-1.5">
-<button onclick="navigateTo('packages')" class="flex items-center gap-1 bg-slate-100 hover:bg-amber-50 border border-slate-200 px-2 py-1 rounded-full transition">
-<span id="header-coins-count" class="text-[11px] font-black text-slate-900">0</span>
+<button onclick="navigateTo('packages')" class="flex items-center gap-1 bg-white hover:bg-pink-100 border border-pink-200 px-2 py-1 rounded-full transition">
+<span id="header-coins-count" class="text-[11px] font-black text-pink-950">0</span>
 <span class="w-4 h-4 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border border-amber-600/30 text-[9px] font-black text-amber-950 flex items-center justify-center">C</span>
-<span class="text-[10px] text-slate-300">|</span>
-<span id="header-seconds-badge" class="text-[11px] font-extrabold text-[#8B2CF5]">20ث</span>
+<span class="text-[10px] text-pink-200">|</span>
+<span id="header-seconds-badge" class="text-[11px] font-extrabold text-[#db2777]">20ث</span>
 </button>
 
-<button onclick="navigateTo('packages')" title="متجر العُملات" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-800 transition">
+<button onclick="navigateTo('packages')" title="متجر العُملات" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900 transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
 </button>
 
-<button onclick="cycleCountryFilter()" title="تصفية حسب الدولة" class="relative w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-800 transition">
+<button onclick="cycleCountryFilter()" title="تصفية حسب الدولة" class="relative w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900 transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
 <span id="country-filter-dot" class="hidden absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full"></span>
 </button>
@@ -216,36 +211,34 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </header>
 
 <div class="flex-1 overflow-y-auto px-3 pb-20">
-<div id="active-filter-bar" class="hidden mb-2 px-3 py-1.5 bg-purple-50 border border-purple-200 rounded-xl flex items-center justify-between text-xs">
-<span class="font-bold text-purple-800">الدولة المحددة: <b id="active-country-name">الكل</b></span>
-<button onclick="resetCountryFilter()" class="text-purple-600 font-extrabold text-[11px]">إظهار الكل</button>
+<div id="active-filter-bar" class="hidden mb-2 px-3 py-1.5 bg-pink-100 border border-pink-300 rounded-xl flex items-center justify-between text-xs">
+<span class="font-bold text-pink-900">الدولة المحددة: <b id="active-country-name">الكل</b></span>
+<button onclick="resetCountryFilter()" class="text-pink-700 font-extrabold text-[11px]">إظهار الكل</button>
 </div>
 
-<!-- بانر الربح/الشحن -->
 <div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'earnings' : 'packages')" class="cursor-pointer treasure-banner-bg rounded-xl p-3 mb-2.5 flex items-center justify-between relative overflow-hidden shadow-md active:scale-[.99] transition">
-<div class="absolute -right-4 -bottom-6 w-24 h-24 bg-purple-500/30 rounded-full blur-xl"></div>
+<div class="absolute -right-4 -bottom-6 w-24 h-24 bg-pink-400/30 rounded-full blur-xl"></div>
 <div class="relative z-10 pr-1">
 <h3 class="text-[#FFD75E] font-black text-sm leading-snug drop-shadow">اربح من مكالماتك الآن!</h3>
-<span class="inline-block mt-1 text-[10px] text-purple-100 bg-white/15 px-2.5 py-0.5 rounded-full font-bold">
+<span class="inline-block mt-1 text-[10px] text-pink-100 bg-white/15 px-2.5 py-0.5 rounded-full font-bold">
 <span id="banner-sub-text">مطابقة 110 • خاص 200 • 1100 حبة = $1</span>
 </span>
 </div>
 <div class="relative z-10 w-20 h-14 flex items-center justify-center animate-chest">
 <svg viewBox="0 0 120 85" class="w-full h-full drop-shadow-lg">
-<rect x="28" y="34" width="64" height="38" rx="6" fill="#581c87" stroke="#fbbf24" stroke-width="3.5"/>
-<path d="M26 36 Q60 12 94 36 Z" fill="#7e22ce" stroke="#fbbf24" stroke-width="3.5"/>
+<rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="3.5"/>
+<path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="3.5"/>
 <rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/>
 </svg>
 </div>
 </div>
 
-<!-- شريط الأرباح للبنات -->
 <div id="female-earnings-strip" class="hidden mb-2.5 space-y-2">
-<div class="bg-gradient-to-l from-purple-600 to-pink-600 rounded-xl p-2.5 flex items-center justify-between text-white shadow-sm">
+<div class="bg-gradient-to-l from-pink-600 to-rose-500 rounded-xl p-2.5 flex items-center justify-between text-white shadow-sm">
 <div class="flex items-center gap-2">
 <span class="text-lg">💎</span>
 <div>
-<div class="text-[10px] opacity-80 font-bold">رصيد أرباحك (1100 = $1)</div>
+<div class="text-[10px] opacity-85 font-bold">رصيد أرباحك (1100 = $1)</div>
 <div class="text-sm font-black"><span id="strip-female-coins">0</span> حبة ≈ $<span id="strip-female-usd">0.00</span></div>
 </div>
 </div>
@@ -256,21 +249,21 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div id="users-grid" class="grid grid-cols-2 gap-2.5"></div>
 </div>
 
-<nav class="bg-white border-t border-slate-100 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
-<button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-slate-900">
-<div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
-<span class="w-1.5 h-1.5 rounded-full bg-[#8B2CF5]"></span>
+<nav class="bg-pink-50 border-t border-pink-200 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
+<button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-pink-950">
+<div class="w-7 h-7 rounded-lg bg-pink-600 text-white flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
+<span class="w-1.5 h-1.5 rounded-full bg-[#db2777]"></span>
 </button>
-<button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-slate-500 hover:text-[#8B2CF5] transition">
+<button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-[#db2777] transition">
 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>
 <span class="text-[9px] font-bold">مطابقة</span>
 </button>
-<button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-slate-600 hover:text-slate-900 transition">
-<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
+<button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-800 hover:text-pink-950 transition">
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
 <span id="nav-msg-badge-home" class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
 </button>
-<button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-900 transition">
-<div id="nav-profile-avatar" class="w-8 h-8 rounded-full border-2 border-slate-400 flex items-center justify-center overflow-hidden">
+<button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
+<div id="nav-profile-avatar" class="w-8 h-8 rounded-full border-2 border-pink-400 flex items-center justify-center overflow-hidden">
   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
 </div>
 </button>
@@ -278,57 +271,57 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </section>
 
 <!-- ============ 2.5 شاشة المطابقة العشوائية ============ -->
-<section id="screen-match" class="hidden flex-1 flex flex-col bg-[#F7F7FA] relative overflow-hidden">
+<section id="screen-match" class="hidden flex-1 flex flex-col bg-pink-50 relative overflow-hidden">
 <div class="px-4 pt-3 pb-2 flex items-center justify-between shrink-0 z-20">
-<button onclick="navigateTo('home')" class="w-8 h-8 rounded-full bg-white shadow-sm border border-slate-200 flex items-center justify-center text-slate-700">
+<button onclick="navigateTo('home')" class="w-8 h-8 rounded-full bg-white shadow-sm border border-pink-200 flex items-center justify-center text-pink-800">
 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
 <div class="flex items-center gap-2">
-<div class="flex items-center gap-1.5 bg-purple-50 border border-purple-200 rounded-full px-2.5 py-1">
-<span class="w-4 h-4 rounded-full bg-purple-600 text-white text-[10px] font-black flex items-center justify-center">+</span>
-<span id="match-top-coins" class="text-xs font-black text-purple-800">0</span>
+<div class="flex items-center gap-1.5 bg-white border border-pink-200 rounded-full px-2.5 py-1">
+<span class="w-4 h-4 rounded-full bg-pink-600 text-white text-[10px] font-black flex items-center justify-center">+</span>
+<span id="match-top-coins" class="text-xs font-black text-pink-900">0</span>
 <span class="w-4 h-4 rounded-full bg-amber-400 text-[9px] font-black text-amber-900 flex items-center justify-center">C</span>
 </div>
 </div>
 </div>
 
 <div class="flex-1 relative">
-<div class="absolute inset-0 opacity-60" style="background-image:radial-gradient(circle at 30% 20%,rgba(139,44,245,.06),transparent 40%),radial-gradient(circle at 70% 60%,rgba(236,72,153,.06),transparent 40%)"></div>
+<div class="absolute inset-0 opacity-70" style="background-image:radial-gradient(circle at 30% 20%,rgba(236,72,153,.14),transparent 42%),radial-gradient(circle at 70% 60%,rgba(244,114,182,.18),transparent 42%)"></div>
 <div class="absolute inset-0 flex items-center justify-center">
 <div class="relative w-[320px] h-[360px]">
 <div id="match-radar-users" class="absolute inset-0"></div>
 <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-<div id="match-search-number" class="text-3xl font-black text-slate-900 tracking-tight">0</div>
-<div id="match-search-label" class="text-[11px] text-slate-500 font-bold mt-1">مطابقة الأشخاص القريبين...</div>
+<div id="match-search-number" class="text-3xl font-black text-pink-950 tracking-tight">0</div>
+<div id="match-search-label" class="text-[11px] text-pink-700 font-bold mt-1">مطابقة الأشخاص القريبين...</div>
 </div>
 </div>
 </div>
 </div>
 
 <div class="px-5 pb-8 shrink-0 z-20">
-<button onclick="startMatchmaking()" id="match-action-btn" class="w-full h-14 rounded-full text-white font-black text-base flex items-center justify-center gap-3 shadow-xl shadow-purple-500/30 active:scale-[.98] transition" style="background:linear-gradient(90deg,#A855F7,#C084FC)">
+<button onclick="startMatchmaking()" id="match-action-btn" class="w-full h-14 rounded-full text-white font-black text-base flex items-center justify-center gap-3 shadow-xl shadow-pink-500/30 active:scale-[.98] transition" style="background:linear-gradient(90deg,#ec4899,#f472b6)">
 <span class="text-lg">⚡</span>
 <span id="match-btn-label">مطابقة</span>
 <span class="text-lg">⚡</span>
 </button>
-<p id="match-free-label" class="text-center text-[11px] text-slate-500 font-bold mt-2">لديك 3 مطابقات مجانية (20 ثانية)</p>
+<p id="match-free-label" class="text-center text-[11px] text-pink-700 font-bold mt-2">لديك 3 مطابقات مجانية (20 ثانية)</p>
 </div>
 </section>
 
 <!-- ============ 3. شاشة المكالمة الحقيقية 480p ============ -->
-<section id="screen-call" class="hidden flex-1 flex flex-col bg-slate-950 text-white relative overflow-hidden">
+<section id="screen-call" class="hidden flex-1 flex flex-col bg-pink-950 text-white relative overflow-hidden">
 <div id="remote-partner-stage" class="absolute inset-0 flex flex-col items-center justify-center">
 <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
-<div class="call-wave absolute w-64 h-64 rounded-full bg-purple-500/20"></div>
-<div class="call-wave absolute w-48 h-48 rounded-full bg-pink-500/20" style="animation-delay:.7s"></div>
-<div id="remote-partner-avatar-box" class="relative z-10 w-36 h-36 rounded-full overflow-hidden border-4 border-white/25 shadow-2xl"></div>
+<div class="call-wave absolute w-64 h-64 rounded-full bg-pink-500/20"></div>
+<div class="call-wave absolute w-48 h-48 rounded-full bg-rose-400/20" style="animation-delay:.7s"></div>
+<div id="remote-partner-avatar-box" class="relative z-10 w-36 h-36 rounded-full overflow-hidden border-4 border-pink-200/35 shadow-2xl"></div>
 <div id="remote-partner-meta" class="relative z-10 mt-4 text-center">
 <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 rounded-full text-emerald-300 text-xs font-bold mb-1">
 <span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span>
 <span id="call-quality-label">متصل • جودة 480p</span>
 </div>
 <h3 id="call-partner-name" class="text-2xl font-black text-white">ديانا</h3>
-<p id="call-partner-country" class="text-xs text-purple-200 mt-0.5">🇸🇾 سوريا</p>
+<p id="call-partner-country" class="text-xs text-pink-200 mt-0.5">🇸🇾 سوريا</p>
 </div>
 </div>
 
@@ -359,7 +352,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 <div class="text-left">
 <div id="earn-bar-usd-label" class="text-[10px] text-slate-400 font-bold">≈ $0.00</div>
-<div id="earn-bar-total-label" class="text-[10px] text-purple-300 font-bold">الرصيد: 0</div>
+<div id="earn-bar-total-label" class="text-[10px] text-pink-200 font-bold">الرصيد: 0</div>
 </div>
 </div>
 
@@ -380,13 +373,13 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 
-<div class="absolute top-32 left-3 w-24 h-36 rounded-2xl overflow-hidden border-2 border-white/40 bg-slate-900 shadow-2xl z-20 flex items-center justify-center">
+<div class="absolute top-32 left-3 w-24 h-36 rounded-2xl overflow-hidden border-2 border-pink-200/50 bg-pink-900 shadow-2xl z-20 flex items-center justify-center">
 <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
-<div id="camera-fallback" class="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-indigo-900 to-purple-950">
+<div id="camera-fallback" class="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-pink-900 to-rose-950">
 <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center mb-1">
-<svg class="w-5 h-5 text-purple-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+<svg class="w-5 h-5 text-pink-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
 </div>
-<span class="text-[9px] font-bold text-purple-100 leading-tight">480p جاهزة</span>
+<span class="text-[9px] font-bold text-pink-100 leading-tight">480p جاهزة</span>
 </div>
 </div>
 
@@ -405,16 +398,16 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </section>
 
 <!-- ============ 4. شاشة الشحن ============ -->
-<section id="screen-packages" class="hidden flex-1 flex flex-col bg-[#FAFAFC] overflow-hidden">
-<header class="bg-white px-4 pt-2 pb-3 flex items-center justify-between shrink-0">
+<section id="screen-packages" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
+<header class="bg-pink-50 px-4 pt-2 pb-3 flex items-center justify-between shrink-0">
 <div class="flex items-center gap-2">
-<button onclick="navigateTo('home')" class="w-8 h-8 flex items-center justify-center text-slate-800 hover:bg-slate-100 rounded-full transition">
+<button onclick="navigateTo('home')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
-<h2 class="text-xl font-black text-slate-900">شحن عُملات</h2>
+<h2 class="text-xl font-black text-pink-950">شحن عُملات</h2>
 </div>
-<div class="flex items-center gap-2 bg-white border border-slate-200 shadow-sm px-3 py-1 rounded-full">
-<span id="coins-page-balance" class="text-sm font-black text-slate-900">0</span>
+<div class="flex items-center gap-2 bg-white border border-pink-200 shadow-sm px-3 py-1 rounded-full">
+<span id="coins-page-balance" class="text-sm font-black text-pink-950">0</span>
 <span class="w-5 h-5 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 border border-amber-600/30 text-[11px] font-black text-amber-900 flex items-center justify-center">C</span>
 </div>
 </header>
@@ -424,21 +417,21 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <span class="text-base">⚠️</span>
 <p class="text-[11px] font-bold text-rose-800 leading-snug">انتهى رصيدك! اشحن عُملاتك أدناه لمتابعة المكالمات.</p>
 </div>
-<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 mb-3 flex items-start gap-2">
+<div class="bg-pink-100 border border-pink-200 rounded-xl p-2.5 mb-3 flex items-start gap-2">
 <span class="text-base">ℹ️</span>
-<p class="text-[10px] font-bold text-indigo-800 leading-relaxed">الاتصال الخاص: <b>90 كوين/دقيقة</b> • المطابقة: <b>40 كوين/دقيقة</b> • أول 3 مطابقات للشباب مجانية</p>
+<p class="text-[10px] font-bold text-pink-900 leading-relaxed">الاتصال الخاص: <b>90 كوين/دقيقة</b> • المطابقة: <b>40 كوين/دقيقة</b> • أول 3 مطابقات للشباب مجانية</p>
 </div>
 <div onclick="claimInviteBonus()" class="cursor-pointer invite-coins-banner rounded-xl h-14 px-3.5 mb-4 flex items-center justify-between relative overflow-hidden shadow-sm active:scale-[.99] transition">
 <div class="relative z-10"><h3 class="text-white font-black text-base tracking-tight drop-shadow-sm">ادعُ واكسب 110 عملات</h3></div>
 <span class="text-white text-2xl">🪙</span>
 </div>
 <div id="coins-packages-grid" class="grid grid-cols-2 gap-3"></div>
-<p class="text-center text-[11px] text-slate-400 mt-4 font-semibold">سعر الصرف: 1100 حبة = $1.00 • كل 1 عُملة = 1 ثانية</p>
+<p class="text-center text-[11px] text-pink-600 mt-4 font-semibold">سعر الصرف: 1100 حبة = $1.00 • كل 1 عُملة = 1 ثانية</p>
 </div>
 </section>
 
 <!-- ============ 5. شاشة الأرباح ============ -->
-<section id="screen-earnings" class="hidden flex-1 flex flex-col bg-slate-950 text-white overflow-hidden">
+<section id="screen-earnings" class="hidden flex-1 flex flex-col bg-pink-950 text-white overflow-hidden">
 <div class="level-bg px-4 pt-3 pb-4 shrink-0 relative overflow-hidden">
 <div class="flex items-center justify-between mb-3">
 <button onclick="navigateTo('home')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white">
@@ -449,36 +442,36 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 <div class="bg-white/10 backdrop-blur rounded-2xl p-4 border border-white/15">
 <div class="flex items-center gap-3 mb-3">
-<div class="w-14 h-14 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center shadow-lg"><span id="level-big-number" class="text-2xl font-black">1</span></div>
-<div><div class="text-xl font-black">المستوى <span id="level-number-text">1</span></div><div class="text-[10px] text-purple-200 font-bold">مستواي هذا الأسبوع</div></div>
+<div class="w-14 h-14 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center shadow-lg"><span id="level-big-number" class="text-2xl font-black">1</span></div>
+<div><div class="text-xl font-black">المستوى <span id="level-number-text">1</span></div><div class="text-[10px] text-pink-200 font-bold">مستواي هذا الأسبوع</div></div>
 </div>
-<div class="flex items-center gap-1.5 text-[10px] text-purple-100 mb-1.5"><span id="level-current-coins">0</span> / <span>50000</span></div>
+<div class="flex items-center gap-1.5 text-[10px] text-pink-100 mb-1.5"><span id="level-current-coins">0</span> / <span>50000</span></div>
 <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden"><div id="level-progress-bar" class="h-full bg-gradient-to-l from-amber-400 to-yellow-300 rounded-full" style="width:0%"></div></div>
 <div class="grid grid-cols-3 gap-2 mt-3 text-center text-[10px]">
-<div><div class="font-black text-amber-300 text-sm">20,000</div><div class="text-purple-200">المستوى التالي</div></div>
-<div><div class="font-black text-amber-300 text-sm" id="level-week-coins">0</div><div class="text-purple-200">هذا الأسبوع</div></div>
-<div><div class="font-black text-amber-300 text-sm">50,000</div><div class="text-purple-200">المطلوب</div></div>
+<div><div class="font-black text-amber-300 text-sm">20,000</div><div class="text-pink-200">المستوى التالي</div></div>
+<div><div class="font-black text-amber-300 text-sm" id="level-week-coins">0</div><div class="text-pink-200">هذا الأسبوع</div></div>
+<div><div class="font-black text-amber-300 text-sm">50,000</div><div class="text-pink-200">المطلوب</div></div>
 </div>
 </div>
 <div class="grid grid-cols-2 gap-2 mt-3">
-<div class="bg-white/10 rounded-2xl p-3 border border-white/15"><div class="text-[10px] text-purple-200 font-bold mb-1">الحد الأقصى</div><div class="text-lg font-black"><span id="earnings-max">0</span> 🪙</div></div>
-<div class="bg-white/10 rounded-2xl p-3 border border-white/15"><div class="text-[10px] text-purple-200 font-bold mb-1">هذا الأسبوع</div><div class="text-lg font-black"><span id="earnings-week">0</span> 🪙</div></div>
+<div class="bg-white/10 rounded-2xl p-3 border border-white/15"><div class="text-[10px] text-pink-200 font-bold mb-1">الحد الأقصى</div><div class="text-lg font-black"><span id="earnings-max">0</span> 🪙</div></div>
+<div class="bg-white/10 rounded-2xl p-3 border border-white/15"><div class="text-[10px] text-pink-200 font-bold mb-1">هذا الأسبوع</div><div class="text-lg font-black"><span id="earnings-week">0</span> 🪙</div></div>
 </div>
 </div>
 <div class="flex-1 overflow-y-auto px-4 py-3 space-y-2">
 <div class="bg-white/5 rounded-2xl p-3 flex items-center justify-between"><span class="text-xs font-bold">🎥 ربح المطابقة</span><span class="text-amber-400 font-black text-sm">110 🪙/دقيقة</span></div>
-<div class="bg-white/5 rounded-2xl p-3 flex items-center justify-between"><span class="text-xs font-bold">💎 ربح المكالمة الخاصة</span><span class="text-pink-400 font-black text-sm">200 🪙/دقيقة</span></div>
+<div class="bg-white/5 rounded-2xl p-3 flex items-center justify-between"><span class="text-xs font-bold">💎 ربح المكالمة الخاصة</span><span class="text-pink-300 font-black text-sm">200 🪙/دقيقة</span></div>
 <div class="bg-emerald-500/10 border border-emerald-400/30 rounded-2xl p-3 flex items-center justify-between"><span class="text-xs font-bold text-emerald-300">سعر الصرف</span><span class="text-sm font-black text-emerald-300">1100 حبة = $1.00</span></div>
 </div>
 </section>
 
-<!-- ============ 6. شاشة سحب الرصيد (مع عنوان محفظة USDT) ============ -->
-<section id="screen-withdraw" class="hidden flex-1 flex flex-col bg-[#FAFAFC] overflow-hidden">
-<header class="bg-white px-4 pt-3 pb-3 flex items-center justify-between shrink-0 border-b border-slate-100">
-<button onclick="navigateTo('earnings')" class="w-8 h-8 flex items-center justify-center text-slate-800 hover:bg-slate-100 rounded-full">
+<!-- ============ 6. شاشة سحب الرصيد ============ -->
+<section id="screen-withdraw" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
+<header class="bg-pink-50 px-4 pt-3 pb-3 flex items-center justify-between shrink-0 border-b border-pink-200">
+<button onclick="navigateTo('earnings')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
-<h2 class="text-base font-black text-slate-900">سحب رصيد</h2>
+<h2 class="text-base font-black text-pink-950">سحب رصيد</h2>
 <div class="w-8"></div>
 </header>
 
@@ -491,12 +484,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 
-<div class="bg-white rounded-2xl p-3.5 shadow-sm mb-3">
-<h3 class="text-xs font-black text-slate-800 mb-2">سحب المبلغ</h3>
+<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-pink-100 mb-3">
+<h3 class="text-xs font-black text-pink-950 mb-2">سحب المبلغ</h3>
 <div class="grid grid-cols-3 gap-2" id="withdraw-amounts"></div>
 </div>
 
-<div class="bg-white rounded-2xl p-3.5 shadow-sm mb-3 space-y-2.5">
+<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-pink-100 mb-3 space-y-2.5">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
 <div class="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black text-sm">₮</div>
@@ -504,192 +497,184 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 <span class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">Fee 2%</span>
 </div>
-<select id="withdraw-network" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold">
+<select id="withdraw-network" class="w-full bg-pink-50/70 border border-pink-200 rounded-xl px-3 py-2 text-xs font-bold">
   <option value="TRC20">شبكة TRC20</option>
   <option value="BEP20">شبكة BEP20</option>
 </select>
-<input type="text" id="withdraw-wallet-address" placeholder="أدخل عنوان محفظة USDT هنا..." dir="ltr" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-purple-500">
+<input type="text" id="withdraw-wallet-address" placeholder="أدخل عنوان محفظة USDT هنا..." dir="ltr" class="w-full bg-pink-50/70 border border-pink-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-pink-500">
 </div>
 
-<button onclick="submitWithdraw()" class="w-full bg-gradient-to-l from-purple-600 to-fuchsia-600 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-purple-500/30 text-sm mb-4 active:scale-[.98] transition">إرسال طلب السحب</button>
+<button onclick="submitWithdraw()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-pink-500/30 text-sm mb-4 active:scale-[.98] transition">إرسال طلب السحب</button>
 </div>
 </section>
 
-<!-- ============ 7. الملف الشخصي (مع إضافة/تغيير الصورة للولد والبنت) ============ -->
-<section id="screen-profile" class="hidden flex-1 flex flex-col justify-between bg-white p-5 overflow-y-auto">
+<!-- ============ 7. الملف الشخصي ============ -->
+<section id="screen-profile" class="hidden flex-1 flex flex-col justify-between bg-pink-50 p-5 overflow-y-auto">
 <div>
 <div class="flex items-center justify-between mb-6">
-<button onclick="navigateTo('home')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center">
+<button onclick="navigateTo('home')" class="w-9 h-9 rounded-full bg-white border border-pink-200 text-pink-800 flex items-center justify-center">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
-<h2 class="text-base font-black text-slate-900">الملف الشخصي</h2>
+<h2 class="text-base font-black text-pink-950">الملف الشخصي</h2>
 <div class="w-9"></div>
 </div>
 
 <div class="flex flex-col items-center text-center mb-5">
   <label class="relative cursor-pointer group mb-2">
-    <div id="profile-avatar-box" class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#8B2CF5] to-pink-500 text-white text-3xl font-black flex items-center justify-center shadow-lg overflow-hidden border-4 border-purple-100">
+    <div id="profile-avatar-box" class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white text-3xl font-black flex items-center justify-center shadow-lg overflow-hidden border-4 border-pink-200">
       <span id="profile-avatar-char">م</span>
     </div>
-    <span class="absolute bottom-0 left-0 w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">📷</span>
+    <span class="absolute bottom-0 left-0 w-7 h-7 rounded-full bg-pink-950 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">📷</span>
     <input type="file" id="input-profile-avatar" accept="image/*" onchange="handleProfileAvatarChange(event)" class="hidden">
   </label>
-  <span class="text-[10px] font-bold text-purple-600 mb-2">اضغط على الصورة لتغييرها (للولد والبنت)</span>
+  <span class="text-[10px] font-bold text-pink-700 mb-2">اضغط على الصورة لتغييرها (للولد والبنت)</span>
   <div class="flex items-center gap-1.5">
-    <h3 id="profile-user-name" class="text-lg font-extrabold text-slate-900">مستخدم</h3>
+    <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
     <span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
   </div>
-  <p id="profile-user-email" class="text-xs text-slate-400">user@example.com</p>
-  <span id="profile-gender-label" class="mt-1 text-[11px] font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full"></span>
+  <p id="profile-user-email" class="text-xs text-pink-600">user@example.com</p>
+  <span id="profile-gender-label" class="mt-1 text-[11px] font-bold text-pink-800 bg-pink-100 border border-pink-200 px-2.5 py-0.5 rounded-full"></span>
 </div>
 
 <div class="grid grid-cols-2 gap-2.5 mb-4">
-<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'earnings' : 'packages')" class="cursor-pointer bg-gradient-to-br from-pink-100 to-pink-50 border border-pink-200 rounded-2xl p-3 text-center">
-<div class="text-[10px] font-bold text-pink-700 mb-1">المهمة</div>
-<div class="text-lg font-black text-pink-900">1000/1000 🪙</div>
+<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'earnings' : 'packages')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 text-center">
+<div class="text-[10px] font-bold text-pink-800 mb-1">المهمة</div>
+<div class="text-lg font-black text-pink-950">1000/1000 🪙</div>
 </div>
-<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'withdraw' : 'packages')" class="cursor-pointer bg-gradient-to-br from-amber-100 to-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
-<div class="text-[10px] font-bold text-amber-700 mb-1">رصيد</div>
-<div class="text-lg font-black text-amber-900"><span id="profile-coins-count">0</span> 🪙</div>
-</div>
-</div>
-
-<div class="space-y-1">
-<div onclick="navigateTo('withdraw')" class="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
-<span class="text-sm font-bold text-slate-800">سحب رصيد</span>
-<svg class="w-4 h-4 text-slate-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
-<div onclick="navigateTo('earnings')" class="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
-<div class="flex items-center gap-2"><span class="text-sm font-bold text-slate-800">مركز مقدمي البرامج</span><span class="bg-purple-100 text-purple-700 text-[10px] font-black px-2 py-0.5 rounded-full">Lv.<span id="profile-level">1</span></span></div>
-<svg class="w-4 h-4 text-slate-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
-<div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 cursor-pointer">
-<span class="text-sm font-bold text-slate-800">المطابقة العشوائية</span>
-<svg class="w-4 h-4 text-slate-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
+<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'withdraw' : 'packages')" class="cursor-pointer bg-gradient-to-br from-amber-100 to-pink-100 border border-amber-200 rounded-2xl p-3 text-center">
+<div class="text-[10px] font-bold text-amber-800 mb-1">رصيد</div>
+<div class="text-lg font-black text-amber-950"><span id="profile-coins-count">0</span> 🪙</div>
 </div>
 </div>
 
-<button onclick="logoutUser()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold py-3.5 rounded-2xl border border-rose-200 transition text-xs mt-4">تسجيل الخروج</button>
+<div class="space-y-1 bg-white/80 rounded-2xl p-1 border border-pink-100">
+<div onclick="navigateTo('withdraw')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+<span class="text-sm font-bold text-pink-950">سحب رصيد</span>
+<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+</div>
+<div onclick="navigateTo('earnings')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+<div class="flex items-center gap-2"><span class="text-sm font-bold text-pink-950">مركز مقدمي البرامج</span><span class="bg-pink-100 text-pink-800 text-[10px] font-black px-2 py-0.5 rounded-full">Lv.<span id="profile-level">1</span></span></div>
+<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+</div>
+<div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+<span class="text-sm font-bold text-pink-950">المطابقة العشوائية</span>
+<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+</div>
+</div>
+</div>
+
+<button onclick="logoutUser()" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold py-3.5 rounded-2xl border border-rose-300 transition text-xs mt-4">تسجيل الخروج</button>
 </section>
 
-
-<!-- ============ 8. شاشة الرسائل والمكالمات (نمط القائمة الترحيبية) ============ -->
-<section id="screen-messages" class="hidden flex-1 flex flex-col bg-white overflow-hidden">
-  <header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-white border-b border-slate-100 shrink-0">
+<!-- ============ 8. شاشة الرسائل والمكالمات ============ -->
+<section id="screen-messages" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
+  <header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-pink-50 border-b border-pink-200 shrink-0">
     <div class="flex items-baseline gap-4">
-      <button onclick="switchMessagesTab('chats')" id="msg-tab-chats" class="relative text-lg font-black text-slate-900 pb-1">
+      <button onclick="switchMessagesTab('chats')" id="msg-tab-chats" class="relative text-lg font-black text-pink-950 pb-1">
         رسائل
-        <span id="msg-tab-chats-line" class="absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-slate-900 rounded-full"></span>
+        <span id="msg-tab-chats-line" class="absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span>
       </button>
-      <button onclick="switchMessagesTab('calls')" id="msg-tab-calls" class="relative text-base font-bold text-slate-400 hover:text-slate-600 pb-1">
+      <button onclick="switchMessagesTab('calls')" id="msg-tab-calls" class="relative text-base font-bold text-pink-400 hover:text-pink-700 pb-1">
         المكالمات
-        <span id="msg-tab-calls-line" class="hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-slate-900 rounded-full"></span>
+        <span id="msg-tab-calls-line" class="hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span>
       </button>
     </div>
-    <div class="flex items-center gap-2 text-slate-800">
-      <button onclick="showToast('تم تحديث الرسائل الترحيبية من البنات','success'); seedWelcomeMessages(true); renderMessagesList();" title="تحديث الرسائل" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+    <div class="flex items-center gap-2 text-pink-900">
+      <button onclick="renderMessagesList().then(() => showToast('تم تحديث صندوق الرسائل','success'));" title="تحديث الرسائل" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
       </button>
-      <button onclick="navigateTo('packages')" title="شحن العُملات" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center">
+      <button onclick="navigateTo('packages')" title="شحن العُملات" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
       </button>
     </div>
   </header>
 
   <div class="flex-1 overflow-y-auto px-3.5 pb-20">
-    <!-- بانر صندوق الكنز -->
     <div onclick="navigateTo('packages')" class="cursor-pointer treasure-banner-bg rounded-xl p-2.5 my-2.5 flex items-center justify-between relative overflow-hidden shadow-sm">
       <div class="pr-1">
         <h3 class="text-[#FFD75E] font-black text-xs leading-snug">احصل على صندوق كنزك قبل فوات الأوان!</h3>
-        <span class="text-[10px] text-purple-200 font-bold">عروض الكوينات والهدايا متاحة الآن</span>
+        <span class="text-[10px] text-pink-100 font-bold">عروض الكوينات والهدايا متاحة الآن</span>
       </div>
       <div class="w-12 h-10 flex items-center justify-center animate-chest shrink-0">
         <svg viewBox="0 0 120 85" class="w-full h-full">
-          <rect x="28" y="34" width="64" height="38" rx="6" fill="#581c87" stroke="#fbbf24" stroke-width="4"/>
-          <path d="M26 36 Q60 12 94 36 Z" fill="#7e22ce" stroke="#fbbf24" stroke-width="4"/>
+          <rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="4"/>
+          <path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="4"/>
           <rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/>
         </svg>
       </div>
     </div>
 
-    <!-- بطاقة فريق Ruya -->
-    <div onclick="openChatThread('team_ruya')" class="cursor-pointer flex items-center justify-between py-2.5 px-2 rounded-2xl bg-purple-50/70 border border-purple-100 mb-2">
+    <div onclick="openChatThread('team_ruya')" class="cursor-pointer flex items-center justify-between py-2.5 px-2 rounded-2xl bg-pink-100/80 border border-pink-200 mb-2">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#8B2CF5] to-fuchsia-500 text-white flex items-center justify-center shadow">
+        <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white flex items-center justify-center shadow">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.07L2 22l5.07-1.38A9.95 9.95 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2z"/></svg>
         </div>
         <div>
-          <div class="text-xs font-black text-slate-900">فريق Ruya رؤيا</div>
-          <div class="text-[10px] text-purple-700 font-bold">أهلاً بك! رسائل ترحيبية من البنات متاحة</div>
+          <div class="text-xs font-black text-pink-950">فريق Ruya رؤيا</div>
+          <div class="text-[10px] text-pink-700 font-bold">رسائل ترحيبية من البنات تظهر للشباب الجدد</div>
         </div>
       </div>
       <span id="msg-total-unread-pill" class="chat-unread-badge">0</span>
     </div>
 
-    <!-- قائمة الرسائل الترحيبية من حسابات البنات -->
-    <div id="messages-list-container" class="divide-y divide-slate-100"></div>
-
-    <!-- سجل المكالمات -->
+    <div id="messages-list-container" class="divide-y divide-pink-100 bg-white/80 rounded-2xl px-2"></div>
     <div id="calls-history-container" class="hidden py-3 space-y-2"></div>
   </div>
 
-  <!-- نافذة محادثة مباشرة مع الفتاة -->
-  <div id="chat-thread-drawer" class="hidden absolute inset-0 bg-white z-40 flex flex-col">
-    <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+  <!-- نافذة محادثة مباشرة -->
+  <div id="chat-thread-drawer" class="hidden absolute inset-0 bg-pink-50 z-40 flex flex-col">
+    <div class="px-4 py-2.5 border-b border-pink-200 flex items-center justify-between bg-pink-50 shrink-0">
       <div class="flex items-center gap-2.5">
-        <button onclick="closeChatThread()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
+        <button onclick="closeChatThread()" class="w-8 h-8 rounded-full bg-white border border-pink-200 flex items-center justify-center text-pink-800">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
-        <div id="chat-thread-avatar" class="w-10 h-10 rounded-full overflow-hidden border border-purple-200 shrink-0"></div>
+        <div id="chat-thread-avatar" class="w-10 h-10 rounded-full overflow-hidden border border-pink-200 shrink-0"></div>
         <div>
-          <div id="chat-thread-name" class="text-xs font-black text-slate-900">غزاله 🌹</div>
-          <div id="chat-thread-status" class="text-[10px] text-emerald-600 font-bold">متصلة الآن • ترحيب تلقائي</div>
+          <div id="chat-thread-name" class="text-xs font-black text-pink-950">مستخدم</div>
+          <div id="chat-thread-status" class="text-[10px] text-emerald-600 font-bold">متصل الآن</div>
         </div>
       </div>
-      <button id="chat-thread-call-btn" onclick="callCurrentChatPartner()" class="bg-[#8B2CF5] text-white text-[11px] font-black px-3 py-1.5 rounded-full shadow">اتصال فيديو</button>
+      <button id="chat-thread-call-btn" onclick="callCurrentChatPartner()" class="bg-[#db2777] text-white text-[11px] font-black px-3 py-1.5 rounded-full shadow">اتصال فيديو</button>
     </div>
 
-    <div id="chat-thread-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-slate-50/60"></div>
+    <div id="chat-thread-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-pink-50/70"></div>
 
-    <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-100 bg-white flex items-center gap-2 shrink-0">
-      <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-slate-100 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-purple-400">
-      <button type="submit" class="bg-[#8B2CF5] hover:bg-purple-700 text-white text-xs font-black px-4 py-2 rounded-full">إرسال</button>
+    <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-pink-200 bg-pink-50 flex items-center gap-2 shrink-0">
+      <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-white border border-pink-200 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400">
+      <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full">إرسال</button>
     </form>
   </div>
 
-  <!-- شريط التنقل السفلي -->
-  <nav class="bg-white border-t border-slate-100 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
-    <button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-900 transition">
+  <nav class="bg-pink-50 border-t border-pink-200 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
+    <button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
       <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
     </button>
-    <button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-slate-500 hover:text-[#8B2CF5] transition">
+    <button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-[#db2777] transition">
       <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>
     </button>
-    <button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-slate-900">
-      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
+    <button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-950">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
       <span id="nav-msg-badge-messages" class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
     </button>
-    <button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-slate-500 hover:text-slate-900 transition">
-      <div id="nav-profile-avatar-msg" class="w-8 h-8 rounded-full border-2 border-slate-400 flex items-center justify-center overflow-hidden">
+    <button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
+      <div id="nav-profile-avatar-msg" class="w-8 h-8 rounded-full border-2 border-pink-400 flex items-center justify-center overflow-hidden">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
       </div>
     </button>
   </nav>
 </section>
 
-
 <!-- نافذة تصوير الوجه المباشر للتوثيق -->
 <div id="girl-camera-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex flex-col justify-between p-4 text-white">
   <div class="flex items-center justify-between pt-1">
     <div>
       <h3 class="text-sm font-black">📸 تصوير الوجه المباشر للتوثيق</h3>
-      <p class="text-[10px] text-purple-200">اجعلي وجهك واضحاً داخل الإطار ثم التقطي الصورة</p>
+      <p class="text-[10px] text-pink-200">اجعلي وجهك واضحاً داخل الإطار ثم التقطي الصورة</p>
     </div>
     <button type="button" onclick="closeGirlVerificationCamera()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center">✕</button>
   </div>
 
-  <div class="relative flex-1 my-3 rounded-3xl overflow-hidden bg-slate-950 border-2 border-pink-400/60 flex items-center justify-center shadow-2xl">
+  <div class="relative flex-1 my-3 rounded-3xl overflow-hidden bg-pink-950 border-2 border-pink-400/60 flex items-center justify-center shadow-2xl">
     <video id="girl-verify-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
     <canvas id="girl-verify-canvas" class="hidden"></canvas>
     <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -702,33 +687,33 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
   <div class="grid grid-cols-2 gap-2.5 pb-1">
     <button type="button" onclick="closeGirlVerificationCamera()" class="py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">إلغاء</button>
-    <button type="button" onclick="captureGirlVerificationPhoto()" class="py-3 rounded-2xl bg-gradient-to-l from-pink-600 to-purple-600 hover:opacity-95 text-white text-xs font-black shadow-lg">التقاط الصورة ✓</button>
+    <button type="button" onclick="captureGirlVerificationPhoto()" class="py-3 rounded-2xl bg-gradient-to-l from-pink-600 to-rose-500 hover:opacity-95 text-white text-xs font-black shadow-lg">التقاط الصورة ✓</button>
   </div>
 </div>
 
 <!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-<div class="bg-white w-full rounded-3xl p-5 shadow-2xl">
-<div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-<h3 class="font-black text-base text-slate-900">تأكيد شحن العُملات</h3>
-<button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg px-2">✕</button>
+<div class="bg-pink-50 w-full rounded-3xl p-5 shadow-2xl border border-pink-200">
+<div class="flex justify-between items-center border-b border-pink-200 pb-3 mb-4">
+<h3 class="font-black text-base text-pink-950">تأكيد شحن العُملات</h3>
+<button onclick="closeCheckoutModal()" class="text-pink-400 hover:text-pink-800 font-black text-lg px-2">✕</button>
 </div>
-<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-4 flex justify-between items-center">
-<div><span class="text-[11px] text-amber-700 font-bold">الكمية المضافة لرصيدك:</span><h4 id="modal-plan-name" class="font-black text-base text-slate-900 mt-0.5">1750 عُملة</h4></div>
-<span id="modal-plan-price" class="text-xl font-black text-slate-900">$8.79</span>
+<div class="bg-pink-100 border border-pink-200 rounded-2xl p-3.5 mb-4 flex justify-between items-center">
+<div><span class="text-[11px] text-pink-700 font-bold">الكمية المضافة لرصيدك:</span><h4 id="modal-plan-name" class="font-black text-base text-pink-950 mt-0.5">1750 عُملة</h4></div>
+<span id="modal-plan-price" class="text-xl font-black text-pink-950">$8.79</span>
 </div>
-<label class="block text-xs font-bold text-slate-600 mb-2">وسيلة الدفع:</label>
+<label class="block text-xs font-bold text-pink-900 mb-2">وسيلة الدفع:</label>
 <div class="grid grid-cols-2 gap-2.5 mb-5">
-<button type="button" onclick="selectPaymentMethod(this,'بطاقة بنكية')" class="pay-method border-2 border-[#8B2CF5] bg-purple-50 p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">💳</span><span class="block text-xs font-bold text-slate-900">بطاقة بنكية</span></button>
-<button type="button" onclick="selectPaymentMethod(this,'محفظة إلكترونية')" class="pay-method border-2 border-slate-200 bg-slate-50 p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">📱</span><span class="block text-xs font-bold text-slate-900">محفظة إلكترونية</span></button>
+<button type="button" onclick="selectPaymentMethod(this,'بطاقة بنكية')" class="pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">💳</span><span class="block text-xs font-bold text-pink-950">بطاقة بنكية</span></button>
+<button type="button" onclick="selectPaymentMethod(this,'محفظة إلكترونية')" class="pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">📱</span><span class="block text-xs font-bold text-pink-950">محفظة إلكترونية</span></button>
 </div>
-<button onclick="confirmPayment()" id="btn-confirm-payment" class="w-full bg-[#333333] hover:bg-[#8B2CF5] text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">تأكيد الدفع عبر الخادم</button>
+<button onclick="confirmPayment()" id="btn-confirm-payment" class="w-full bg-[#db2777] hover:bg-pink-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">تأكيد الدفع عبر الخادم</button>
 </div>
 </div>
 
 <!-- نافذة بروفايل الفتاة -->
 <div id="girl-profile-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-<div id="girl-profile-modal-content" class="bg-white w-full rounded-3xl overflow-hidden shadow-2xl max-h-[85vh] flex flex-col"></div>
+<div id="girl-profile-modal-content" class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[85vh] flex flex-col"></div>
 </div>
 
 </div>
@@ -761,12 +746,12 @@ function createPortraitSVG(bg1,bg2,hairColor,skinTone,outfitColor,lipColor,isMon
 }
 
 const BROADCASTERS = [
-  { id:1, name:'marem', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#4c1d95','#be185d','#2b1810','#f7cdb9','#ec4899','#e11d48',false) },
-  { id:2, name:'ديانا', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#334155','#0f172a','#18181b','#e2e8f0','#475569','#64748b',true) },
-  { id:3, name:'LoLo', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#1e3a8a','#0f766e','#3f2314','#f5cbb7','#f8fafc','#f43f5e',false) },
-  { id:4, name:'ميوش', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#7c2d12','#9a3412','#9a3412','#f8d3c1','#fb7185','#e11d48',false) },
-  { id:5, name:'نور', country:'العراق', flag:'🇮🇶', category:'new', svg:createPortraitSVG('#581c87','#312e81','#1c1917','#f3c6b1','#a855f7','#db2777',false) },
-  { id:6, name:'ريناد', country:'لبنان', flag:'🇱🇧', category:'new', svg:createPortraitSVG('#831843','#4c0519','#451a03','#f7cdb9','#f43f5e','#be123c',false) }
+  { id:1, name:'marem', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#831843','#be185d','#2b1810','#f7cdb9','#ec4899','#e11d48',false) },
+  { id:2, name:'ديانا', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#9d174d','#500724','#18181b','#f8d3c1','#f472b6','#e11d48',false) },
+  { id:3, name:'LoLo', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#be185d','#db2777','#3f2314','#f5cbb7','#fbcfe8','#f43f5e',false) },
+  { id:4, name:'ميوش', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#db2777','#831843','#9a3412','#f8d3c1','#fb7185','#e11d48',false) },
+  { id:5, name:'نور', country:'العراق', flag:'🇮🇶', category:'new', svg:createPortraitSVG('#be185d','#831843','#1c1917','#f3c6b1','#f472b6','#db2777',false) },
+  { id:6, name:'ريناد', country:'لبنان', flag:'🇱🇧', category:'new', svg:createPortraitSVG('#831843','#500724','#451a03','#f7cdb9','#f43f5e','#be123c',false) }
 ];
 
 const WITHDRAW_AMOUNTS = [12000,20000,50000,100000,200000,500000];
@@ -816,7 +801,7 @@ async function apiFetch(path, options = {}) {
 
 function showToast(msg, type='info') {
   const container = document.getElementById('toast-container');
-  const colors = { success:'bg-emerald-600 text-white', error:'bg-rose-600 text-white', warning:'bg-amber-500 text-slate-950', info:'bg-slate-900 text-white' };
+  const colors = { success:'bg-emerald-600 text-white', error:'bg-rose-600 text-white', warning:'bg-amber-500 text-slate-950', info:'bg-pink-950 text-white' };
   const el = document.createElement('div');
   el.className = `${colors[type]} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-extrabold text-center`;
   el.textContent = msg;
@@ -887,49 +872,52 @@ function saveLocalFallback() {
   updateBalanceDisplays();
 }
 
-
-const FEMALE_WELCOME_THREADS = [
-  { id: 'girl_ghazala', name: 'غزاله 🌹', level: null, time: '15:00', unread: 1, welcomeText: 'ممكن اتصل', svg: createPortraitSVG('#4c1d95','#be185d','#9f1239','#f7cdb9','#ec4899','#e11d48',false) },
-  { id: 'girl_dalooaa', name: 'دلووووعة 💕', level: 'Lv.4', time: '12:53', unread: 1, welcomeText: 'وينك', svg: createPortraitSVG('#312e81','#6d28d9','#fef08a','#f8d3c1','#a855f7','#ec4899',false) },
-  { id: 'girl_asola', name: 'عسوله', level: null, time: '12:53', unread: 1, welcomeText: 'مشتاقلك ياعمري', svg: createPortraitSVG('#1e293b','#475569','#3f2314','#f5cbb7','#f43f5e','#e11d48',false) },
-  { id: 'girl_lala', name: '🌙 Lala', level: null, time: '05:43', unread: 1, welcomeText: 'كيفك', svg: createPortraitSVG('#0f766e','#115e59','#d97706','#f7cdb9','#38bdf8','#f43f5e',false) },
-  { id: 'girl_sally', name: 'سالي', level: null, time: '05:39', unread: 1, welcomeText: 'اجمع الجعة لاستبدالها بمكافآت إضافية', svg: createPortraitSVG('#701a75','#4a044e','#27272a','#f3c6b1','#e879f9','#db2777',false) },
-  { id: 'girl_wrood', name: 'WROOD WROOD', level: 'Lv.1', time: '05:39', unread: 1, welcomeText: 'وينكك', svg: createPortraitSVG('#3f3f46','#18181b','#18181b','#e7c1ad','#c084fc','#e11d48',false) },
-  { id: 'girl_om_malak', name: 'ام ملك', level: null, time: '05:38', unread: 1, welcomeText: 'أهلاً بك منور التطبيق ✨', svg: createPortraitSVG('#831843','#500724','#1c1917','#f7cdb9','#fb7185','#be123c',false) }
-];
-
-const MESSAGES_STORAGE_KEY = 'ruya_girl_messages_v1';
 let girlThreads = [];
 let activeThreadId = null;
 
-function seedWelcomeMessages(forceReset = false) {
-  if (!forceReset) {
-    const saved = localStorage.getItem(MESSAGES_STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          girlThreads = parsed;
-          updateUnreadBadges();
-          return;
-        }
-      } catch {}
-    }
-  }
-  girlThreads = FEMALE_WELCOME_THREADS.map(t => ({
-    ...t,
-    messages: [{ from: 'girl', text: t.welcomeText, time: t.time }]
-  }));
-  saveGirlThreads();
+function buildWelcomeThreadsFromList(msgs) {
+  if (!Array.isArray(msgs) || msgs.length === 0) return [];
+  return msgs.map((m, i) => {
+    const dt = m.createdAt ? new Date(m.createdAt) : new Date();
+    const timeStr = isNaN(dt.getTime()) ? 'الآن' : dt.toTimeString().slice(0, 5);
+    return {
+      id: m.id || ('msg_' + i),
+      name: m.senderName || 'حساب بنت',
+      level: m.senderVerified ? 'موثقة' : null,
+      time: timeStr,
+      unread: m.unread === false ? 0 : 1,
+      welcomeText: m.text || 'أهلاً بك!',
+      avatarData: m.senderAvatar || null,
+      svg: m.senderAvatar
+        ? `<img src="${m.senderAvatar}" class="w-full h-full object-cover" alt="">`
+        : createPortraitSVG('#be185d', '#831843', '#3f2314', '#f7cdb9', '#ec4899', '#e11d48', false),
+      messages: [{ from: 'girl', text: m.text || 'أهلاً بك!', time: timeStr }]
+    };
+  });
 }
 
-function saveGirlThreads() {
-  localStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(girlThreads));
+async function seedWelcomeMessages(isNewMaleSignup = false) {
+  if (!currentUser || isFemale()) {
+    girlThreads = [];
+    updateUnreadBadges();
+    return;
+  }
+
+  if (backendOnline && authToken && (isNewMaleSignup || currentUser.isNewMaleSignup)) {
+    try {
+      const res = await apiFetch('/api/messages');
+      girlThreads = buildWelcomeThreadsFromList(res.messages || []);
+    } catch {
+      girlThreads = [];
+    }
+  } else if (!isNewMaleSignup && !currentUser.isNewMaleSignup) {
+    girlThreads = [];
+  }
   updateUnreadBadges();
 }
 
 function updateUnreadBadges() {
-  const total = girlThreads.reduce((acc, t) => acc + (t.unread || 0), 0);
+  const total = (currentUser && !isFemale()) ? girlThreads.reduce((acc, t) => acc + (t.unread || 0), 0) : 0;
   const b1 = document.getElementById('nav-msg-badge-home');
   const b2 = document.getElementById('nav-msg-badge-messages');
   const b3 = document.getElementById('msg-total-unread-pill');
@@ -940,46 +928,58 @@ function updateUnreadBadges() {
 
 function switchMessagesTab(tab) {
   const isChats = tab === 'chats';
-  document.getElementById('msg-tab-chats').className = isChats ? 'relative text-lg font-black text-slate-900 pb-1' : 'relative text-base font-bold text-slate-400 pb-1';
-  document.getElementById('msg-tab-calls').className = !isChats ? 'relative text-lg font-black text-slate-900 pb-1' : 'relative text-base font-bold text-slate-400 pb-1';
+  document.getElementById('msg-tab-chats').className = isChats ? 'relative text-lg font-black text-pink-950 pb-1' : 'relative text-base font-bold text-pink-400 pb-1';
+  document.getElementById('msg-tab-calls').className = !isChats ? 'relative text-lg font-black text-pink-950 pb-1' : 'relative text-base font-bold text-pink-400 pb-1';
   document.getElementById('msg-tab-chats-line').classList.toggle('hidden', !isChats);
   document.getElementById('msg-tab-calls-line').classList.toggle('hidden', isChats);
   document.getElementById('messages-list-container').classList.toggle('hidden', !isChats);
   document.getElementById('calls-history-container').classList.toggle('hidden', isChats);
   if (!isChats) {
     document.getElementById('calls-history-container').innerHTML = BROADCASTERS.slice(0, 3).map(b => `
-      <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+      <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-pink-100">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-full overflow-hidden">${b.svg}</div>
-          <div><div class="text-xs font-black text-slate-900">${b.name}</div><div class="text-[10px] text-slate-400">${b.flag} ${b.country} • مكالمة 480p</div></div>
+          <div><div class="text-xs font-black text-pink-950">${b.name}</div><div class="text-[10px] text-pink-600">${b.flag} ${b.country} • مكالمة 480p</div></div>
         </div>
-        <button onclick="initiateCallWithUser(${b.id}, 'private')" class="bg-purple-600 text-white text-[10px] font-black px-3 py-1 rounded-full">اتصال</button>
+        <button onclick="initiateCallWithUser(${b.id}, 'private')" class="bg-pink-600 text-white text-[10px] font-black px-3 py-1 rounded-full">اتصال</button>
       </div>
     `).join('');
   }
 }
 
-function renderMessagesList() {
-  seedWelcomeMessages(false);
+async function renderMessagesList() {
+  await seedWelcomeMessages(false);
   const container = document.getElementById('messages-list-container');
   if (!container) return;
+
+  if (!girlThreads || girlThreads.length === 0) {
+    container.innerHTML = `
+      <div class="py-12 px-4 text-center text-pink-500">
+        <div class="text-3xl mb-2">✉️</div>
+        <div class="text-xs font-black text-pink-900">لا توجد رسائل حالياً</div>
+        <div class="text-[10px] mt-1">صندوق الرسائل فارغ</div>
+      </div>
+    `;
+    return;
+  }
+
   container.innerHTML = girlThreads.map(thread => {
     const lastMsg = thread.messages && thread.messages.length ? thread.messages[thread.messages.length - 1] : { text: thread.welcomeText, time: thread.time };
     return `
       <div onclick="openChatThread('${thread.id}')" class="chat-item-row">
         <div class="flex items-center gap-2 text-right">
-          <span class="text-xs font-bold text-slate-400 w-10 text-left">${lastMsg.time || thread.time}</span>
+          <span class="text-xs font-bold text-pink-400 w-10 text-left">${lastMsg.time || thread.time}</span>
           ${thread.unread > 0 ? `<span class="chat-unread-badge">${thread.unread}</span>` : ''}
         </div>
         <div class="flex items-center gap-3 min-w-0">
           <div class="min-w-0 text-right">
             <div class="flex items-center justify-end gap-1.5">
               ${thread.level ? `<span class="bg-pink-100 text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-full">♀ ${thread.level}</span>` : ''}
-              <span class="text-xs font-black text-slate-900 truncate">${thread.name}</span>
+              <span class="text-xs font-black text-pink-950 truncate">${thread.name}</span>
             </div>
-            <div class="text-[11px] text-slate-500 truncate mt-0.5">${lastMsg.text}</div>
+            <div class="text-[11px] text-pink-700 truncate mt-0.5">${lastMsg.text}</div>
           </div>
-          <div class="w-12 h-12 rounded-full overflow-hidden border border-slate-200 shrink-0">${thread.svg}</div>
+          <div class="w-12 h-12 rounded-full overflow-hidden border border-pink-200 shrink-0">${thread.svg}</div>
         </div>
       </div>
     `;
@@ -995,14 +995,14 @@ function openChatThread(threadId) {
   const thread = girlThreads.find(t => t.id === activeThreadId);
   if (!thread) return;
   thread.unread = 0;
-  saveGirlThreads();
+  updateUnreadBadges();
   renderMessagesList();
 
   document.getElementById('chat-thread-avatar').innerHTML = thread.svg;
   document.getElementById('chat-thread-name').textContent = thread.name;
   document.getElementById('chat-thread-messages').innerHTML = (thread.messages || []).map(m => `
     <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
-      <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#8B2CF5] text-white' : 'bg-white text-slate-800 border border-slate-200'}">
+      <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
         <div>${m.text}</div>
         <div class="text-[9px] opacity-70 mt-1 text-left">${m.time || ''}</div>
       </div>
@@ -1027,13 +1027,11 @@ function sendChatMessage(e) {
   const nowStr = new Date().toTimeString().slice(0, 5);
   thread.messages.push({ from: 'user', text: txt, time: nowStr });
   input.value = '';
-  saveGirlThreads();
   openChatThread(thread.id);
 
   setTimeout(() => {
     const replies = ['هلا بيك نورت 💖', 'متواجدة هسه تحب نتصل؟', 'أهلاً فيك يا غالي ✨'];
     thread.messages.push({ from: 'girl', text: replies[Math.floor(Math.random() * replies.length)], time: nowStr });
-    saveGirlThreads();
     if (activeThreadId === thread.id) openChatThread(thread.id);
   }, 700);
 }
@@ -1107,8 +1105,8 @@ function handleProfileAvatarChange(e) {
 // ==================== التسجيل والدخول ====================
 function switchAuthMode(mode) {
   authMode = mode;
-  document.getElementById('tab-signup').className = mode==='signup'?'py-2 text-xs font-extrabold rounded-xl bg-white text-slate-900 shadow-sm':'py-2 text-xs font-bold rounded-xl text-slate-500';
-  document.getElementById('tab-login').className = mode==='login'?'py-2 text-xs font-extrabold rounded-xl bg-white text-slate-900 shadow-sm':'py-2 text-xs font-bold rounded-xl text-slate-500';
+  document.getElementById('tab-signup').className = mode==='signup'?'py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm':'py-2 text-xs font-bold rounded-xl text-pink-700';
+  document.getElementById('tab-login').className = mode==='login'?'py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm':'py-2 text-xs font-bold rounded-xl text-pink-700';
   document.getElementById('field-name-wrapper').classList.toggle('hidden', mode==='login');
   document.getElementById('field-gender-wrapper').classList.toggle('hidden', mode==='login');
   document.getElementById('field-avatar-wrapper').classList.toggle('hidden', mode==='login');
@@ -1118,8 +1116,8 @@ function switchAuthMode(mode) {
 
 function selectGender(g) {
   selectedGender = g;
-  document.getElementById('gender-btn-male').className = g==='male'?'py-2.5 px-3 rounded-2xl border-2 border-purple-600 bg-purple-50 text-purple-900 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1.5';
-  document.getElementById('gender-btn-female').className = g==='female'?'py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-50 text-pink-900 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1.5';
+  document.getElementById('gender-btn-male').className = g==='male'?'py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5';
+  document.getElementById('gender-btn-female').className = g==='female'?'py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5';
   document.getElementById('female-verification-box').classList.toggle('hidden', g!=='female');
 }
 
@@ -1132,35 +1130,6 @@ let girlLivePhotoData = null;
 let girlExtraPhotoData = null;
 let livenessVerified = false;
 let photosVisuallyMatched = false;
-
-function resetFemaleVerificationState() {
-  girlPhotoMatched = false;
-  girlCameraCaptured = false;
-  girlExtraPhotoUploaded = false;
-  girlMatchPhotoData = null;
-  girlLivePhotoData = null;
-  girlExtraPhotoData = null;
-  faceVerified = false;
-  livenessVerified = false;
-  photosVisuallyMatched = false;
-  clearInterval(faceScanTimer);
-  if (biometricStream) {
-    biometricStream.getTracks().forEach(t => t.stop());
-    biometricStream = null;
-  }
-  const camLbl = document.getElementById('btn-cam-capture-label');
-  if (camLbl) camLbl.textContent = 'تصوير حي بالكاميرا';
-  const upLbl = document.getElementById('btn-upload-extra-label');
-  if (upLbl) upLbl.textContent = 'رفع صورة مكمّلة';
-  const prev = document.getElementById('girl-match-photo-preview');
-  if (prev) prev.innerHTML = '♀';
-  const vp = document.getElementById('face-scan-viewport');
-  if (vp) vp.classList.add('hidden');
-  const prog = document.getElementById('face-scan-progress-badge');
-  if (prog) prog.textContent = '0%';
-  updateGirlPhotoCombinedStatus();
-  refreshVerificationStatusUI();
-}
 
 function computeImageSignature(dataUrl, cb) {
   const img = new Image();
@@ -1246,19 +1215,19 @@ function refreshVerificationStatusUI() {
   const pIcon = document.getElementById('photo-match-icon');
   if (pIcon) {
     pIcon.textContent = photoOk ? '✓' : '1';
-    pIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${photoOk?'bg-emerald-500 text-white':'bg-slate-200 text-slate-600'}`;
+    pIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${photoOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
   }
 
   const fIcon = document.getElementById('face-check-icon');
   if (fIcon) {
     fIcon.textContent = faceOk ? '✓' : '2';
-    fIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${faceOk?'bg-emerald-500 text-white':'bg-slate-200 text-slate-600'}`;
+    fIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${faceOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
   }
 
   const aIcon = document.getElementById('age18-check-icon');
   if (aIcon) {
     aIcon.textContent = ageOk ? '✓' : '3';
-    aIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${ageOk?'bg-emerald-500 text-white':'bg-slate-200 text-slate-600'}`;
+    aIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${ageOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
   }
 
   const allOk = photoOk && faceOk && ageOk;
@@ -1534,11 +1503,19 @@ async function handleAuthSubmit(e) {
       try {
         const res = await apiFetch('/api/auth/signup', { method:'POST', body: JSON.stringify({ name, email, password, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', ageConfirmed:isAge18Confirmed(), faceMatched:(selectedGender==='female' && girlPhotoMatched && faceVerified && livenessVerified && photosVisuallyMatched), livePhotoData:(selectedGender==='female' ? girlLivePhotoData : null), extraPhotoData:(selectedGender==='female' ? girlExtraPhotoData : null), livenessVerified:(selectedGender==='female' && livenessVerified) }) });
         authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-        currentUser = res.user; saveLocalFallback();
+        currentUser = { ...res.user, isNewMaleSignup: selectedGender === 'male' }; saveLocalFallback();
+        if (selectedGender === 'male') {
+          await seedWelcomeMessages(true);
+        } else {
+          girlThreads = [];
+          updateUnreadBadges();
+        }
         showToast('تم إنشاء الحساب على الخادم بنجاح!','success'); navigateTo('home');
       } catch (err) { showToast(err.message,'error'); }
     } else {
-      currentUser = { name, email, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', coins:0, earningsCoins:0, remainingSeconds:20, weekCoins:0, maxCoins:0, freeMatchesLeft:selectedGender==='male'?FREE_MATCHES_COUNT:0, freeMatchSecondsLeft:FREE_MATCH_SECONDS };
+      currentUser = { name, email, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', isNewMaleSignup:selectedGender==='male', coins:0, earningsCoins:0, remainingSeconds:20, weekCoins:0, maxCoins:0, freeMatchesLeft:selectedGender==='male'?FREE_MATCHES_COUNT:0, freeMatchSecondsLeft:FREE_MATCH_SECONDS };
+      girlThreads = [];
+      updateUnreadBadges();
       saveLocalFallback(); navigateTo('home');
     }
   } else {
@@ -1547,6 +1524,8 @@ async function handleAuthSubmit(e) {
         const res = await apiFetch('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
         authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
         currentUser = res.user; saveLocalFallback();
+        girlThreads = [];
+        updateUnreadBadges();
         showToast(`مرحباً ${currentUser.name}`,'success'); navigateTo('home');
       } catch (err) { showToast(err.message,'error'); }
     } else {
@@ -1561,16 +1540,20 @@ async function quickDemoLogin(gender) {
       const res = await apiFetch('/api/auth/demo', { method:'POST', body: JSON.stringify({ gender }) });
       authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
       currentUser = res.user; saveLocalFallback();
+      girlThreads = [];
+      updateUnreadBadges();
       navigateTo('home'); return;
     } catch {}
   }
   const rnd = Math.floor(100 + Math.random() * 900);
   currentUser = { name:gender==='female'?`مذيعة_${rnd}`:`مشترك_${rnd}`, email:`${gender}${rnd}@live.app`, gender, avatarData:null, isVerified:gender==='female', coins:gender==='male'?500:0, earningsCoins:0, remainingSeconds:gender==='male'?20:9999, weekCoins:0, maxCoins:0, freeMatchesLeft:gender==='male'?FREE_MATCHES_COUNT:0, freeMatchSecondsLeft:FREE_MATCH_SECONDS };
+  girlThreads = [];
+  updateUnreadBadges();
   saveLocalFallback(); navigateTo('home');
 }
 
 function logoutUser() {
-  currentUser = null; authToken = null;
+  currentUser = null; authToken = null; girlThreads = []; updateUnreadBadges();
   localStorage.removeItem(STORAGE_TOKEN_KEY);
   localStorage.removeItem(STORAGE_SESSION_KEY);
   navigateTo('auth');
@@ -1581,7 +1564,7 @@ function switchFeedTab(tab) {
   currentFeedTab = tab;
   ['popular','new','posts'].forEach(t => {
     const btn = document.getElementById(`feed-tab-${t}`);
-    btn.className = t===tab ? 'relative text-xl font-black text-slate-900 pb-1.5' : 'relative text-lg font-bold text-slate-400 pb-1.5';
+    btn.className = t===tab ? 'relative text-xl font-black text-pink-950 pb-1.5' : 'relative text-lg font-bold text-pink-400 pb-1.5';
     btn.querySelector('.tab-indicator').classList.toggle('hidden', t!==tab);
   });
   renderUsersGrid();
@@ -1603,12 +1586,12 @@ function renderUsersGrid() {
   if (currentFeedTab==='new') list.reverse();
   if (countryFilter!=='الكل') list = list.filter(b => b.country===countryFilter);
   document.getElementById('users-grid').innerHTML = list.map(p => `
-    <div onclick="openProfileModal(${p.id})" class="cursor-pointer relative h-60 rounded-2xl overflow-hidden bg-slate-200 shadow-sm group">
+    <div onclick="openProfileModal(${p.id})" class="cursor-pointer relative h-60 rounded-2xl overflow-hidden bg-pink-100 shadow-sm group">
       <div class="w-full h-full group-hover:scale-105 transition duration-500">${p.svg}</div>
       <div class="absolute inset-0 card-gradient-overlay"></div>
       <div class="absolute top-2.5 right-2.5 bg-black/50 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span><span class="text-[11px] font-bold text-white">متصل</span></div>
-      <div class="absolute bottom-3 right-3 text-right"><div class="text-white font-extrabold text-sm drop-shadow">${p.name}</div><div class="text-[11px] text-slate-200 font-semibold">${p.flag} ${p.country}</div></div>
-      <button type="button" class="absolute bottom-3 left-3 w-11 h-11 rounded-full bg-[#8B2CF5] text-white flex items-center justify-center shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>
+      <div class="absolute bottom-3 right-3 text-right"><div class="text-white font-extrabold text-sm drop-shadow">${p.name}</div><div class="text-[11px] text-pink-100 font-semibold">${p.flag} ${p.country}</div></div>
+      <button type="button" class="absolute bottom-3 left-3 w-11 h-11 rounded-full bg-[#db2777] text-white flex items-center justify-center shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>
     </div>`).join('');
 }
 
@@ -1617,8 +1600,8 @@ function openProfileModal(id) {
   profileModalPerson = p;
   document.getElementById('girl-profile-modal-content').innerHTML = `
     <div class="relative h-48 shrink-0"><div class="w-full h-full">${p.svg}</div><div class="absolute inset-0 card-gradient-overlay"></div><button onclick="closeProfileModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 text-white font-black">✕</button><div class="absolute bottom-3 right-3 text-white font-black text-lg">${p.name} • ${p.flag}</div></div>
-    <div class="p-4"><div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-purple-900">سعر الاتصال الخاص (480p)</span><span class="text-lg font-black text-purple-900">${PRIVATE_CALL_COST} 🪙/د</span></div>
-    <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-purple-600 to-fuchsia-600 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button></div>`;
+    <div class="p-4"><div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-pink-950">سعر الاتصال الخاص (480p)</span><span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span></div>
+    <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button></div>`;
   document.getElementById('girl-profile-modal').classList.remove('hidden');
 }
 function closeProfileModal() { document.getElementById('girl-profile-modal').classList.add('hidden'); }
@@ -1655,7 +1638,7 @@ function startMatchmaking() {
   }, 2200);
 }
 
-// ==================== المكالمة الحقيقية (480p WebRTC + Signaling) ====================
+// ==================== المكالمة الحقيقية ====================
 function initiateCallWithUser(id, mode='private') {
   if (!currentUser) return;
   if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>=0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
@@ -1684,7 +1667,6 @@ async function startLiveCallSession(partner) {
   updateCallModeUI();
   navigateTo('call');
 
-  // طلب الكاميرا بدقة 480p كحد أقصى لتقليل الاستهلاك والتكلفة
   const videoEl = document.getElementById('local-video');
   const fallbackEl = document.getElementById('camera-fallback');
   try {
@@ -1698,7 +1680,6 @@ async function startLiveCallSession(partner) {
     videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden');
   }
 
-  // الاتصال بـ WebSocket Signaling على الخادم إن كان متاحاً
   if (backendOnline) {
     try {
       const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1761,10 +1742,10 @@ function flipCamera() { isMirrored = !isMirrored; document.getElementById('local
 // ==================== الدفع والشحن عبر الخادم ====================
 function renderCoinPackages() {
   document.getElementById('coins-packages-grid').innerHTML = COIN_PACKAGES.map(pkg => `
-    <div onclick="openCheckoutModal('${pkg.id}')" class="cursor-pointer bg-[#F2F2F5] rounded-2xl overflow-hidden flex flex-col justify-between relative pt-8 border border-slate-200/70">
+    <div onclick="openCheckoutModal('${pkg.id}')" class="cursor-pointer bg-white rounded-2xl overflow-hidden flex flex-col justify-between relative pt-8 border border-pink-200">
       ${pkg.offBadge?`<span class="absolute top-2 left-0 bg-[#FF5A5F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-r-full">${pkg.offBadge}</span>`:''}
-      <div class="flex flex-col items-center px-2 pb-4 pt-2"><div class="text-2xl font-black">${pkg.baseCoins} 🪙</div>${pkg.bonusCoins>0?`<span class="text-[#FF4D4F] text-xs font-extrabold">+${pkg.bonusCoins}</span>`:''}</div>
-      <div class="bg-[#333] text-white text-center py-2.5 font-extrabold text-sm">$${pkg.price}</div>
+      <div class="flex flex-col items-center px-2 pb-4 pt-2"><div class="text-2xl font-black text-pink-950">${pkg.baseCoins} 🪙</div>${pkg.bonusCoins>0?`<span class="text-[#FF4D4F] text-xs font-extrabold">+${pkg.bonusCoins}</span>`:''}</div>
+      <div class="bg-[#db2777] text-white text-center py-2.5 font-extrabold text-sm">$${pkg.price}</div>
     </div>`).join('');
 }
 
@@ -1777,8 +1758,8 @@ function openCheckoutModal(id) {
 function closeCheckoutModal() { document.getElementById('checkout-modal').classList.add('hidden'); pendingPackage = null; }
 function selectPaymentMethod(btn, name) {
   selectedPayMethod = name;
-  document.querySelectorAll('.pay-method').forEach(el => el.className = 'pay-method border-2 border-slate-200 bg-slate-50 p-3 rounded-2xl text-center');
-  btn.className = 'pay-method border-2 border-[#8B2CF5] bg-purple-50 p-3 rounded-2xl text-center';
+  document.querySelectorAll('.pay-method').forEach(el => el.className = 'pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center');
+  btn.className = 'pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center';
 }
 
 async function confirmPayment() {
@@ -1820,7 +1801,7 @@ async function claimInviteBonus() {
 function renderWithdrawAmounts() {
   const coins = getWalletCoins();
   document.getElementById('withdraw-amounts').innerHTML = WITHDRAW_AMOUNTS.map(amt => `
-    <button onclick="selectedWithdrawAmount=${amt};renderWithdrawAmounts()" class="py-2.5 rounded-xl border-2 ${amt===selectedWithdrawAmount?'border-purple-600 bg-purple-50 text-purple-700':'border-slate-200 bg-slate-50'} ${coins<amt?'opacity-40':''}">
+    <button onclick="selectedWithdrawAmount=${amt};renderWithdrawAmounts()" class="py-2.5 rounded-xl border-2 ${amt===selectedWithdrawAmount?'border-pink-600 bg-pink-100 text-pink-900':'border-pink-200 bg-pink-50/60'} ${coins<amt?'opacity-40':''}">
       <div class="text-sm font-black">${amt.toLocaleString()}</div><div class="text-[10px]">🪙</div>
     </button>`).join('');
 }
@@ -1856,6 +1837,7 @@ async function submitWithdraw() {
           const me = await apiFetch('/api/me');
           currentUser = me.user;
           saveLocalFallback();
+          await seedWelcomeMessages(false);
           navigateTo('home');
           return;
         } catch {}
@@ -1866,9 +1848,17 @@ async function submitWithdraw() {
   }
   const saved = localStorage.getItem(STORAGE_SESSION_KEY);
   if (saved) {
-    try { currentUser = JSON.parse(saved); if (currentUser?.name) { navigateTo('home'); return; } } catch {}
+    try {
+      currentUser = JSON.parse(saved);
+      if (currentUser?.name) {
+        await seedWelcomeMessages(false);
+        navigateTo('home');
+        return;
+      }
+    } catch {}
   }
-  seedWelcomeMessages(false);
+  girlThreads = [];
+  updateUnreadBadges();
   navigateTo('auth');
 })();
 </script>
