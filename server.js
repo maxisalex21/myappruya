@@ -42,7 +42,9 @@ function loadDB() {
     return initial;
   }
   try {
-    return JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+    const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+    if (!Array.isArray(parsed.messages)) parsed.messages = [];
+    return parsed;
   } catch {
     return { users: [], orders: [], withdrawals: [], sessions: {} };
   }
@@ -116,11 +118,15 @@ app.post('/api/auth/signup', (req, res) => {
   };
 
   db.users.push(newUser);
+  let welcomeMessages = [];
+  if (userGender === 'male') {
+    welcomeMessages = generateWelcomeMessagesForMale(db, newUser);
+  }
   const token = crypto.randomBytes(24).toString('hex');
   db.sessions[token] = newUser.email;
   saveDB(db);
 
-  res.json({ token, user: sanitizeUser(newUser) });
+  res.json({ token, user: sanitizeUser(newUser), welcomeMessages });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -388,6 +394,70 @@ wss.on('connection', (ws) => {
   });
 });
 
+
+
+// -------------------- نقاط API: الرسائل والرسائل الترحيبية --------------------
+const WELCOME_GREETINGS = [
+  'أهلاً بك! نورت التطبيق ✨',
+  'مرحباً، كيف حالك اليوم؟',
+  'هلا بيك، تحب نحكي؟',
+  'أهلاً وسهلاً! يسعدني تواصلك'
+];
+
+function generateWelcomeMessagesForMale(db, maleUser) {
+  const femaleUsers = (db.users || []).filter(
+    u => u.gender === 'female' && !u.isBanned && u.email !== maleUser.email
+  );
+  if (!femaleUsers.length) return [];
+
+  const created = [];
+  femaleUsers.slice(0, 8).forEach((girl, idx) => {
+    const text = WELCOME_GREETINGS[idx % WELCOME_GREETINGS.length];
+    const msg = {
+      id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+      recipientEmail: maleUser.email,
+      senderId: girl.id,
+      senderEmail: girl.email,
+      senderName: girl.name,
+      senderAvatar: girl.avatarData || null,
+      senderVerified: !!girl.isVerified,
+      text,
+      isWelcome: true,
+      unread: true,
+      createdAt: new Date(Date.now() + idx * 1000).toISOString()
+    };
+    created.push(msg);
+  });
+
+  db.messages = db.messages || [];
+  db.messages.push(...created);
+  return created;
+}
+
+app.get('/api/messages', (req, res) => {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
+
+  const inbox = (db.messages || []).filter(m => m.recipientEmail === user.email);
+  res.json({ messages: inbox });
+});
+
+app.post('/api/messages/read', (req, res) => {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
+
+  const { messageId } = req.body || {};
+  db.messages = db.messages || [];
+  db.messages.forEach(m => {
+    if (m.recipientEmail === user.email && (!messageId || m.id === messageId)) {
+      m.unread = false;
+    }
+  });
+  saveDB(db);
+  res.json({ ok: true });
+});
 
 // -------------------- لوحة الإدارة (Admin API & Route) --------------------
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
