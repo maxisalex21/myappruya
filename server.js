@@ -128,6 +128,7 @@ app.post('/api/auth/login', (req, res) => {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const db = loadDB();
   const found = db.users.find(u => u.email === cleanEmail && u.passwordHash === hashPassword(password));
+  if (found && found.isBanned) return res.status(403).json({ error: 'هذا الحساب محظور من الإدارة' });
   if (!found) {
     return res.status(401).json({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة' });
   }
@@ -385,6 +386,78 @@ wss.on('connection', (ws) => {
       if (peers.size === 0) rooms.delete(currentRoom);
     }
   });
+});
+
+
+// -------------------- لوحة الإدارة (Admin API & Route) --------------------
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+const ADMIN_PASS = process.env.ADMIN_PASS || 'ruya123';
+const adminSessions = new Set();
+
+function requireAdmin(req, res, next) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : null;
+  if (!token || !adminSessions.has(token)) {
+    return res.status(401).json({ error: 'غير مصرح بالدخول إلى لوحة الإدارة' });
+  }
+  next();
+}
+
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const { username, password } = req.body || {};
+  if (String(username || '').trim() !== ADMIN_USER || String(password || '') !== ADMIN_PASS) {
+    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور الخاصة بالإدارة غير صحيحة' });
+  }
+  const token = crypto.randomBytes(24).toString('hex');
+  adminSessions.add(token);
+  res.json({ token });
+});
+
+app.get('/api/admin/overview', requireAdmin, (_req, res) => {
+  const db = loadDB();
+  res.json({
+    users: (db.users || []).map(sanitizeUser),
+    withdrawals: db.withdrawals || [],
+    orders: db.orders || []
+  });
+});
+
+app.post('/api/admin/users/update', requireAdmin, (req, res) => {
+  const { userId, isVerified, isBanned } = req.body || {};
+  const db = loadDB();
+  const user = (db.users || []).find(u => u.id === userId);
+  if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  if (typeof isVerified === 'boolean') user.isVerified = isVerified;
+  if (typeof isBanned === 'boolean') user.isBanned = isBanned;
+  saveDB(db);
+  res.json({ user: sanitizeUser(user) });
+});
+
+app.post('/api/admin/withdrawals/decision', requireAdmin, (req, res) => {
+  const { withdrawalId, decision } = req.body || {};
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({ error: 'قرار غير صالح' });
+  }
+  const db = loadDB();
+  const w = (db.withdrawals || []).find(item => item.id === withdrawalId);
+  if (!w) return res.status(404).json({ error: 'طلب السحب غير موجود' });
+  if (w.status !== 'pending_review') {
+    return res.status(400).json({ error: 'تمت معالجة هذا الطلب مسبقاً' });
+  }
+  w.status = decision;
+  w.decidedAt = new Date().toISOString();
+  if (decision === 'rejected') {
+    const user = (db.users || []).find(u => u.email === w.userEmail);
+    if (user) {
+      user.earningsCoins = (user.earningsCoins || 0) + Number(w.amountCoins || 0);
+    }
+  }
+  saveDB(db);
+  res.json({ withdrawal: w });
 });
 
 app.get('*', (_req, res) => {
