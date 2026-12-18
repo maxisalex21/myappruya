@@ -9,7 +9,14 @@ const { WebSocketServer } = require('ws');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DB_FILE = path.join(__dirname, 'db.json');
+const DB_FILE = process.env.DB_FILE
+  ? path.resolve(process.env.DB_FILE)
+  : (fs.existsSync('/data') ? '/data/db.json' : path.join(__dirname, 'db.json'));
+
+function ensureDbDir() {
+  const dir = path.dirname(DB_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
 
 // الإعدادات المالية (مطابقة لواجهة التطبيق)
 const RATES = {
@@ -35,24 +42,32 @@ app.use(cors());
 app.use(express.json({ limit: '6mb' })); // يدعم رفع صور الملف الشخصي (Base64)
 app.use(express.static(__dirname));
 
-// -------------------- قاعدة بيانات بسيطة في ملف JSON --------------------
+// -------------------- قاعدة بيانات دائمة في ملف JSON --------------------
 function loadDB() {
+  ensureDbDir();
   if (!fs.existsSync(DB_FILE)) {
-    const initial = { users: [], orders: [], withdrawals: [], sessions: {} };
+    const initial = { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+    if (!Array.isArray(parsed.users)) parsed.users = [];
+    if (!Array.isArray(parsed.orders)) parsed.orders = [];
+    if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
+    if (!parsed.sessions || typeof parsed.sessions !== 'object') parsed.sessions = {};
     if (!Array.isArray(parsed.messages)) parsed.messages = [];
     return parsed;
   } catch {
-    return { users: [], orders: [], withdrawals: [], sessions: {} };
+    return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
   }
 }
 
 function saveDB(db) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
+  ensureDbDir();
+  const tmpFile = `${DB_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
+  fs.renameSync(tmpFile, DB_FILE);
 }
 
 function hashPassword(password) {
@@ -365,6 +380,21 @@ app.post('/api/profile/update', (req, res) => {
 
 
 // -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
+app.get('/api/rtc/config', (_req, res) => {
+  const iceServers = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
+  ];
+  if (process.env.TURN_URL) {
+    const turnEntry = { urls: process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean) };
+    if (process.env.TURN_USER) turnEntry.username = process.env.TURN_USER;
+    if (process.env.TURN_PASS) turnEntry.credential = process.env.TURN_PASS;
+    iceServers.push(turnEntry);
+  }
+  res.json({ iceServers });
+});
+
 app.get('/api/users/directory', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
@@ -373,19 +403,27 @@ app.get('/api/users/directory', (req, res) => {
   const targetGender = user.gender === 'male' ? 'female' : 'male';
   const users = (db.users || [])
     .filter(u => u.gender === targetGender && !u.isBanned && u.id !== user.id)
-    .map(u => ({
-      id: u.id,
-      name: u.name,
-      gender: u.gender,
-      avatarData: u.avatarData || null,
-      isVerified: Boolean(u.isVerified),
-      country: u.country || 'العراق',
-      flag: u.flag || '🇮🇶',
-      createdAt: u.createdAt || new Date().toISOString()
-    }));
+    .map(u => {
+      const sockSet = userSockets.get(String(u.id));
+      const isOnline = Boolean(sockSet && [...sockSet].some(c => c.readyState === 1));
+      return {
+        id: u.id,
+        name: u.name,
+        gender: u.gender,
+        avatarData: u.avatarData || null,
+        isVerified: Boolean(u.isVerified),
+        isOnline,
+        country: u.country || 'العراق',
+        flag: u.flag || '🇮🇶',
+        createdAt: u.createdAt || new Date().toISOString()
+      };
+    });
 
-  // الأحدث أولاً
-  users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  // المتصلون الآن أولاً، ثم الأحدث
+  users.sort((a, b) => {
+    if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
   res.json({ users, targetGender });
 });
 
@@ -561,10 +599,18 @@ wss.on('connection', (ws) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
 
+    if (msg.type === 'ping') {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong' }));
+      return;
+    }
+
     if (msg.type === 'register' && msg.userId) {
       currentUserId = String(msg.userId);
       if (!userSockets.has(currentUserId)) userSockets.set(currentUserId, new Set());
       userSockets.get(currentUserId).add(ws);
+      if (ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'registered', userId: currentUserId }));
+      }
       return;
     }
 
@@ -806,4 +852,5 @@ app.get('*', (_req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Ruya رؤيا server running on http://localhost:${PORT}`);
+  console.log(`Database file: ${DB_FILE}`);
 });
