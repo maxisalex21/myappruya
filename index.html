@@ -761,6 +761,23 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   </div>
 </div>
 
+<!-- نافذة مكالمة واردة -->
+<div id="incoming-call-modal" class="hidden absolute inset-0 bg-pink-950/90 backdrop-blur-md z-50 flex flex-col items-center justify-between p-6 text-white">
+  <div class="text-center mt-8">
+    <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 rounded-full text-emerald-300 text-xs font-bold mb-3">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span>
+      <span>مكالمة فيديو واردة</span>
+    </div>
+    <div id="incoming-caller-avatar" class="w-28 h-28 mx-auto rounded-full overflow-hidden border-4 border-pink-300/60 shadow-2xl mb-4"></div>
+    <h3 id="incoming-caller-name" class="text-2xl font-black">متصل</h3>
+    <p id="incoming-caller-meta" class="text-xs text-pink-200 mt-1">اتصال خاص • 480p</p>
+  </div>
+  <div class="w-full grid grid-cols-2 gap-4 mb-6">
+    <button type="button" onclick="rejectIncomingCall()" class="py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm shadow-lg">رفض ✕</button>
+    <button type="button" onclick="acceptIncomingCall()" class="py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg">قبول ✓</button>
+  </div>
+</div>
+
 <!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div class="bg-pink-50 w-full rounded-3xl p-5 shadow-2xl border border-pink-200">
@@ -1674,7 +1691,7 @@ async function handleAuthSubmit(e) {
       try {
         const res = await apiFetch('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
         authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-        currentUser = res.user; saveLocalFallback();
+        currentUser = res.user; saveLocalFallback(); connectPresenceSocket();
         girlThreads = [];
         updateUnreadBadges();
         showToast(`مرحباً ${currentUser.name}`,'success'); navigateTo('home');
@@ -1690,7 +1707,7 @@ async function quickDemoLogin(gender) {
     try {
       const res = await apiFetch('/api/auth/demo', { method:'POST', body: JSON.stringify({ gender }) });
       authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-      currentUser = res.user; saveLocalFallback();
+      currentUser = res.user; saveLocalFallback(); connectPresenceSocket();
       girlThreads = [];
       updateUnreadBadges();
       navigateTo('home'); return;
@@ -2048,6 +2065,197 @@ function startMatchmaking() {
 }
 
 // ==================== المكالمة الحقيقية ====================
+let presenceWs = null;
+let pendingIncomingCall = null;
+let activeCallPartnerId = null;
+let activeCallRoomId = null;
+let isCallInitiator = false;
+let pendingIceCandidates = [];
+
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
+
+function connectPresenceSocket() {
+  if (!backendOnline || !currentUser || !currentUser.id) return;
+  if (presenceWs && (presenceWs.readyState === WebSocket.OPEN || presenceWs.readyState === WebSocket.CONNECTING)) {
+    if (presenceWs.readyState === WebSocket.OPEN) {
+      presenceWs.send(JSON.stringify({ type: 'register', userId: String(currentUser.id) }));
+    }
+    return;
+  }
+  try {
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    presenceWs = new WebSocket(`${wsProto}//${window.location.host}/ws`);
+    presenceWs.onopen = () => {
+      presenceWs.send(JSON.stringify({ type: 'register', userId: String(currentUser.id) }));
+    };
+    presenceWs.onmessage = async (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (msg.type === 'incoming-call') {
+        pendingIncomingCall = msg;
+        const caller = msg.caller || {};
+        const av = document.getElementById('incoming-caller-avatar');
+        if (av) {
+          av.innerHTML = caller.avatarData
+            ? `<img src="${caller.avatarData}" class="w-full h-full object-cover">`
+            : `<div class="w-full h-full flex items-center justify-center bg-pink-700 text-3xl font-black">${(caller.name || 'م').charAt(0)}</div>`;
+        }
+        document.getElementById('incoming-caller-name').textContent = caller.name || 'مستخدم';
+        document.getElementById('incoming-caller-meta').textContent = msg.mode === 'match' ? 'مطابقة عشوائية • 480p' : 'اتصال خاص • 480p';
+        document.getElementById('incoming-call-modal').classList.remove('hidden');
+      } else if (msg.type === 'call-offline') {
+        showToast('الحساب غير متصل حالياً على التطبيق', 'warning');
+        endCallCleanupOnly();
+        navigateTo('home');
+      } else if (msg.type === 'call-rejected') {
+        showToast('تم رفض المكالمة', 'warning');
+        endCallCleanupOnly();
+        navigateTo('home');
+      } else if (msg.type === 'call-ended') {
+        showToast('أنهى الطرف الآخر المكالمة', 'info');
+        endCallCleanupOnly();
+        navigateTo('home');
+      } else if (msg.type === 'call-accepted') {
+        document.getElementById('call-quality-label').textContent = 'متصل • جاري بث الفيديو 480p';
+        await createAndSendOffer(msg.fromUserId, msg.roomId);
+      } else if (msg.type === 'signal') {
+        await handleSignalMessage(msg);
+      }
+    };
+  } catch {}
+}
+
+function sendSignal(toUserId, data) {
+  if (!presenceWs || presenceWs.readyState !== WebSocket.OPEN || !toUserId) return;
+  presenceWs.send(JSON.stringify({
+    type: 'signal',
+    toUserId: String(toUserId),
+    roomId: activeCallRoomId || '',
+    data
+  }));
+}
+
+async function ensurePeerConnection(remoteUserId) {
+  if (peerConnection) return peerConnection;
+  peerConnection = new RTCPeerConnection(RTC_CONFIG);
+  if (localStream) {
+    localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+  }
+  peerConnection.ontrack = (event) => {
+    const remoteVideo = document.getElementById('remote-video');
+    if (remoteVideo && event.streams && event.streams[0]) {
+      remoteVideo.srcObject = event.streams[0];
+      remoteVideo.classList.remove('hidden');
+      document.getElementById('call-quality-label').textContent = 'مباشر • صوت وصورة 480p';
+    }
+  };
+  peerConnection.onicecandidate = (event) => {
+    if (event.candidate) {
+      sendSignal(remoteUserId, { candidate: event.candidate });
+    }
+  };
+  return peerConnection;
+}
+
+async function createAndSendOffer(remoteUserId, roomId) {
+  activeCallPartnerId = String(remoteUserId);
+  activeCallRoomId = String(roomId || activeCallRoomId || '');
+  const pc = await ensurePeerConnection(activeCallPartnerId);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  sendSignal(activeCallPartnerId, { sdp: pc.localDescription });
+}
+
+async function handleSignalMessage(msg) {
+  const remoteUserId = String(msg.fromUserId || activeCallPartnerId || '');
+  if (!remoteUserId) return;
+  activeCallPartnerId = remoteUserId;
+  const data = msg.data || {};
+  const pc = await ensurePeerConnection(remoteUserId);
+
+  if (data.sdp) {
+    await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+    if (data.sdp.type === 'offer') {
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal(remoteUserId, { sdp: pc.localDescription });
+    }
+    while (pendingIceCandidates.length) {
+      const cand = pendingIceCandidates.shift();
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch {}
+    }
+  } else if (data.candidate) {
+    if (pc.remoteDescription) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch {}
+    } else {
+      pendingIceCandidates.push(data.candidate);
+    }
+  }
+}
+
+async function acceptIncomingCall() {
+  if (!pendingIncomingCall) return;
+  const inv = pendingIncomingCall;
+  pendingIncomingCall = null;
+  document.getElementById('incoming-call-modal').classList.add('hidden');
+  const caller = inv.caller || {};
+  const partner = {
+    id: String(caller.id || ''),
+    name: caller.name || 'متصل',
+    country: caller.country || 'العراق',
+    flag: caller.flag || '🇮🇶',
+    svg: createUserAvatarHTML(caller)
+  };
+  activeCallPartnerId = partner.id;
+  activeCallRoomId = String(inv.roomId || `room_${Date.now()}`);
+  isCallInitiator = false;
+  callMode = inv.mode === 'match' ? 'match' : 'private';
+  callSessionEarned = 0;
+  callElapsedSecs = 0;
+  callStartTime = Date.now();
+
+  if (presenceWs && presenceWs.readyState === WebSocket.OPEN && activeCallPartnerId) {
+    presenceWs.send(JSON.stringify({
+      type: 'call-accept',
+      toUserId: activeCallPartnerId,
+      roomId: activeCallRoomId
+    }));
+  }
+  await startLiveCallSession(partner, { skipInvite: true });
+}
+
+function rejectIncomingCall() {
+  if (!pendingIncomingCall) return;
+  const inv = pendingIncomingCall;
+  pendingIncomingCall = null;
+  document.getElementById('incoming-call-modal').classList.add('hidden');
+  if (presenceWs && presenceWs.readyState === WebSocket.OPEN && inv.caller && inv.caller.id) {
+    presenceWs.send(JSON.stringify({
+      type: 'call-reject',
+      toUserId: String(inv.caller.id),
+      roomId: String(inv.roomId || '')
+    }));
+  }
+}
+
+function endCallCleanupOnly() {
+  clearInterval(callInterval); callInterval = null;
+  if (peerConnection) { try { peerConnection.close(); } catch {} peerConnection = null; }
+  pendingIceCandidates = [];
+  const rv = document.getElementById('remote-video');
+  if (rv) { rv.srcObject = null; rv.classList.add('hidden'); }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (ws) { try { ws.close(); } catch {} ws = null; }
+  activeCallPartnerId = null;
+  activeCallRoomId = null;
+}
+
+
 function initiateCallWithUser(id, mode='private') {
   if (!currentUser) return;
   if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>=0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
@@ -2058,7 +2266,7 @@ function initiateCallWithUser(id, mode='private') {
     showToast(isFemale() ? 'لا يوجد شباب متاحين للاتصال حالياً' : 'لا توجد بنات متاحات للاتصال حالياً', 'warning');
     return;
   }
-  callMode = mode; callSessionEarned = 0; callElapsedSecs = 0; callStartTime = Date.now();
+  callMode = mode; callSessionEarned = 0; callElapsedSecs = 0; callPaidSecs = 0; callUsedFreeMatch = false; callStartTime = Date.now();
   startLiveCallSession(partner);
 }
 
@@ -2069,10 +2277,11 @@ function updateCallModeUI() {
   if (isFemale()) document.getElementById('earn-bar-rate').textContent = `${RATES[callMode].femaleEarn} حبة/دقيقة`;
 }
 
-async function startLiveCallSession(partner) {
+async function startLiveCallSession(partner, opts = {}) {
   document.getElementById('remote-partner-avatar-box').innerHTML = partner.svg;
   document.getElementById('call-partner-name').textContent = partner.name;
   document.getElementById('call-partner-country').textContent = `${partner.flag} ${partner.country}`;
+  document.getElementById('call-quality-label').textContent = opts.skipInvite ? 'متصل • جاري ربط الفيديو 480p' : 'جاري الرنين على الحساب...';
   document.getElementById('call-earn-bar').classList.toggle('hidden', !isFemale());
   document.getElementById('call-earn-bar').classList.toggle('flex', isFemale());
   document.getElementById('female-earn-pill').classList.toggle('hidden', !isFemale());
@@ -2093,12 +2302,25 @@ async function startLiveCallSession(partner) {
     videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden');
   }
 
-  if (backendOnline) {
-    try {
-      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${wsProto}//${window.location.host}/ws`);
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'join', roomId: `room_${partner.id}` }));
-    } catch {}
+  connectPresenceSocket();
+  activeCallPartnerId = String(partner.id);
+  activeCallRoomId = activeCallRoomId || `room_${currentUser.id}_${partner.id}_${Date.now()}`;
+
+  if (!opts.skipInvite && presenceWs && presenceWs.readyState === WebSocket.OPEN) {
+    presenceWs.send(JSON.stringify({
+      type: 'call-invite',
+      toUserId: activeCallPartnerId,
+      roomId: activeCallRoomId,
+      mode: callMode,
+      caller: {
+        id: currentUser.id,
+        name: currentUser.name,
+        gender: currentUser.gender,
+        avatarData: currentUser.avatarData || null,
+        country: currentUser.country || 'العراق',
+        flag: currentUser.flag || '🇮🇶'
+      }
+    }));
   }
 
   clearInterval(callInterval);
@@ -2119,34 +2341,69 @@ function callTick() {
     document.getElementById('earn-bar-usd-label').textContent = `≈ $${coinsToUsd(callSessionEarned)}`;
     document.getElementById('earn-bar-total-label').textContent = `الرصيد: ${Math.floor(getWalletCoins())}`;
   } else {
-    if (callMode==='match' && (currentUser.freeMatchSecondsLeft||0)>0) {
+    if (callMode==='match' && (currentUser.freeMatchesLeft||0)>0 && (currentUser.freeMatchSecondsLeft||0)>0) {
+      callUsedFreeMatch = true;
       currentUser.freeMatchSecondsLeft--;
-      document.getElementById('male-match-value').textContent = currentUser.freeMatchSecondsLeft;
+      const mv = document.getElementById('male-match-value');
+      if (mv) mv.textContent = currentUser.freeMatchSecondsLeft;
+      if (currentUser.freeMatchSecondsLeft === 0) {
+        currentUser.freeMatchesLeft = Math.max(0, (currentUser.freeMatchesLeft||0) - 1);
+        showToast('انتهى وقت المطابقة المجانية، بدأ الاستقطاع من الكوينات', 'info');
+      }
     } else {
+      callPaidSecs = (typeof callPaidSecs === 'number' ? callPaidSecs : 0) + 1;
       currentUser.coins = Math.max(0, (currentUser.coins||0) - (rates.maleCost/60));
       currentUser.remainingSeconds = Math.max(0, (currentUser.remainingSeconds||0) - 1);
-      if ((currentUser.coins||0)<=0) { endCallManually(); showToast('انتهى رصيدك!','error'); navigateTo('packages'); return; }
+      const mv = document.getElementById('male-match-value');
+      if (mv) mv.textContent = '0';
+      if ((currentUser.coins||0) <= 0) {
+        currentUser.coins = 0;
+        saveLocalFallback();
+        endCallManually(true);
+        return;
+      }
     }
   }
   saveLocalFallback();
 }
 
-async function endCallManually() {
-  clearInterval(callInterval); callInterval = null;
-  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-  if (ws) { try { ws.close(); } catch {} ws = null; }
-  if (backendOnline && authToken && callElapsedSecs > 0) {
+async function endCallManually(outOfCoins = false) {
+  if (presenceWs && presenceWs.readyState === WebSocket.OPEN && activeCallPartnerId) {
+    presenceWs.send(JSON.stringify({
+      type: 'call-end',
+      toUserId: activeCallPartnerId,
+      roomId: activeCallRoomId || ''
+    }));
+  }
+  const syncMode = callMode;
+  const syncSecs = callElapsedSecs;
+  const syncPaidSecs = typeof callPaidSecs === 'number' ? callPaidSecs : 0;
+  const syncUsedFree = Boolean(callUsedFreeMatch);
+  callPaidSecs = 0;
+  callUsedFreeMatch = false;
+  endCallCleanupOnly();
+  if (backendOnline && authToken && (syncSecs > 0 || syncUsedFree)) {
     try {
       const res = await apiFetch('/api/call/sync', {
         method: 'POST',
-        body: JSON.stringify({ mode: callMode, secondsElapsed: callElapsedSecs })
+        body: JSON.stringify({
+          mode: syncMode,
+          secondsElapsed: syncSecs,
+          paidSeconds: isFemale() ? 0 : syncPaidSecs,
+          usedFreeMatch: syncUsedFree
+        })
       });
       currentUser = res.user;
     } catch {}
   }
   saveLocalFallback();
-  showToast('انتهت المكالمة', 'info');
-  navigateTo('home');
+  if (outOfCoins) {
+    showToast('انتهى رصيد الكوينات! تم إنهاء المكالمة تلقائياً.', 'error');
+    navigateTo('packages');
+  } else {
+    showToast('انتهت المكالمة', 'info');
+    navigateTo('home');
+  }
 }
 
 function toggleMic() { isMicMuted = !isMicMuted; if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted); document.getElementById('icon-mic-on').classList.toggle('hidden', isMicMuted); document.getElementById('icon-mic-off').classList.toggle('hidden', !isMicMuted); }
@@ -2203,7 +2460,7 @@ async function claimInviteBonus() {
   if (backendOnline && authToken) {
     try {
       const res = await apiFetch('/api/rewards/invite', { method:'POST' });
-      currentUser = res.user; saveLocalFallback();
+      currentUser = res.user; saveLocalFallback(); connectPresenceSocket();
       showToast('تمت إضافة 110 عملات من الخادم!', 'success'); return;
     } catch (err) { showToast(err.message, 'warning'); return; }
   }
@@ -2228,7 +2485,7 @@ async function submitWithdraw() {
         method:'POST',
         body: JSON.stringify({ amount: selectedWithdrawAmount, walletAddress, network })
       });
-      currentUser = res.user; saveLocalFallback();
+      currentUser = res.user; saveLocalFallback(); connectPresenceSocket();
       showToast(`تم إرسال طلب السحب ${res.withdrawal.id}`, 'success');
       navigateTo('earnings'); return;
     } catch (err) { showToast(err.message, 'error'); return; }
@@ -2250,6 +2507,7 @@ async function submitWithdraw() {
           const me = await apiFetch('/api/me');
           currentUser = me.user;
           saveLocalFallback();
+          connectPresenceSocket();
           await seedWelcomeMessages(false);
           navigateTo('home');
           return;
@@ -2264,6 +2522,7 @@ async function submitWithdraw() {
     try {
       currentUser = JSON.parse(saved);
       if (currentUser?.name) {
+        connectPresenceSocket();
         await seedWelcomeMessages(false);
         navigateTo('home');
         return;
