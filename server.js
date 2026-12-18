@@ -144,6 +144,78 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ token, user: sanitizeUser(found) });
 });
 
+
+
+app.get('/api/auth/google/config', (_req, res) => {
+  res.json({ clientId: process.env.GOOGLE_CLIENT_ID || '' });
+});
+
+app.post('/api/auth/google', (req, res) => {
+  const { name, email, avatarData, googleId, gender, isVerified, ageConfirmed, faceMatched } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return res.status(400).json({ error: 'بريد Google غير صالح' });
+  }
+
+  const db = loadDB();
+  let user = db.users.find(u => u.email === cleanEmail);
+  let isNew = false;
+
+  if (user) {
+    if (user.isBanned) return res.status(403).json({ error: 'هذا الحساب محظور من الإدارة' });
+    if (!user.googleId && googleId) user.googleId = String(googleId);
+    if (!user.avatarData && avatarData) user.avatarData = avatarData;
+    user.authProvider = user.authProvider || 'google';
+  } else {
+    const userGender = gender === 'female' ? 'female' : 'male';
+    if (userGender === 'female') {
+      if (ageConfirmed !== true) {
+        return res.status(400).json({ error: 'يجب تأكيد أن العمر لا يقل عن 18 عاماً' });
+      }
+      if (faceMatched !== true || isVerified !== true) {
+        return res.status(400).json({ error: 'يجب إتمام بصمة الوجه ومطابقتها مع صورة البنت' });
+      }
+    }
+
+    isNew = true;
+    user = {
+      id: crypto.randomUUID(),
+      name: String(name || cleanEmail.split('@')[0]).trim(),
+      email: cleanEmail,
+      passwordHash: hashPassword(crypto.randomBytes(16).toString('hex')),
+      authProvider: 'google',
+      googleId: googleId ? String(googleId) : null,
+      gender: userGender,
+      avatarData: avatarData || null,
+      isVerified: userGender === 'female' ? true : false,
+      ageConfirmed: userGender === 'female' ? true : Boolean(ageConfirmed),
+      faceMatched: userGender === 'female' ? true : false,
+      country: 'العراق',
+      flag: '🇮🇶',
+      coins: 0,
+      earningsCoins: 0,
+      remainingSeconds: 20,
+      weekCoins: 0,
+      maxCoins: 0,
+      planName: 'تجربة مجانية',
+      freeMatchesLeft: userGender === 'male' ? FREE_MATCHES_COUNT : 0,
+      freeMatchSecondsLeft: userGender === 'male' ? FREE_MATCH_SECONDS : 0,
+      inviteClaimed: false,
+      createdAt: new Date().toISOString()
+    };
+    db.users.push(user);
+    if (userGender === 'male') {
+      generateWelcomeMessagesForMale(db, user);
+    }
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  db.sessions[token] = user.email;
+  saveDB(db);
+
+  res.json({ token, user: sanitizeUser(user), isNew });
+});
+
 app.post('/api/auth/demo', (req, res) => {
   const gender = req.body?.gender === 'female' ? 'female' : 'male';
   const rnd = Math.floor(100 + Math.random() * 900);
