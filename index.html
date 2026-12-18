@@ -525,10 +525,10 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </section>
 
-<!-- ============ 7. الملف الشخصي ============ -->
+<!-- ============ 7. الملف الشخصي (مفصول حسب الجنس) ============ -->
 <section id="screen-profile" class="hidden flex-1 flex flex-col justify-between bg-pink-50 p-5 overflow-y-auto">
 <div>
-<div class="flex items-center justify-between mb-6">
+<div class="flex items-center justify-between mb-5">
 <button onclick="navigateTo('home')" class="w-9 h-9 rounded-full bg-white border border-pink-200 text-pink-800 flex items-center justify-center">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
@@ -536,7 +536,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="w-9"></div>
 </div>
 
-<div class="flex flex-col items-center text-center mb-5">
+<div class="flex flex-col items-center text-center mb-4">
   <label class="relative cursor-pointer group mb-2">
     <div id="profile-avatar-box" class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white text-3xl font-black flex items-center justify-center shadow-lg overflow-hidden border-4 border-pink-200">
       <span id="profile-avatar-char">م</span>
@@ -544,7 +544,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
     <span class="absolute bottom-0 left-0 w-7 h-7 rounded-full bg-pink-950 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">📷</span>
     <input type="file" id="input-profile-avatar" accept="image/*" onchange="handleProfileAvatarChange(event)" class="hidden">
   </label>
-  <span class="text-[10px] font-bold text-pink-700 mb-2">اضغط على الصورة لتغييرها (للولد والبنت)</span>
+  <span class="text-[10px] font-bold text-pink-700 mb-1.5">اضغط على الصورة لتغييرها (للولد والبنت)</span>
   <div class="flex items-center gap-1.5">
     <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
     <span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
@@ -553,30 +553,83 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   <span id="profile-gender-label" class="mt-1 text-[11px] font-bold text-pink-800 bg-pink-100 border border-pink-200 px-2.5 py-0.5 rounded-full"></span>
 </div>
 
-<div class="grid grid-cols-2 gap-2.5 mb-4">
-<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'earnings' : 'packages')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 text-center">
-<div class="text-[10px] font-bold text-pink-800 mb-1">المهمة</div>
-<div class="text-lg font-black text-pink-950">1000/1000 🪙</div>
-</div>
-<div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'withdraw' : 'packages')" class="cursor-pointer bg-gradient-to-br from-amber-100 to-pink-100 border border-amber-200 rounded-2xl p-3 text-center">
-<div class="text-[10px] font-bold text-amber-800 mb-1">رصيد</div>
-<div class="text-lg font-black text-amber-950"><span id="profile-coins-count">0</span> 🪙</div>
-</div>
+<!-- واجهة بروفايل الشاب (ذكر): المتابعون + المتابعين + الكوينات فقط + خدمة العملاء -->
+<div id="male-profile-view" class="hidden space-y-3">
+  <div class="grid grid-cols-3 gap-2 text-center bg-white/80 rounded-2xl p-3 border border-pink-100">
+    <div>
+      <div id="male-followers-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">المتابعون</div>
+    </div>
+    <div>
+      <div id="male-following-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">المتابعين</div>
+    </div>
+    <div>
+      <div id="male-friends-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">الأصدقاء</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2.5">
+    <div onclick="navigateTo('packages')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-1 text-base font-black text-pink-950">
+          <span id="male-coins-count">0</span>
+          <span class="w-4 h-4 rounded-full bg-amber-400 text-[9px] font-black text-amber-950 inline-flex items-center justify-center">C</span>
+        </div>
+        <span class="inline-block mt-1.5 bg-[#db2777] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">اشحن رصيدك</span>
+      </div>
+      <span class="text-2xl">🏪</span>
+    </div>
+
+    <div onclick="navigateTo('packages')" class="cursor-pointer bg-gradient-to-br from-amber-100 to-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between">
+      <div>
+        <div class="text-sm font-black text-amber-900">VIP</div>
+        <div class="text-[11px] font-extrabold text-amber-700 mt-1">60% خصم</div>
+      </div>
+      <span class="text-2xl">👑</span>
+    </div>
+  </div>
+
+  <div class="space-y-1 bg-white/80 rounded-2xl p-1 border border-pink-100">
+    <div onclick="openCustomerSupport()" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <span class="text-sm font-bold text-pink-950">مركز خدمة العملاء</span>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <span class="text-sm font-bold text-pink-950">المطابقة العشوائية</span>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
 </div>
 
-<div class="space-y-1 bg-white/80 rounded-2xl p-1 border border-pink-100">
-<div onclick="navigateTo('withdraw')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
-<span class="text-sm font-bold text-pink-950">سحب رصيد</span>
-<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
-<div onclick="navigateTo('earnings')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
-<div class="flex items-center gap-2"><span class="text-sm font-bold text-pink-950">مركز مقدمي البرامج</span><span class="bg-pink-100 text-pink-800 text-[10px] font-black px-2 py-0.5 rounded-full">Lv.<span id="profile-level">1</span></span></div>
-<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
-<div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
-<span class="text-sm font-bold text-pink-950">المطابقة العشوائية</span>
-<svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</div>
+<!-- واجهة بروفايل البنت (أنثى): المهمة + الرصيد + عداد الحبات + سحب الرصيد + مركز مقدمي البرامج -->
+<div id="female-profile-view" class="hidden space-y-3">
+  <div class="grid grid-cols-2 gap-2.5">
+    <div onclick="navigateTo('earnings')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 text-center">
+      <div class="text-[10px] font-bold text-pink-800 mb-1">المهمة</div>
+      <div class="text-lg font-black text-pink-950">1000/1000 🪙</div>
+    </div>
+    <div onclick="navigateTo('withdraw')" class="cursor-pointer bg-gradient-to-br from-amber-100 to-pink-100 border border-amber-200 rounded-2xl p-3 text-center">
+      <div class="text-[10px] font-bold text-amber-800 mb-1">رصيد الحبات</div>
+      <div class="text-lg font-black text-amber-950"><span id="profile-coins-count">0</span> 🪙</div>
+    </div>
+  </div>
+
+  <div class="space-y-1 bg-white/80 rounded-2xl p-1 border border-pink-100">
+    <div onclick="navigateTo('withdraw')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <span class="text-sm font-bold text-pink-950">سحب رصيد</span>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div onclick="navigateTo('earnings')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <div class="flex items-center gap-2"><span class="text-sm font-bold text-pink-950">مركز مقدمي البرامج</span><span class="bg-pink-100 text-pink-800 text-[10px] font-black px-2 py-0.5 rounded-full">Lv.<span id="profile-level">1</span></span></div>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <span class="text-sm font-bold text-pink-950">المطابقة العشوائية</span>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
 </div>
 </div>
 
@@ -855,14 +908,38 @@ function renderAvatarInto(el, user, fallbackText) {
   }
 }
 
+function openCustomerSupport() {
+  navigateTo('messages');
+  setTimeout(() => openChatThread('team_ruya'), 80);
+}
+
 function updateBalanceDisplays() {
   if (!currentUser) return;
+  const female = isFemale();
   const coins = getWalletCoins();
   const sec = currentUser.remainingSeconds || 0;
-  document.getElementById('header-coins-count').textContent = Math.floor(coins);
+  document.getElementById('header-coins-count').textContent = Math.floor(female ? (currentUser.coins || 0) : coins);
   document.getElementById('header-seconds-badge').textContent = `${sec}ث`;
-  document.getElementById('coins-page-balance').textContent = Math.floor(coins);
-  document.getElementById('profile-coins-count').textContent = Math.floor(coins);
+  document.getElementById('coins-page-balance').textContent = Math.floor(female ? (currentUser.coins || 0) : coins);
+
+  const maleView = document.getElementById('male-profile-view');
+  const femaleView = document.getElementById('female-profile-view');
+  if (maleView) maleView.classList.toggle('hidden', female);
+  if (femaleView) femaleView.classList.toggle('hidden', !female);
+
+  const profileCoinsEl = document.getElementById('profile-coins-count');
+  if (profileCoinsEl) profileCoinsEl.textContent = Math.floor(coins);
+
+  const maleCoinsEl = document.getElementById('male-coins-count');
+  if (maleCoinsEl) maleCoinsEl.textContent = Math.floor(currentUser.coins || 0);
+
+  const followersEl = document.getElementById('male-followers-count');
+  const followingEl = document.getElementById('male-following-count');
+  const friendsEl = document.getElementById('male-friends-count');
+  if (followersEl) followersEl.textContent = currentUser.followersCount || 0;
+  if (followingEl) followingEl.textContent = currentUser.followingCount || 0;
+  if (friendsEl) friendsEl.textContent = currentUser.friendsCount || 0;
+
   document.getElementById('profile-user-name').textContent = currentUser.name;
   document.getElementById('profile-user-email').textContent = currentUser.email;
 
@@ -871,18 +948,18 @@ function updateBalanceDisplays() {
     document.getElementById('nav-profile-avatar').innerHTML = `<img src="${currentUser.avatarData}" class="w-full h-full object-cover">`;
   }
 
-  document.getElementById('profile-gender-label').textContent = isFemale() ? 'أنثى' : 'ذكر';
-  document.getElementById('profile-verified-badge').classList.toggle('hidden', !(isFemale() && currentUser.isVerified));
+  document.getElementById('profile-gender-label').textContent = female ? 'أنثى' : 'ذكر';
+  document.getElementById('profile-verified-badge').classList.toggle('hidden', !(female && currentUser.isVerified));
 
   const strip = document.getElementById('female-earnings-strip');
   if (strip) {
-    strip.classList.toggle('hidden', !isFemale());
-    if (isFemale()) {
+    strip.classList.toggle('hidden', !female);
+    if (female) {
       document.getElementById('strip-female-coins').textContent = Math.floor(coins);
       document.getElementById('strip-female-usd').textContent = coinsToUsd(coins);
     }
   }
-  if (isFemale()) {
+  if (female) {
     const wc = currentUser.weekCoins || 0;
     const lv = Math.min(10, Math.floor(wc/20000)+1);
     document.getElementById('level-number-text').textContent = lv;
@@ -891,12 +968,13 @@ function updateBalanceDisplays() {
     document.getElementById('level-week-coins').textContent = Math.floor(wc);
     document.getElementById('earnings-week').textContent = Math.floor(wc);
     document.getElementById('earnings-max').textContent = Math.floor(currentUser.maxCoins || wc);
-    document.getElementById('profile-level').textContent = lv;
+    const pLv = document.getElementById('profile-level');
+    if (pLv) pLv.textContent = lv;
     document.getElementById('level-progress-bar').style.width = `${Math.min(100, (wc%20000)/20000*100)}%`;
     document.getElementById('withdraw-coins-display').textContent = Math.floor(coins);
     document.getElementById('withdraw-usd-display').textContent = coinsToUsd(coins);
   }
-  document.getElementById('match-top-coins').textContent = Math.floor(coins);
+  document.getElementById('match-top-coins').textContent = Math.floor(female ? (currentUser.coins || 0) : coins);
   updateMatchFreeLabel();
 }
 
@@ -1076,6 +1154,10 @@ function callCurrentChatPartner() {
 }
 
 function navigateTo(screen) {
+  if ((screen === 'earnings' || screen === 'withdraw') && currentUser && !isFemale()) {
+    showToast('هذه الأقسام مخصصة لحسابات الإناث فقط', 'warning');
+    screen = 'profile';
+  }
   ['auth','home','call','packages','profile','earnings','withdraw','match','messages'].forEach(s => {
     const el = document.getElementById(`screen-${s}`);
     if (el) el.classList.add('hidden');
