@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Ruya رؤيا - دردشة فيديو مباشرة</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 ::-webkit-scrollbar{width:3px}
@@ -15,6 +14,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 .treasure-banner-bg{background:radial-gradient(circle at 20% 50%,#db2777 0%,#9d174d 52%,#500724 100%)}
 .invite-coins-banner{background:linear-gradient(90deg,#ec4899 0%,#f472b6 55%,#fbcfe8 100%)}
 .card-gradient-overlay{background:linear-gradient(180deg,rgba(80,7,36,.18) 0%,rgba(0,0,0,0) 40%,rgba(59,7,34,.84) 100%)}
+.starburst-badge{clip-path:polygon(50% 0%,63% 10%,79% 6%,84% 21%,98% 28%,92% 43%,100% 57%,87% 67%,88% 83%,72% 85%,64% 99%,50% 91%,36% 99%,28% 85%,12% 83%,13% 67%,0% 57%,8% 43%,2% 28%,16% 21%,21% 6%,37% 10%)}
 @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.3)}}
 .online-dot{animation:pulse-dot 1.8s infinite ease-in-out}
 @keyframes float-chest{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
@@ -23,11 +23,16 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 .call-wave{animation:wave-pulse 2.4s infinite ease-in-out}
 @keyframes scan-line{0%{top:10%;opacity:.9}50%{top:85%;opacity:1}100%{top:10%;opacity:.9}}
 .face-scan-beam{animation:scan-line 2.2s infinite ease-in-out}
+@keyframes earn-pop{0%{transform:scale(1)}50%{transform:scale(1.35);color:#34d399}100%{transform:scale(1)}}
+.earn-pop{animation:earn-pop .6s ease-out}
 .level-bg{background:linear-gradient(135deg,#831843 0%,#be185d 52%,#500724 100%)}
 .withdraw-bg{background:linear-gradient(135deg,#db2777 0%,#ec4899 60%,#f9a8d4 100%)}
+.hidden-imp{display:none!important}
+
 .chat-item-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #fce7f3;cursor:pointer;transition:background .15s}
 .chat-item-row:hover{background:#fdf2f8}
 .chat-unread-badge{background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+
 </style>
 </head>
 <body class="bg-pink-100 text-slate-900 min-h-screen flex items-center justify-center p-0 sm:p-4 select-none">
@@ -37,11 +42,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <!-- شريط الحالة -->
 <div class="bg-pink-50 px-5 pt-2.5 pb-1 flex justify-between items-center text-[11px] text-pink-950 z-30 shrink-0">
 <div class="flex items-center gap-1.5 font-bold">
-<span id="server-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-<span>Ruya رؤيا</span>
+  <span id="server-status-dot" class="w-2 h-2 rounded-full bg-amber-400" title="حالة الاتصال بالخادم"></span>
+  <span>Ruya رؤيا</span>
 </div>
 <div class="flex items-center gap-1.5">
 <svg class="w-3.5 h-3.5 text-pink-900" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+
 <span class="border border-pink-300 rounded px-1 text-[9px] font-extrabold">480p</span>
 </div>
 </div>
@@ -63,54 +69,43 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <div class="my-3">
 <div class="grid grid-cols-2 bg-pink-100/90 p-1 rounded-2xl mb-3">
-<button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm transition-all">إنشاء حساب</button>
+<button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm transition-all">إنشاء حساب جديد</button>
 <button type="button" id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-xs font-bold rounded-xl text-pink-700 hover:text-pink-950 transition-all">تسجيل الدخول</button>
 </div>
 
-<!-- زر Google -->
-<div class="mb-3">
-<div id="google-btn-wrap" class="flex justify-center"></div>
-<div id="google-btn-fallback" class="hidden bg-white border border-pink-200 rounded-2xl p-3 text-center text-[11px] text-pink-700 font-bold">
-⚠️ Google غير مهيأ — أضف GOOGLE_CLIENT_ID في الخادم
-</div>
-<div class="flex items-center gap-2 my-2">
-<div class="flex-1 h-px bg-pink-200"></div>
-<span class="text-[10px] font-bold text-pink-500">أو</span>
-<div class="flex-1 h-px bg-pink-200"></div>
-</div>
-</div>
-
 <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-2.5">
+<!-- إضافة صورة الملف الشخصي للولد والبنت أثناء التسجيل -->
 <div id="field-avatar-wrapper" class="flex flex-col items-center gap-1.5 py-1">
-<label class="relative cursor-pointer group">
-<div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-pink-400 flex items-center justify-center overflow-hidden text-pink-600 font-black text-xl">
-<span>📷</span>
-</div>
-<span class="absolute bottom-0 left-0 w-5 h-5 rounded-full bg-pink-600 text-white text-[11px] font-black flex items-center justify-center shadow">+</span>
-<input type="file" id="input-signup-avatar" accept="image/*" onchange="handleSignupAvatarUpload(event)" class="hidden">
-</label>
-<span class="text-[10px] font-bold text-pink-700">إضافة صورة شخصية (اختياري)</span>
+  <label class="relative cursor-pointer group">
+    <div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-pink-400 flex items-center justify-center overflow-hidden text-pink-600 font-black text-xl">
+      <span>📷</span>
+    </div>
+    <span class="absolute bottom-0 left-0 w-5 h-5 rounded-full bg-pink-600 text-white text-[11px] font-black flex items-center justify-center shadow">+</span>
+    <input type="file" id="input-signup-avatar" accept="image/*" onchange="handleSignupAvatarUpload(event)" class="hidden">
+  </label>
+  <span class="text-[10px] font-bold text-pink-700">إضافة صورة شخصية (اختياري للولد والبنت)</span>
 </div>
 
 <div id="field-name-wrapper">
 <label class="block text-xs font-bold text-pink-950 mb-1">الاسم المستعار</label>
-<input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs focus:outline-none focus:border-pink-500">
+<input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition">
 </div>
 
 <div id="field-gender-wrapper">
 <label class="block text-xs font-bold text-pink-950 mb-1">تحديد الجنس</label>
 <div class="grid grid-cols-2 gap-2">
-<button type="button" id="gender-btn-male" onclick="selectGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5"><span>♂️</span><span>ذكر</span></button>
-<button type="button" id="gender-btn-female" onclick="selectGender('female')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5"><span>♀️</span><span>أنثى</span></button>
+<button type="button" id="gender-btn-male" onclick="selectGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♂️</span><span>ذكر</span></button>
+<button type="button" id="gender-btn-female" onclick="selectGender('female')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♀️</span><span>أنثى</span></button>
 </div>
 </div>
 
+<!-- توثيق الإناث الحقيقي -->
 <div id="female-verification-box" class="hidden bg-pink-100/90 border border-pink-300 rounded-2xl p-3 space-y-2.5">
 <div class="flex items-center justify-between">
-<span class="text-xs font-black text-pink-950">🛡️ توثيق الحساب الأنثوي</span>
+<span class="text-xs font-black text-pink-950">🛡️ توثيق الحساب الأنثوي الحقيقي (إجباري)</span>
 <span id="verification-status-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">غير مكتمل</span>
 </div>
-<p class="text-[10px] text-pink-900 leading-relaxed">يجب تشغيل الكاميرا الحية ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
+<p class="text-[10px] text-pink-900 leading-relaxed">يُمنع الاعتماد على صورة ثابتة أو صورة سابقة أو أي جسم غير وجه حقيقي. يجب تشغيل الكاميرا الحية، تنفيذ حركة حقيقية أثناء الفحص، ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
 
 <div class="bg-white rounded-xl p-2.5 border border-pink-200 space-y-2">
 <div class="flex items-center justify-between gap-2">
@@ -118,18 +113,18 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <span id="photo-match-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
 <div id="girl-match-photo-preview" class="w-9 h-9 rounded-full bg-pink-50 border border-pink-200 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-pink-600">♀</div>
 <div class="min-w-0">
-<div class="text-[11px] font-extrabold text-slate-800">تصوير وجه حقيقي + صورة مكمّلة</div>
-<div id="girl-photo-match-status" class="text-[10px] text-slate-500 truncate">مطلوب التقاط صورة حية</div>
+<div class="text-[11px] font-extrabold text-slate-800">تصوير وجه حقيقي بالكاميرا + صورة مكمّلة متطابقة</div>
+<div id="girl-photo-match-status" class="text-[10px] text-slate-500 truncate">مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة</div>
 </div>
 </div>
 </div>
 <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-<button type="button" onclick="openGirlVerificationCamera()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg flex items-center justify-center gap-1">
-<span>📷</span><span id="btn-cam-capture-label">تصوير حي</span>
+<button type="button" onclick="openGirlVerificationCamera()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+  <span>📷</span><span id="btn-cam-capture-label">تصوير حي بالكاميرا</span>
 </button>
-<label class="cursor-pointer bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg flex items-center justify-center gap-1">
-<span>🖼️</span><span id="btn-upload-extra-label">رفع صورة</span>
-<input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
+<label class="cursor-pointer bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
+  <span>🖼️</span><span id="btn-upload-extra-label">رفع صورة مكمّلة</span>
+  <input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
 </label>
 </div>
 </div>
@@ -139,19 +134,21 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="flex items-center gap-2">
 <span id="face-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">2</span>
 <div>
-<div class="text-[11px] font-extrabold text-slate-800">فحص الحيوية الحية</div>
-<div id="face-status-text" class="text-[10px] text-slate-500">يتطلب كاميرا حية حقيقية</div>
+<div class="text-[11px] font-extrabold text-slate-800">فحص الحيوية الحية ومطابقة الصور</div>
+<div id="face-status-text" class="text-[10px] text-slate-500">يتطلب كاميرا حية حقيقية + حركة وجه + تطابق الصور</div>
 </div>
 </div>
-<button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">فحص الحيوية</button>
+<button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0">فحص الحيوية</button>
 </div>
 <div id="face-scan-viewport" class="hidden mt-2.5 relative h-40 rounded-xl overflow-hidden bg-pink-950 border border-pink-400/50 flex items-center justify-center">
 <video id="biometric-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
 <canvas id="biometric-motion-canvas" class="hidden"></canvas>
 <div id="biometric-fallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-pink-950 to-rose-950 text-white px-3 text-center">
-<span class="text-[10px] text-rose-300 font-bold">تعذر تشغيل الكاميرا الحية</span>
+<span class="text-[10px] text-rose-300 font-bold">تعذر تشغيل الكاميرا الحية — التوثيق يتطلب كاميرا حقيقية نشطة</span>
 </div>
-<div id="liveness-challenge-badge" class="hidden absolute top-2 left-2 right-2 bg-black/75 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg text-center">حرّكي رأسك أمام الكاميرا...</div>
+<div id="liveness-challenge-badge" class="hidden absolute top-2 left-2 right-2 bg-black/75 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg text-center">
+حرّكي رأسك أو وجهك بوضوح أمام الكاميرا الآن...
+</div>
 <div class="absolute inset-0 border-2 border-dashed border-emerald-400/70 rounded-xl pointer-events-none"></div>
 <div class="face-scan-beam absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399] pointer-events-none"></div>
 <span id="face-scan-progress-badge" class="absolute bottom-1.5 right-2 bg-black/75 text-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full">0%</span>
@@ -159,28 +156,28 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 
 <label class="bg-white rounded-xl p-2.5 border border-pink-200 flex items-center justify-between gap-2 cursor-pointer">
-<div class="flex items-center gap-2">
-<span id="age18-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
-<div>
-<div class="text-[11px] font-extrabold text-slate-800">تأكيد العمر (18+)</div>
-<div class="text-[10px] text-slate-500">أقر بأن عمري لا يقل عن 18 عاماً</div>
-</div>
-</div>
-<input type="checkbox" id="checkbox-age-18" onchange="refreshVerificationStatusUI()" class="w-4 h-4 accent-pink-600 rounded cursor-pointer shrink-0">
+  <div class="flex items-center gap-2">
+    <span id="age18-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
+    <div>
+      <div class="text-[11px] font-extrabold text-slate-800">تأكيد العمر (18 سنة فأكثر)</div>
+      <div class="text-[10px] text-slate-500">أقر بأن عمري لا يقل عن 18 عاماً</div>
+    </div>
+  </div>
+  <input type="checkbox" id="checkbox-age-18" onchange="refreshVerificationStatusUI()" class="w-4 h-4 accent-pink-600 rounded cursor-pointer shrink-0">
 </label>
 </div>
 
 <div>
 <label class="block text-xs font-bold text-pink-950 mb-1">البريد الإلكتروني</label>
-<input type="text" id="input-email" required placeholder="name@example.com" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs focus:outline-none focus:border-pink-500" dir="ltr">
+<input type="text" id="input-email" required placeholder="name@example.com" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
 </div>
 
 <div>
 <label class="block text-xs font-bold text-pink-950 mb-1">كلمة المرور</label>
-<input type="password" id="input-password" required placeholder="••••••••" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs focus:outline-none focus:border-pink-500" dir="ltr">
+<input type="password" id="input-password" required placeholder="••••••••" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
 </div>
 
-<button type="submit" id="auth-submit-btn" class="w-full text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-pink-500/30 transition active:scale-[.98] flex items-center justify-center gap-2 text-xs" style="background:linear-gradient(90deg,#ec4899,#db2777)"><span>إنشاء حساب جديد</span></button>
+<button type="submit" id="auth-submit-btn" class="w-full text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-pink-500/30 transition transform active:scale-[.98] flex items-center justify-center gap-2 text-xs" style="background:linear-gradient(90deg,#ec4899,#db2777)"><span>إنشاء حساب جديد</span></button>
 </form>
 </div>
 </section>
@@ -189,21 +186,24 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <section id="screen-home" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
 <header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-pink-50 z-20 shrink-0">
 <div class="flex items-baseline gap-4">
-<button onclick="switchFeedTab('popular')" id="feed-tab-popular" class="relative text-xl font-black text-pink-950 pb-1.5">رائج<span class="tab-indicator absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
-<button onclick="switchFeedTab('new')" id="feed-tab-new" class="relative text-lg font-bold text-pink-400 pb-1.5">جديد<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
-<button onclick="switchFeedTab('posts')" id="feed-tab-posts" class="relative text-lg font-bold text-pink-400 pb-1.5">المنشورات<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
+<button onclick="switchFeedTab('popular')" id="feed-tab-popular" class="relative text-xl font-black text-pink-950 pb-1.5 transition">رائج<span class="tab-indicator absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
+<button onclick="switchFeedTab('new')" id="feed-tab-new" class="relative text-lg font-bold text-pink-400 hover:text-pink-700 pb-1.5 transition">جديد<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
+<button onclick="switchFeedTab('posts')" id="feed-tab-posts" class="relative text-lg font-bold text-pink-400 hover:text-pink-700 pb-1.5 transition">المنشورات<span class="tab-indicator hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
 </div>
+
 <div class="flex items-center gap-1.5">
-<button onclick="navigateTo('packages')" class="flex items-center gap-1 bg-white border border-pink-200 px-2 py-1 rounded-full">
+<button onclick="navigateTo('packages')" class="flex items-center gap-1 bg-white hover:bg-pink-100 border border-pink-200 px-2 py-1 rounded-full transition">
 <span id="header-coins-count" class="text-[11px] font-black text-pink-950">0</span>
 <span class="w-4 h-4 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 border border-amber-600/30 text-[9px] font-black text-amber-950 flex items-center justify-center">C</span>
 <span class="text-[10px] text-pink-200">|</span>
 <span id="header-seconds-badge" class="text-[11px] font-extrabold text-[#db2777]">20ث</span>
 </button>
-<button onclick="navigateTo('packages')" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900">
-<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+
+<button onclick="navigateTo('packages')" title="متجر العُملات" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900 transition">
+<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
 </button>
-<button onclick="cycleCountryFilter()" class="relative w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900">
+
+<button onclick="cycleCountryFilter()" title="تصفية حسب الدولة" class="relative w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center text-pink-900 transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
 <span id="country-filter-dot" class="hidden absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full"></span>
 </button>
@@ -212,7 +212,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <div class="flex-1 overflow-y-auto px-3 pb-20">
 <div id="active-filter-bar" class="hidden mb-2 px-3 py-1.5 bg-pink-100 border border-pink-300 rounded-xl flex items-center justify-between text-xs">
-<span class="font-bold text-pink-900">الدولة: <b id="active-country-name">الكل</b></span>
+<span class="font-bold text-pink-900">الدولة المحددة: <b id="active-country-name">الكل</b></span>
 <button onclick="resetCountryFilter()" class="text-pink-700 font-extrabold text-[11px]">إظهار الكل</button>
 </div>
 
@@ -220,10 +220,16 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="absolute -right-4 -bottom-6 w-24 h-24 bg-pink-400/30 rounded-full blur-xl"></div>
 <div class="relative z-10 pr-1">
 <h3 class="text-[#FFD75E] font-black text-sm leading-snug drop-shadow">اربح من مكالماتك الآن!</h3>
-<span class="inline-block mt-1 text-[10px] text-pink-100 bg-white/15 px-2.5 py-0.5 rounded-full font-bold"><span id="banner-sub-text">مطابقة 110 • خاص 200 • 1100 حبة = $1</span></span>
+<span class="inline-block mt-1 text-[10px] text-pink-100 bg-white/15 px-2.5 py-0.5 rounded-full font-bold">
+<span id="banner-sub-text">مطابقة 110 • خاص 200 • 1100 حبة = $1</span>
+</span>
 </div>
 <div class="relative z-10 w-20 h-14 flex items-center justify-center animate-chest">
-<svg viewBox="0 0 120 85" class="w-full h-full drop-shadow-lg"><rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="3.5"/><path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="3.5"/><rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/></svg>
+<svg viewBox="0 0 120 85" class="w-full h-full drop-shadow-lg">
+<rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="3.5"/>
+<path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="3.5"/>
+<rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/>
+</svg>
 </div>
 </div>
 
@@ -236,7 +242,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="text-sm font-black"><span id="strip-female-coins">0</span> حبة ≈ $<span id="strip-female-usd">0.00</span></div>
 </div>
 </div>
-<button onclick="navigateTo('withdraw')" class="bg-white/20 px-3 py-1.5 rounded-lg text-[11px] font-extrabold">سحب</button>
+<button onclick="navigateTo('withdraw')" class="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-[11px] font-extrabold">سحب</button>
 </div>
 </div>
 
@@ -248,23 +254,23 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="w-7 h-7 rounded-lg bg-pink-600 text-white flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
 <span class="w-1.5 h-1.5 rounded-full bg-[#db2777]"></span>
 </button>
-<button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700">
+<button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-[#db2777] transition">
 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>
 <span class="text-[9px] font-bold">مطابقة</span>
 </button>
-<button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-800">
-<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
+<button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-800 hover:text-pink-950 transition">
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
 <span id="nav-msg-badge-home" class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
 </button>
-<button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700">
+<button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
 <div id="nav-profile-avatar" class="w-8 h-8 rounded-full border-2 border-pink-400 flex items-center justify-center overflow-hidden">
-<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
 </div>
 </button>
 </nav>
 </section>
 
-<!-- ============ 2.5 شاشة المطابقة ============ -->
+<!-- ============ 2.5 شاشة المطابقة العشوائية ============ -->
 <section id="screen-match" class="hidden flex-1 flex flex-col bg-pink-50 relative overflow-hidden">
 <div class="px-4 pt-3 pb-2 flex items-center justify-between shrink-0 z-20">
 <button onclick="navigateTo('home')" class="w-8 h-8 rounded-full bg-white shadow-sm border border-pink-200 flex items-center justify-center text-pink-800">
@@ -278,6 +284,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 </div>
+
 <div class="flex-1 relative">
 <div class="absolute inset-0 opacity-70" style="background-image:radial-gradient(circle at 30% 20%,rgba(236,72,153,.14),transparent 42%),radial-gradient(circle at 70% 60%,rgba(244,114,182,.18),transparent 42%)"></div>
 <div class="absolute inset-0 flex items-center justify-center">
@@ -290,6 +297,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 </div>
+
 <div class="px-5 pb-8 shrink-0 z-20">
 <button onclick="startMatchmaking()" id="match-action-btn" class="w-full h-14 rounded-full text-white font-black text-base flex items-center justify-center gap-3 shadow-xl shadow-pink-500/30 active:scale-[.98] transition" style="background:linear-gradient(90deg,#ec4899,#f472b6)">
 <span class="text-lg">⚡</span>
@@ -300,7 +308,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </section>
 
-<!-- ============ 3. شاشة المكالمة ============ -->
+<!-- ============ 3. شاشة المكالمة الحقيقية 480p ============ -->
 <section id="screen-call" class="hidden flex-1 flex flex-col bg-pink-950 text-white relative overflow-hidden">
 <div id="remote-partner-stage" class="absolute inset-0 flex flex-col items-center justify-center">
 <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
@@ -316,6 +324,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <p id="call-partner-country" class="text-xs text-pink-200 mt-0.5">🇸🇾 سوريا</p>
 </div>
 </div>
+
 <div class="relative z-20 p-3 space-y-2">
 <div class="flex items-center justify-between gap-2">
 <div id="female-earn-pill" class="hidden bg-emerald-600/95 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-lg border border-emerald-400/40">
@@ -329,6 +338,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </button>
 <button onclick="navigateTo('packages')" class="bg-amber-400 text-slate-950 text-[11px] font-black px-3 py-1.5 rounded-full shadow">+ شحن</button>
 </div>
+
 <div id="call-earn-bar" class="bg-black/60 backdrop-blur-md rounded-2xl px-3 py-2 border border-white/15 items-center justify-between hidden">
 <div class="flex items-center gap-2">
 <span class="text-lg">💰</span>
@@ -345,6 +355,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div id="earn-bar-total-label" class="text-[10px] text-pink-200 font-bold">الرصيد: 0</div>
 </div>
 </div>
+
 <div id="male-match-bar" class="hidden bg-black/60 backdrop-blur-md rounded-2xl px-3 py-2 border border-white/15 items-center justify-between">
 <div class="flex items-center gap-2">
 <span class="text-lg">🎯</span>
@@ -356,35 +367,41 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 </div>
-<div class="text-left"><div id="male-match-cost-label" class="text-[10px] text-slate-400 font-bold">مجاناً</div></div>
+<div class="text-left">
+<div id="male-match-cost-label" class="text-[10px] text-slate-400 font-bold">مجاناً</div>
 </div>
 </div>
+</div>
+
 <div class="absolute top-32 left-3 w-24 h-36 rounded-2xl overflow-hidden border-2 border-pink-200/50 bg-pink-900 shadow-2xl z-20 flex items-center justify-center">
 <video id="local-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
 <div id="camera-fallback" class="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-pink-900 to-rose-950">
-<div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center mb-1"><svg class="w-5 h-5 text-pink-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
-<span class="text-[9px] font-bold text-pink-100">480p جاهزة</span>
+<div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center mb-1">
+<svg class="w-5 h-5 text-pink-200" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+</div>
+<span class="text-[9px] font-bold text-pink-100 leading-tight">480p جاهزة</span>
 </div>
 </div>
+
 <div class="mt-auto relative z-20 p-6 pb-8 flex items-center justify-center gap-5 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
-<button id="btn-toggle-mic" onclick="toggleMic()" class="p-3.5 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center">
+<button id="btn-toggle-mic" onclick="toggleMic()" class="p-3.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition">
 <svg id="icon-mic-on" class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08a6.993 6.993 0 0 0 5.91-5.78c.1-.6-.39-1.14-1-1.14z"/></svg>
 <svg id="icon-mic-off" class="w-6 h-6 text-rose-400 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
 </button>
-<button onclick="endCallManually()" class="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center shadow-xl shadow-red-600/40 active:scale-95">
+<button onclick="endCallManually()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-xl shadow-red-600/40 transition transform active:scale-95">
 <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
 </button>
-<button id="btn-flip-cam" onclick="flipCamera()" class="p-3.5 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center">
+<button id="btn-flip-cam" onclick="flipCamera()" class="p-3.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition">
 <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></svg>
 </button>
 </div>
 </section>
 
-<!-- ============ 4. الشحن ============ -->
+<!-- ============ 4. شاشة الشحن ============ -->
 <section id="screen-packages" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
 <header class="bg-pink-50 px-4 pt-2 pb-3 flex items-center justify-between shrink-0">
 <div class="flex items-center gap-2">
-<button onclick="navigateTo('home')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full">
+<button onclick="navigateTo('home')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
 <h2 class="text-xl font-black text-pink-950">شحن عُملات</h2>
@@ -394,25 +411,26 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <span class="w-5 h-5 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 border border-amber-600/30 text-[11px] font-black text-amber-900 flex items-center justify-center">C</span>
 </div>
 </header>
+
 <div class="flex-1 overflow-y-auto px-3.5 pb-6">
 <div id="trial-expired-banner" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-2.5 mb-2.5 flex items-center gap-2">
 <span class="text-base">⚠️</span>
-<p class="text-[11px] font-bold text-rose-800">انتهى رصيدك! اشحن عُملاتك أدناه.</p>
+<p class="text-[11px] font-bold text-rose-800 leading-snug">انتهى رصيدك! اشحن عُملاتك أدناه لمتابعة المكالمات.</p>
 </div>
 <div class="bg-pink-100 border border-pink-200 rounded-xl p-2.5 mb-3 flex items-start gap-2">
 <span class="text-base">ℹ️</span>
-<p class="text-[10px] font-bold text-pink-900 leading-relaxed">الاتصال الخاص: <b>90 كوين/دقيقة</b> • المطابقة: <b>40 كوين/دقيقة</b></p>
+<p class="text-[10px] font-bold text-pink-900 leading-relaxed">الاتصال الخاص: <b>90 كوين/دقيقة</b> • المطابقة: <b>40 كوين/دقيقة</b> • أول 3 مطابقات للشباب مجانية</p>
 </div>
-<div onclick="claimInviteBonus()" class="cursor-pointer invite-coins-banner rounded-xl h-14 px-3.5 mb-4 flex items-center justify-between shadow-sm active:scale-[.99] transition">
-<div class="relative z-10"><h3 class="text-white font-black text-base drop-shadow-sm">ادعُ واكسب 110 عملات</h3></div>
+<div onclick="claimInviteBonus()" class="cursor-pointer invite-coins-banner rounded-xl h-14 px-3.5 mb-4 flex items-center justify-between relative overflow-hidden shadow-sm active:scale-[.99] transition">
+<div class="relative z-10"><h3 class="text-white font-black text-base tracking-tight drop-shadow-sm">ادعُ واكسب 110 عملات</h3></div>
 <span class="text-white text-2xl">🪙</span>
 </div>
 <div id="coins-packages-grid" class="grid grid-cols-2 gap-3"></div>
-<p class="text-center text-[11px] text-pink-600 mt-4 font-semibold">سعر الصرف: 1100 حبة = $1.00</p>
+<p class="text-center text-[11px] text-pink-600 mt-4 font-semibold">سعر الصرف: 1100 حبة = $1.00 • كل 1 عُملة = 1 ثانية</p>
 </div>
 </section>
 
-<!-- ============ 5. الأرباح ============ -->
+<!-- ============ 5. شاشة الأرباح ============ -->
 <section id="screen-earnings" class="hidden flex-1 flex flex-col bg-pink-950 text-white overflow-hidden">
 <div class="level-bg px-4 pt-3 pb-4 shrink-0 relative overflow-hidden">
 <div class="flex items-center justify-between mb-3">
@@ -447,7 +465,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </section>
 
-<!-- ============ 6. السحب ============ -->
+<!-- ============ 6. شاشة سحب الرصيد ============ -->
 <section id="screen-withdraw" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
 <header class="bg-pink-50 px-4 pt-3 pb-3 flex items-center justify-between shrink-0 border-b border-pink-200">
 <button onclick="navigateTo('earnings')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full">
@@ -456,6 +474,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <h2 class="text-base font-black text-pink-950">سحب رصيد</h2>
 <div class="w-8"></div>
 </header>
+
 <div class="flex-1 overflow-y-auto p-3.5">
 <div class="withdraw-bg rounded-2xl p-4 text-white shadow-lg mb-4">
 <div class="flex justify-between items-center text-[11px] font-bold opacity-90 mb-2"><span>رصيدي</span><span>1100 🪙 ≈ $1.00</span></div>
@@ -464,10 +483,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="text-sm font-extrabold opacity-90 mt-1">≈ $<span id="withdraw-usd-display">0.00</span></div>
 </div>
 </div>
+
 <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-pink-100 mb-3">
 <h3 class="text-xs font-black text-pink-950 mb-2">سحب المبلغ</h3>
 <div class="grid grid-cols-3 gap-2" id="withdraw-amounts"></div>
 </div>
+
 <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-pink-100 mb-3 space-y-2.5">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
@@ -477,11 +498,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <span class="bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">Fee 2%</span>
 </div>
 <select id="withdraw-network" class="w-full bg-pink-50/70 border border-pink-200 rounded-xl px-3 py-2 text-xs font-bold">
-<option value="TRC20">شبكة TRC20</option>
-<option value="BEP20">شبكة BEP20</option>
+  <option value="TRC20">شبكة TRC20</option>
+  <option value="BEP20">شبكة BEP20</option>
 </select>
-<input type="text" id="withdraw-wallet-address" placeholder="أدخل عنوان محفظة USDT..." dir="ltr" class="w-full bg-pink-50/70 border border-pink-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-pink-500">
+<input type="text" id="withdraw-wallet-address" placeholder="أدخل عنوان محفظة USDT هنا..." dir="ltr" class="w-full bg-pink-50/70 border border-pink-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-pink-500">
 </div>
+
 <button onclick="submitWithdraw()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-pink-500/30 text-sm mb-4 active:scale-[.98] transition">إرسال طلب السحب</button>
 </div>
 </section>
@@ -496,27 +518,24 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <h2 class="text-base font-black text-pink-950">الملف الشخصي</h2>
 <div class="w-9"></div>
 </div>
+
 <div class="flex flex-col items-center text-center mb-5">
-<label class="relative cursor-pointer group mb-2">
-<div id="profile-avatar-box" class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white text-3xl font-black flex items-center justify-center shadow-lg overflow-hidden border-4 border-pink-200">
-<span id="profile-avatar-char">م</span>
+  <label class="relative cursor-pointer group mb-2">
+    <div id="profile-avatar-box" class="w-24 h-24 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white text-3xl font-black flex items-center justify-center shadow-lg overflow-hidden border-4 border-pink-200">
+      <span id="profile-avatar-char">م</span>
+    </div>
+    <span class="absolute bottom-0 left-0 w-7 h-7 rounded-full bg-pink-950 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">📷</span>
+    <input type="file" id="input-profile-avatar" accept="image/*" onchange="handleProfileAvatarChange(event)" class="hidden">
+  </label>
+  <span class="text-[10px] font-bold text-pink-700 mb-2">اضغط على الصورة لتغييرها (للولد والبنت)</span>
+  <div class="flex items-center gap-1.5">
+    <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
+    <span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
+  </div>
+  <p id="profile-user-email" class="text-xs text-pink-600">user@example.com</p>
+  <span id="profile-gender-label" class="mt-1 text-[11px] font-bold text-pink-800 bg-pink-100 border border-pink-200 px-2.5 py-0.5 rounded-full"></span>
 </div>
-<span class="absolute bottom-0 left-0 w-7 h-7 rounded-full bg-pink-950 text-white text-xs font-black flex items-center justify-center border-2 border-white shadow">📷</span>
-<input type="file" id="input-profile-avatar" accept="image/*" onchange="handleProfileAvatarChange(event)" class="hidden">
-</label>
-<span class="text-[10px] font-bold text-pink-700 mb-2">اضغط على الصورة لتغييرها</span>
-<div class="flex items-center gap-1.5">
-<h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
-<span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
-</div>
-<p id="profile-user-email" class="text-xs text-pink-600">user@example.com</p>
-<div class="mt-2 inline-flex items-center gap-2 bg-pink-100 border border-pink-300 px-3 py-1 rounded-full">
-<span class="text-[10px] font-bold text-pink-700">ID:</span>
-<span id="profile-user-id" class="text-[11px] font-black text-pink-950" dir="ltr">RY-XXXXXX</span>
-<button onclick="copyUserId()" class="text-[10px] bg-pink-600 text-white font-black px-2 py-0.5 rounded-full">نسخ</button>
-</div>
-<span id="profile-gender-label" class="mt-1 text-[11px] font-bold text-pink-800 bg-pink-100 border border-pink-200 px-2.5 py-0.5 rounded-full"></span>
-</div>
+
 <div class="grid grid-cols-2 gap-2.5 mb-4">
 <div onclick="navigateTo(currentUser && currentUser.gender === 'female' ? 'earnings' : 'packages')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 text-center">
 <div class="text-[10px] font-bold text-pink-800 mb-1">المهمة</div>
@@ -527,6 +546,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <div class="text-lg font-black text-amber-950"><span id="profile-coins-count">0</span> 🪙</div>
 </div>
 </div>
+
 <div class="space-y-1 bg-white/80 rounded-2xl p-1 border border-pink-100">
 <div onclick="navigateTo('withdraw')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
 <span class="text-sm font-bold text-pink-950">سحب رصيد</span>
@@ -542,143 +562,156 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 </div>
+
 <button onclick="logoutUser()" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold py-3.5 rounded-2xl border border-rose-300 transition text-xs mt-4">تسجيل الخروج</button>
 </section>
 
-<!-- ============ 8. الرسائل ============ -->
+<!-- ============ 8. شاشة الرسائل والمكالمات ============ -->
 <section id="screen-messages" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
-<header class="px-4 pt-2 pb-2.5 bg-pink-50 border-b border-pink-200 shrink-0">
-<div class="flex items-center justify-between mb-2">
-<div class="flex items-baseline gap-4">
-<button onclick="switchMessagesTab('chats')" id="msg-tab-chats" class="relative text-lg font-black text-pink-950 pb-1">رسائل<span id="msg-tab-chats-line" class="absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
-<button onclick="switchMessagesTab('calls')" id="msg-tab-calls" class="relative text-base font-bold text-pink-400 pb-1">المكالمات<span id="msg-tab-calls-line" class="hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span></button>
-</div>
-<div class="flex items-center gap-2 text-pink-900">
-<button onclick="renderMessagesList().then(() => showToast('تم تحديث صندوق الرسائل','success'));" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
-<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-</button>
-<button onclick="navigateTo('packages')" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
-<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-</button>
-</div>
-</div>
-<!-- 🔍 بحث ID -->
-<div class="relative">
-<input id="search-id-input" type="text" placeholder="ابحث بالـ ID (مثال: RY-ABC123)" class="w-full bg-white border border-pink-200 rounded-full py-2 pr-9 pl-10 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-pink-400" dir="ltr" oninput="onSearchIdInput(this.value)" onkeydown="if(event.key==='Enter'){doSearchById()}">
-<span class="absolute right-3 top-1/2 -translate-y-1/2 text-pink-500 text-xs">🔍</span>
-<button type="button" onclick="doSearchById()" class="absolute left-1 top-1/2 -translate-y-1/2 bg-[#db2777] text-white text-[10px] font-black px-3 py-1.5 rounded-full">بحث</button>
-</div>
-<div id="search-id-result" class="hidden mt-2"></div>
-</header>
-<div class="flex-1 overflow-y-auto px-3.5 pb-20">
-<div onclick="navigateTo('packages')" class="cursor-pointer treasure-banner-bg rounded-xl p-2.5 my-2.5 flex items-center justify-between shadow-sm">
-<div class="pr-1">
-<h3 class="text-[#FFD75E] font-black text-xs">احصل على صندوق كنزك!</h3>
-<span class="text-[10px] text-pink-100 font-bold">عروض الكوينات متاحة الآن</span>
-</div>
-<div class="w-12 h-10 flex items-center justify-center animate-chest shrink-0">
-<svg viewBox="0 0 120 85" class="w-full h-full"><rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="4"/><path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="4"/><rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/></svg>
-</div>
-</div>
-<div onclick="openChatThread('team_ruya')" class="cursor-pointer flex items-center justify-between py-2.5 px-2 rounded-2xl bg-pink-100/80 border border-pink-200 mb-2">
-<div class="flex items-center gap-3">
-<div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white flex items-center justify-center shadow">
-<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.07L2 22l5.07-1.38A9.95 9.95 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2z"/></svg>
-</div>
-<div>
-<div class="text-xs font-black text-pink-950">فريق Ruya رؤيا</div>
-<div class="text-[10px] text-pink-700 font-bold">رسائل ترحيبية</div>
-</div>
-</div>
-<span id="msg-total-unread-pill" class="chat-unread-badge">0</span>
-</div>
-<div id="messages-list-container" class="divide-y divide-pink-100 bg-white/80 rounded-2xl px-2"></div>
-<div id="calls-history-container" class="hidden py-3 space-y-2"></div>
-</div>
-<div id="chat-thread-drawer" class="hidden absolute inset-0 bg-pink-50 z-40 flex flex-col">
-<div class="px-4 py-2.5 border-b border-pink-200 flex items-center justify-between bg-pink-50 shrink-0">
-<div class="flex items-center gap-2.5">
-<button onclick="closeChatThread()" class="w-8 h-8 rounded-full bg-white border border-pink-200 flex items-center justify-center text-pink-800">
-<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-</button>
-<div id="chat-thread-avatar" class="w-10 h-10 rounded-full overflow-hidden border border-pink-200 shrink-0"></div>
-<div>
-<div id="chat-thread-name" class="text-xs font-black text-pink-950">مستخدم</div>
-<div id="chat-thread-id" class="text-[9px] font-bold text-pink-500" dir="ltr"></div>
-<div id="chat-thread-status" class="text-[10px] text-emerald-600 font-bold">متصل الآن</div>
-</div>
-</div>
-<button id="chat-thread-call-btn" onclick="callCurrentChatPartner()" class="bg-[#db2777] text-white text-[11px] font-black px-3 py-1.5 rounded-full shadow">اتصال فيديو</button>
-</div>
-<div id="chat-thread-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-pink-50/70"></div>
-<form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-pink-200 bg-pink-50 flex items-center gap-2 shrink-0">
-<input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-white border border-pink-200 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400">
-<button type="submit" class="bg-[#db2777] text-white text-xs font-black px-4 py-2 rounded-full">إرسال</button>
-</form>
-</div>
-<nav class="bg-pink-50 border-t border-pink-200 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
-<button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-pink-700">
-<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
-</button>
-<button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700">
-<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>
-</button>
-<button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-950">
-<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
-<span id="nav-msg-badge-messages" class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
-</button>
-<button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700">
-<div id="nav-profile-avatar-msg" class="w-8 h-8 rounded-full border-2 border-pink-400 flex items-center justify-center overflow-hidden">
-<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
-</div>
-</button>
-</nav>
+  <header class="px-4 pt-2 pb-2.5 flex items-center justify-between bg-pink-50 border-b border-pink-200 shrink-0">
+    <div class="flex items-baseline gap-4">
+      <button onclick="switchMessagesTab('chats')" id="msg-tab-chats" class="relative text-lg font-black text-pink-950 pb-1">
+        رسائل
+        <span id="msg-tab-chats-line" class="absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span>
+      </button>
+      <button onclick="switchMessagesTab('calls')" id="msg-tab-calls" class="relative text-base font-bold text-pink-400 hover:text-pink-700 pb-1">
+        المكالمات
+        <span id="msg-tab-calls-line" class="hidden absolute bottom-0 right-1/2 translate-x-1/2 w-5 h-1 bg-pink-600 rounded-full"></span>
+      </button>
+    </div>
+    <div class="flex items-center gap-2 text-pink-900">
+      <button onclick="renderMessagesList().then(() => showToast('تم تحديث صندوق الرسائل','success'));" title="تحديث الرسائل" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button onclick="navigateTo('packages')" title="شحن العُملات" class="w-8 h-8 rounded-full hover:bg-pink-100 flex items-center justify-center">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex-1 overflow-y-auto px-3.5 pb-20">
+    <div onclick="navigateTo('packages')" class="cursor-pointer treasure-banner-bg rounded-xl p-2.5 my-2.5 flex items-center justify-between relative overflow-hidden shadow-sm">
+      <div class="pr-1">
+        <h3 class="text-[#FFD75E] font-black text-xs leading-snug">احصل على صندوق كنزك قبل فوات الأوان!</h3>
+        <span class="text-[10px] text-pink-100 font-bold">عروض الكوينات والهدايا متاحة الآن</span>
+      </div>
+      <div class="w-12 h-10 flex items-center justify-center animate-chest shrink-0">
+        <svg viewBox="0 0 120 85" class="w-full h-full">
+          <rect x="28" y="34" width="64" height="38" rx="6" fill="#831843" stroke="#fbbf24" stroke-width="4"/>
+          <path d="M26 36 Q60 12 94 36 Z" fill="#be185d" stroke="#fbbf24" stroke-width="4"/>
+          <rect x="52" y="30" width="16" height="18" rx="3" fill="#fbbf24"/>
+        </svg>
+      </div>
+    </div>
+
+    <div onclick="openChatThread('team_ruya')" class="cursor-pointer flex items-center justify-between py-2.5 px-2 rounded-2xl bg-pink-100/80 border border-pink-200 mb-2">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white flex items-center justify-center shadow">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.07L2 22l5.07-1.38A9.95 9.95 0 0 0 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2z"/></svg>
+        </div>
+        <div>
+          <div class="text-xs font-black text-pink-950">فريق Ruya رؤيا</div>
+          <div class="text-[10px] text-pink-700 font-bold">رسائل ترحيبية من البنات تظهر للشباب الجدد</div>
+        </div>
+      </div>
+      <span id="msg-total-unread-pill" class="chat-unread-badge">0</span>
+    </div>
+
+    <div id="messages-list-container" class="divide-y divide-pink-100 bg-white/80 rounded-2xl px-2"></div>
+    <div id="calls-history-container" class="hidden py-3 space-y-2"></div>
+  </div>
+
+  <!-- نافذة محادثة مباشرة -->
+  <div id="chat-thread-drawer" class="hidden absolute inset-0 bg-pink-50 z-40 flex flex-col">
+    <div class="px-4 py-2.5 border-b border-pink-200 flex items-center justify-between bg-pink-50 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <button onclick="closeChatThread()" class="w-8 h-8 rounded-full bg-white border border-pink-200 flex items-center justify-center text-pink-800">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <div id="chat-thread-avatar" class="w-10 h-10 rounded-full overflow-hidden border border-pink-200 shrink-0"></div>
+        <div>
+          <div id="chat-thread-name" class="text-xs font-black text-pink-950">مستخدم</div>
+          <div id="chat-thread-status" class="text-[10px] text-emerald-600 font-bold">متصل الآن</div>
+        </div>
+      </div>
+      <button id="chat-thread-call-btn" onclick="callCurrentChatPartner()" class="bg-[#db2777] text-white text-[11px] font-black px-3 py-1.5 rounded-full shadow">اتصال فيديو</button>
+    </div>
+
+    <div id="chat-thread-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-pink-50/70"></div>
+
+    <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-pink-200 bg-pink-50 flex items-center gap-2 shrink-0">
+      <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-white border border-pink-200 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400">
+      <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full">إرسال</button>
+    </form>
+  </div>
+
+  <nav class="bg-pink-50 border-t border-pink-200 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
+    <button onclick="navigateTo('home')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+    </button>
+    <button onclick="navigateTo('match')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-[#db2777] transition">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3z"/></svg>
+    </button>
+    <button onclick="navigateTo('messages')" class="relative flex flex-col items-center gap-1 text-pink-950">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white flex items-center justify-center font-bold text-xs shadow-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>
+      <span id="nav-msg-badge-messages" class="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+    </button>
+    <button onclick="navigateTo('profile')" class="flex flex-col items-center gap-1 text-pink-700 hover:text-pink-950 transition">
+      <div id="nav-profile-avatar-msg" class="w-8 h-8 rounded-full border-2 border-pink-400 flex items-center justify-center overflow-hidden">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </div>
+    </button>
+  </nav>
 </section>
 
-<!-- نافذة تصوير الوجه -->
+<!-- نافذة تصوير الوجه المباشر للتوثيق -->
 <div id="girl-camera-modal" class="hidden absolute inset-0 bg-black/85 backdrop-blur-sm z-50 flex flex-col justify-between p-4 text-white">
-<div class="flex items-center justify-between pt-1">
-<div>
-<h3 class="text-sm font-black">📸 تصوير الوجه المباشر</h3>
-<p class="text-[10px] text-pink-200">اجعلي وجهك واضحاً ثم التقطي الصورة</p>
-</div>
-<button type="button" onclick="closeGirlVerificationCamera()" class="w-8 h-8 rounded-full bg-white/15 text-white font-black flex items-center justify-center">✕</button>
-</div>
-<div class="relative flex-1 my-3 rounded-3xl overflow-hidden bg-pink-950 border-2 border-pink-400/60 flex items-center justify-center shadow-2xl">
-<video id="girl-verify-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
-<canvas id="girl-verify-canvas" class="hidden"></canvas>
-<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-<div class="w-44 h-56 rounded-[50%] border-2 border-dashed border-emerald-400/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
-</div>
-<div id="girl-camera-status" class="pointer-events-none absolute bottom-3 left-3 right-3 text-center text-[11px] font-extrabold bg-black/65 px-3 py-1 rounded-full text-emerald-300">الكاميرا نشطة...</div>
-</div>
-<div class="grid grid-cols-2 gap-2.5 pb-1">
-<button type="button" onclick="closeGirlVerificationCamera()" class="py-3 rounded-2xl bg-white/15 text-xs font-extrabold">إلغاء</button>
-<button type="button" onclick="captureGirlVerificationPhoto()" class="py-3 rounded-2xl bg-gradient-to-l from-pink-600 to-rose-500 text-white text-xs font-black shadow-lg">التقاط الصورة ✓</button>
-</div>
+  <div class="flex items-center justify-between pt-1">
+    <div>
+      <h3 class="text-sm font-black">📸 تصوير الوجه المباشر للتوثيق</h3>
+      <p class="text-[10px] text-pink-200">اجعلي وجهك واضحاً داخل الإطار ثم التقطي الصورة</p>
+    </div>
+    <button type="button" onclick="closeGirlVerificationCamera()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center">✕</button>
+  </div>
+
+  <div class="relative flex-1 my-3 rounded-3xl overflow-hidden bg-pink-950 border-2 border-pink-400/60 flex items-center justify-center shadow-2xl">
+    <video id="girl-verify-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video"></video>
+    <canvas id="girl-verify-canvas" class="hidden"></canvas>
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+      <div class="w-44 h-56 rounded-[50%] border-2 border-dashed border-emerald-400/90 shadow-[0_0_0_999px_rgba(0,0,0,0.35)]"></div>
+    </div>
+    <div id="girl-camera-status" class="pointer-events-none absolute bottom-3 left-3 right-3 text-center text-[11px] font-extrabold bg-black/65 px-3 py-1 rounded-full text-emerald-300">
+      الكاميرا الحية نشطة...
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2.5 pb-1">
+    <button type="button" onclick="closeGirlVerificationCamera()" class="py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-xs font-extrabold">إلغاء</button>
+    <button type="button" onclick="captureGirlVerificationPhoto()" class="py-3 rounded-2xl bg-gradient-to-l from-pink-600 to-rose-500 hover:opacity-95 text-white text-xs font-black shadow-lg">التقاط الصورة ✓</button>
+  </div>
 </div>
 
-<!-- نافذة الدفع -->
+<!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div class="bg-pink-50 w-full rounded-3xl p-5 shadow-2xl border border-pink-200">
 <div class="flex justify-between items-center border-b border-pink-200 pb-3 mb-4">
 <h3 class="font-black text-base text-pink-950">تأكيد شحن العُملات</h3>
-<button onclick="closeCheckoutModal()" class="text-pink-400 font-black text-lg px-2">✕</button>
+<button onclick="closeCheckoutModal()" class="text-pink-400 hover:text-pink-800 font-black text-lg px-2">✕</button>
 </div>
 <div class="bg-pink-100 border border-pink-200 rounded-2xl p-3.5 mb-4 flex justify-between items-center">
-<div><span class="text-[11px] text-pink-700 font-bold">الكمية:</span><h4 id="modal-plan-name" class="font-black text-base text-pink-950 mt-0.5">1750 عُملة</h4></div>
+<div><span class="text-[11px] text-pink-700 font-bold">الكمية المضافة لرصيدك:</span><h4 id="modal-plan-name" class="font-black text-base text-pink-950 mt-0.5">1750 عُملة</h4></div>
 <span id="modal-plan-price" class="text-xl font-black text-pink-950">$8.79</span>
 </div>
 <label class="block text-xs font-bold text-pink-900 mb-2">وسيلة الدفع:</label>
 <div class="grid grid-cols-2 gap-2.5 mb-5">
-<button type="button" onclick="selectPaymentMethod(this,'بطاقة بنكية')" class="pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center"><span class="block text-lg mb-0.5">💳</span><span class="block text-xs font-bold text-pink-950">بطاقة بنكية</span></button>
-<button type="button" onclick="selectPaymentMethod(this,'محفظة إلكترونية')" class="pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center"><span class="block text-lg mb-0.5">📱</span><span class="block text-xs font-bold text-pink-950">محفظة إلكترونية</span></button>
+<button type="button" onclick="selectPaymentMethod(this,'بطاقة بنكية')" class="pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">💳</span><span class="block text-xs font-bold text-pink-950">بطاقة بنكية</span></button>
+<button type="button" onclick="selectPaymentMethod(this,'محفظة إلكترونية')" class="pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">📱</span><span class="block text-xs font-bold text-pink-950">محفظة إلكترونية</span></button>
 </div>
-<button onclick="confirmPayment()" id="btn-confirm-payment" class="w-full bg-[#db2777] text-white font-extrabold py-3.5 rounded-2xl shadow-lg text-xs">تأكيد الدفع</button>
+<button onclick="confirmPayment()" id="btn-confirm-payment" class="w-full bg-[#db2777] hover:bg-pink-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">تأكيد الدفع عبر الخادم</button>
 </div>
 </div>
 
-<!-- نافذة بروفايل -->
+<!-- نافذة بروفايل الفتاة -->
 <div id="girl-profile-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div id="girl-profile-modal-content" class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[85vh] flex flex-col"></div>
 </div>
@@ -686,10 +719,9 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 
 <script>
-// ==================== ثوابت ====================
 const STORAGE_TOKEN_KEY = 'ruya_token';
 const STORAGE_SESSION_KEY = 'ruya_v9_session';
-const API_BASE = window.location.origin.startsWith('http') ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000';
+const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:3000';
 
 const RATES = { match: { femaleEarn: 110, maleCost: 40 }, private: { femaleEarn: 200, maleCost: 90 } };
 const PRIVATE_CALL_COST = 90;
@@ -708,17 +740,18 @@ let COIN_PACKAGES = [
   { id:'pkg_8', baseCoins:7950, bonusCoins:0, price:'52.00', offBadge:'OFF 37%', tagBadge:null }
 ];
 
-function createPortraitSVG(bg1,bg2,hairColor,skinTone,outfitColor,lipColor){
-  return `<svg viewBox="0 0 300 400" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g_${bg1.replace('#','')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g_${bg1.replace('#','')})"/><circle cx="150" cy="145" r="115" fill="#fff" opacity="0.14"/><path d="M70 155 C70 70, 230 70, 230 155 L245 340 L55 340 Z" fill="${hairColor}"/><rect x="130" y="215" width="40" height="55" rx="15" fill="${skinTone}"/><path d="M55 395 C65 295, 105 265, 150 265 C195 265, 235 295, 245 395 Z" fill="${outfitColor}"/><ellipse cx="150" cy="160" rx="54" ry="68" fill="${skinTone}"/><path d="M137 195 Q150 189 163 195 Q150 207 137 195 Z" fill="${lipColor}"/></svg>`;
+function createPortraitSVG(bg1,bg2,hairColor,skinTone,outfitColor,lipColor,isMonochrome=false){
+  const f=isMonochrome?'style="filter:grayscale(100%) contrast(1.1);"':'';
+  return `<svg viewBox="0 0 300 400" class="w-full h-full object-cover" ${f} xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g_${bg1.replace('#','')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g_${bg1.replace('#','')})"/><circle cx="150" cy="145" r="115" fill="#fff" opacity="0.14"/><path d="M70 155 C70 70, 230 70, 230 155 L245 340 L55 340 Z" fill="${hairColor}"/><rect x="130" y="215" width="40" height="55" rx="15" fill="${skinTone}"/><path d="M55 395 C65 295, 105 265, 150 265 C195 265, 235 295, 245 395 Z" fill="${outfitColor}"/><ellipse cx="150" cy="160" rx="54" ry="68" fill="${skinTone}"/><path d="M137 195 Q150 189 163 195 Q150 207 137 195 Z" fill="${lipColor}"/></svg>`;
 }
 
 const BROADCASTERS = [
-  { id:1, name:'marem', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#831843','#be185d','#2b1810','#f7cdb9','#ec4899','#e11d48') },
-  { id:2, name:'ديانا', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#9d174d','#500724','#18181b','#f8d3c1','#f472b6','#e11d48') },
-  { id:3, name:'LoLo', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#be185d','#db2777','#3f2314','#f5cbb7','#fbcfe8','#f43f5e') },
-  { id:4, name:'ميوش', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#db2777','#831843','#9a3412','#f8d3c1','#fb7185','#e11d48') },
-  { id:5, name:'نور', country:'العراق', flag:'🇮🇶', category:'new', svg:createPortraitSVG('#be185d','#831843','#1c1917','#f3c6b1','#f472b6','#db2777') },
-  { id:6, name:'ريناد', country:'لبنان', flag:'🇱🇧', category:'new', svg:createPortraitSVG('#831843','#500724','#451a03','#f7cdb9','#f43f5e','#be123c') }
+  { id:1, name:'marem', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#831843','#be185d','#2b1810','#f7cdb9','#ec4899','#e11d48',false) },
+  { id:2, name:'ديانا', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#9d174d','#500724','#18181b','#f8d3c1','#f472b6','#e11d48',false) },
+  { id:3, name:'LoLo', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#be185d','#db2777','#3f2314','#f5cbb7','#fbcfe8','#f43f5e',false) },
+  { id:4, name:'ميوش', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#db2777','#831843','#9a3412','#f8d3c1','#fb7185','#e11d48',false) },
+  { id:5, name:'نور', country:'العراق', flag:'🇮🇶', category:'new', svg:createPortraitSVG('#be185d','#831843','#1c1917','#f3c6b1','#f472b6','#db2777',false) },
+  { id:6, name:'ريناد', country:'لبنان', flag:'🇱🇧', category:'new', svg:createPortraitSVG('#831843','#500724','#451a03','#f7cdb9','#f43f5e','#be123c',false) }
 ];
 
 const WITHDRAW_AMOUNTS = [12000,20000,50000,100000,200000,500000];
@@ -729,12 +762,8 @@ let signupAvatarData = null;
 let girlPhotoMatched = false;
 let girlCameraCaptured = false;
 let girlExtraPhotoUploaded = false;
+let girlMatchPhotoData = null;
 let faceVerified = false;
-let livenessVerified = false;
-let photosVisuallyMatched = false;
-let girlLivePhotoData = null;
-let girlExtraPhotoData = null;
-let girlVerifyStream = null;
 let biometricStream = null;
 let faceScanTimer = null;
 
@@ -745,8 +774,10 @@ let backendOnline = false;
 let currentFeedTab = 'popular';
 let countryFilter = 'الكل';
 let callInterval = null;
+let callStartTime = null;
 let callElapsedSecs = 0;
 let localStream = null;
+let peerConnection = null;
 let ws = null;
 let isMicMuted = false;
 let isMirrored = true;
@@ -759,16 +790,12 @@ let matchTimer = null;
 let matchSearchInterval = null;
 let profileModalPerson = null;
 
-let girlThreads = [];
-let activeThreadId = null;
-
-// ==================== API ====================
 async function apiFetch(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'خطأ في الاتصال');
+  if (!res.ok) throw new Error(data.error || 'حدث خطأ في الاتصال بالخادم');
   return data;
 }
 
@@ -789,7 +816,7 @@ function coinsToUsd(coins) { return (coins / COINS_PER_USD).toFixed(2); }
 function renderAvatarInto(el, user, fallbackText) {
   if (!el) return;
   if (user && user.avatarData) {
-    el.innerHTML = `<img src="${user.avatarData}" class="w-full h-full object-cover">`;
+    el.innerHTML = `<img src="${user.avatarData}" class="w-full h-full object-cover" alt="avatar">`;
   } else {
     el.innerHTML = `<span>${fallbackText || (user?.name?.charAt(0) || 'م')}</span>`;
   }
@@ -805,15 +832,10 @@ function updateBalanceDisplays() {
   document.getElementById('profile-coins-count').textContent = Math.floor(coins);
   document.getElementById('profile-user-name').textContent = currentUser.name;
   document.getElementById('profile-user-email').textContent = currentUser.email;
-  const idEl = document.getElementById('profile-user-id');
-  if (idEl) idEl.textContent = currentUser.id || '—';
 
   renderAvatarInto(document.getElementById('profile-avatar-box'), currentUser, currentUser.name.charAt(0));
   if (currentUser.avatarData) {
-    const navAv = document.getElementById('nav-profile-avatar');
-    if (navAv) navAv.innerHTML = `<img src="${currentUser.avatarData}" class="w-full h-full object-cover">`;
-    const navAvMsg = document.getElementById('nav-profile-avatar-msg');
-    if (navAvMsg) navAvMsg.innerHTML = `<img src="${currentUser.avatarData}" class="w-full h-full object-cover">`;
+    document.getElementById('nav-profile-avatar').innerHTML = `<img src="${currentUser.avatarData}" class="w-full h-full object-cover">`;
   }
 
   document.getElementById('profile-gender-label').textContent = isFemale() ? 'أنثى' : 'ذكر';
@@ -850,138 +872,9 @@ function saveLocalFallback() {
   updateBalanceDisplays();
 }
 
-// ==================== Google Sign-In ====================
-let googleClientId = null;
+let girlThreads = [];
+let activeThreadId = null;
 
-async function initGoogleAuth() {
-  try {
-    const res = await fetch(`${API_BASE}/api/config`).catch(() => null);
-    if (res && res.ok) {
-      const cfg = await res.json();
-      googleClientId = cfg.googleClientId;
-    }
-  } catch {}
-
-  if (!googleClientId || googleClientId.includes('PUT_YOUR')) {
-    document.getElementById('google-btn-wrap')?.classList.add('hidden');
-    document.getElementById('google-btn-fallback')?.classList.remove('hidden');
-    return;
-  }
-
-  const wait = setInterval(() => {
-    if (window.google && window.google.accounts) {
-      clearInterval(wait);
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: handleGoogleCredentialResponse,
-        ux_mode: 'popup'
-      });
-      window.google.accounts.id.renderButton(
-        document.getElementById('google-btn-wrap'),
-        { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', width: 320 }
-      );
-    }
-  }, 200);
-}
-
-async function handleGoogleCredentialResponse(response) {
-  try {
-    showToast('جارٍ التحقق من Google...', 'info');
-    const res = await apiFetch('/api/auth/google', {
-      method: 'POST',
-      body: JSON.stringify({ credential: response.credential })
-    });
-    authToken = res.token;
-    localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-    currentUser = res.user;
-    saveLocalFallback();
-    girlThreads = [];
-    updateUnreadBadges();
-    if (res.isNew) {
-      showToast(`🎉 مرحباً ${res.user.name}! ID: ${res.user.id}`, 'success');
-    } else {
-      showToast(`مرحباً بعودتك ${res.user.name}`, 'success');
-    }
-    navigateTo('home');
-  } catch (err) {
-    showToast(err.message || 'فشل الدخول عبر Google', 'error');
-  }
-}
-
-// ==================== البحث بالـ ID ====================
-let searchDebounce = null;
-
-function onSearchIdInput(val) {
-  clearTimeout(searchDebounce);
-  if (!val || val.trim().length < 3) {
-    document.getElementById('search-id-result').classList.add('hidden');
-    return;
-  }
-  searchDebounce = setTimeout(doSearchById, 500);
-}
-
-async function doSearchById() {
-  const input = document.getElementById('search-id-input');
-  const resultBox = document.getElementById('search-id-result');
-  const q = (input.value || '').trim().toUpperCase();
-  if (!q) return;
-
-  resultBox.classList.remove('hidden');
-  resultBox.innerHTML = `<div class="text-center py-2 text-[11px] text-pink-600 font-bold">جارٍ البحث...</div>`;
-
-  try {
-    const res = await apiFetch(`/api/users/search?id=${encodeURIComponent(q)}`);
-    if (!res.user) {
-      resultBox.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center text-[11px] font-bold text-rose-700">✕ لا يوجد مستخدم بهذا ID</div>`;
-      return;
-    }
-    const u = res.user;
-    const isSelf = currentUser && currentUser.id === u.id;
-    resultBox.innerHTML = `
-      <div class="bg-white border border-pink-200 rounded-2xl p-2.5 flex items-center justify-between shadow-sm">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-pink-300 shrink-0 bg-pink-100 flex items-center justify-center">
-            ${u.avatarData ? `<img src="${u.avatarData}" class="w-full h-full object-cover">` : `<span class="text-pink-700 font-black">${(u.name||'?').charAt(0)}</span>`}
-          </div>
-          <div class="min-w-0">
-            <div class="text-xs font-black text-pink-950 truncate">${u.name}</div>
-            <div class="text-[10px] font-bold text-pink-600" dir="ltr">${u.id}</div>
-            <div class="text-[10px] text-pink-500">${u.gender === 'female' ? '♀ أنثى' : '♂ ذكر'} ${u.isVerified ? '• ✓ موثق' : ''}</div>
-          </div>
-        </div>
-        ${isSelf
-          ? `<span class="text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">أنت</span>`
-          : `<button onclick="openChatByUserId('${u.id}','${(u.name||'').replace(/'/g,'')}')" class="bg-[#db2777] text-white text-[10px] font-black px-3 py-1.5 rounded-full shrink-0">محادثة</button>`
-        }
-      </div>`;
-  } catch (err) {
-    resultBox.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-center text-[11px] font-bold text-rose-700">${err.message}</div>`;
-  }
-}
-
-function openChatByUserId(userId, userName) {
-  let thread = girlThreads.find(t => t.id === userId);
-  if (!thread) {
-    thread = {
-      id: userId,
-      name: userName || `مستخدم ${userId.slice(-4)}`,
-      level: null,
-      time: new Date().toTimeString().slice(0, 5),
-      unread: 0,
-      welcomeText: `بدأت محادثة مع ${userId}`,
-      avatarData: null,
-      svg: createPortraitSVG('#be185d', '#831843', '#3f2314', '#f7cdb9', '#ec4899', '#e11d48'),
-      messages: [{ from: 'girl', text: `مرحباً! هذه بداية محادثتنا (ID: ${userId})`, time: new Date().toTimeString().slice(0, 5) }]
-    };
-    girlThreads.unshift(thread);
-  }
-  document.getElementById('search-id-input').value = '';
-  document.getElementById('search-id-result').classList.add('hidden');
-  renderMessagesList();
-  openChatThread(thread.id);
-}
-
-// ==================== الرسائل ====================
 function buildWelcomeThreadsFromList(msgs) {
   if (!Array.isArray(msgs) || msgs.length === 0) return [];
   return msgs.map((m, i) => {
@@ -996,20 +889,27 @@ function buildWelcomeThreadsFromList(msgs) {
       welcomeText: m.text || 'أهلاً بك!',
       avatarData: m.senderAvatar || null,
       svg: m.senderAvatar
-        ? `<img src="${m.senderAvatar}" class="w-full h-full object-cover">`
-        : createPortraitSVG('#be185d', '#831843', '#3f2314', '#f7cdb9', '#ec4899', '#e11d48'),
+        ? `<img src="${m.senderAvatar}" class="w-full h-full object-cover" alt="">`
+        : createPortraitSVG('#be185d', '#831843', '#3f2314', '#f7cdb9', '#ec4899', '#e11d48', false),
       messages: [{ from: 'girl', text: m.text || 'أهلاً بك!', time: timeStr }]
     };
   });
 }
 
 async function seedWelcomeMessages(isNewMaleSignup = false) {
-  if (!currentUser || isFemale()) { girlThreads = []; updateUnreadBadges(); return; }
+  if (!currentUser || isFemale()) {
+    girlThreads = [];
+    updateUnreadBadges();
+    return;
+  }
+
   if (backendOnline && authToken && (isNewMaleSignup || currentUser.isNewMaleSignup)) {
     try {
       const res = await apiFetch('/api/messages');
       girlThreads = buildWelcomeThreadsFromList(res.messages || []);
-    } catch { girlThreads = []; }
+    } catch {
+      girlThreads = [];
+    }
   } else if (!isNewMaleSignup && !currentUser.isNewMaleSignup) {
     girlThreads = [];
   }
@@ -1039,7 +939,7 @@ function switchMessagesTab(tab) {
       <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-pink-100">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-full overflow-hidden">${b.svg}</div>
-          <div><div class="text-xs font-black text-pink-950">${b.name}</div><div class="text-[10px] text-pink-600">${b.flag} ${b.country}</div></div>
+          <div><div class="text-xs font-black text-pink-950">${b.name}</div><div class="text-[10px] text-pink-600">${b.flag} ${b.country} • مكالمة 480p</div></div>
         </div>
         <button onclick="initiateCallWithUser(${b.id}, 'private')" class="bg-pink-600 text-white text-[10px] font-black px-3 py-1 rounded-full">اتصال</button>
       </div>
@@ -1051,10 +951,18 @@ async function renderMessagesList() {
   await seedWelcomeMessages(false);
   const container = document.getElementById('messages-list-container');
   if (!container) return;
+
   if (!girlThreads || girlThreads.length === 0) {
-    container.innerHTML = `<div class="py-12 px-4 text-center text-pink-500"><div class="text-3xl mb-2">✉️</div><div class="text-xs font-black text-pink-900">لا توجد رسائل حالياً</div></div>`;
+    container.innerHTML = `
+      <div class="py-12 px-4 text-center text-pink-500">
+        <div class="text-3xl mb-2">✉️</div>
+        <div class="text-xs font-black text-pink-900">لا توجد رسائل حالياً</div>
+        <div class="text-[10px] mt-1">صندوق الرسائل فارغ</div>
+      </div>
+    `;
     return;
   }
+
   container.innerHTML = girlThreads.map(thread => {
     const lastMsg = thread.messages && thread.messages.length ? thread.messages[thread.messages.length - 1] : { text: thread.welcomeText, time: thread.time };
     return `
@@ -1069,17 +977,21 @@ async function renderMessagesList() {
               ${thread.level ? `<span class="bg-pink-100 text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-full">♀ ${thread.level}</span>` : ''}
               <span class="text-xs font-black text-pink-950 truncate">${thread.name}</span>
             </div>
-            <div class="text-[9px] font-bold text-pink-400" dir="ltr">${thread.id}</div>
             <div class="text-[11px] text-pink-700 truncate mt-0.5">${lastMsg.text}</div>
           </div>
           <div class="w-12 h-12 rounded-full overflow-hidden border border-pink-200 shrink-0">${thread.svg}</div>
         </div>
-      </div>`;
+      </div>
+    `;
   }).join('');
 }
 
 function openChatThread(threadId) {
-  activeThreadId = (threadId === 'team_ruya') ? (girlThreads[0]?.id || null) : threadId;
+  if (threadId === 'team_ruya') {
+    activeThreadId = girlThreads[0]?.id || null;
+  } else {
+    activeThreadId = threadId;
+  }
   const thread = girlThreads.find(t => t.id === activeThreadId);
   if (!thread) return;
   thread.unread = 0;
@@ -1088,15 +1000,14 @@ function openChatThread(threadId) {
 
   document.getElementById('chat-thread-avatar').innerHTML = thread.svg;
   document.getElementById('chat-thread-name').textContent = thread.name;
-  const idEl = document.getElementById('chat-thread-id');
-  if (idEl) idEl.textContent = thread.id.startsWith('msg_') ? '' : thread.id;
   document.getElementById('chat-thread-messages').innerHTML = (thread.messages || []).map(m => `
     <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
       <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
         <div>${m.text}</div>
         <div class="text-[9px] opacity-70 mt-1 text-left">${m.time || ''}</div>
       </div>
-    </div>`).join('');
+    </div>
+  `).join('');
   document.getElementById('chat-thread-drawer').classList.remove('hidden');
 }
 
@@ -1112,10 +1023,12 @@ function sendChatMessage(e) {
   if (!txt || !activeThreadId) return;
   const thread = girlThreads.find(t => t.id === activeThreadId);
   if (!thread) return;
+
   const nowStr = new Date().toTimeString().slice(0, 5);
   thread.messages.push({ from: 'user', text: txt, time: nowStr });
   input.value = '';
   openChatThread(thread.id);
+
   setTimeout(() => {
     const replies = ['هلا بيك نورت 💖', 'متواجدة هسه تحب نتصل؟', 'أهلاً فيك يا غالي ✨'];
     thread.messages.push({ from: 'girl', text: replies[Math.floor(Math.random() * replies.length)], time: nowStr });
@@ -1129,7 +1042,6 @@ function callCurrentChatPartner() {
   initiateCallWithUser(rndId, 'private');
 }
 
-// ==================== التنقل ====================
 function navigateTo(screen) {
   ['auth','home','call','packages','profile','earnings','withdraw','match','messages'].forEach(s => {
     const el = document.getElementById(`screen-${s}`);
@@ -1144,14 +1056,16 @@ function navigateTo(screen) {
   } else if (screen === 'profile' || screen === 'earnings' || screen === 'withdraw') {
     updateBalanceDisplays();
     if (screen === 'withdraw') renderWithdrawAmounts();
-  } else if (screen === 'match') { updateBalanceDisplays(); renderMatchRadar(); }
-  else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(); }
+  } else if (screen === 'match') { updateBalanceDisplays(); renderMatchRadar(); } else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(); }
 }
 
-// ==================== الصور ====================
+// ==================== قراءة وتغيير صورة الملف الشخصي ====================
 function readImageAsDataURL(file, cb) {
   if (!file) return;
-  if (file.size > 3 * 1024 * 1024) { showToast('حجم الصورة كبير (>3MB)', 'warning'); return; }
+  if (file.size > 3 * 1024 * 1024) {
+    showToast('حجم الصورة كبير، يرجى اختيار صورة أقل من 3MB', 'warning');
+    return;
+  }
   const reader = new FileReader();
   reader.onload = () => cb(reader.result);
   reader.readAsDataURL(file);
@@ -1162,7 +1076,7 @@ function handleSignupAvatarUpload(e) {
   readImageAsDataURL(file, (dataUrl) => {
     signupAvatarData = dataUrl;
     document.getElementById('signup-avatar-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
-    showToast('تم اختيار الصورة', 'success');
+    showToast('تم اختيار الصورة الشخصية', 'success');
   });
 }
 
@@ -1174,16 +1088,21 @@ function handleProfileAvatarChange(e) {
     saveLocalFallback();
     if (backendOnline && authToken) {
       try {
-        const res = await apiFetch('/api/profile/update', { method: 'POST', body: JSON.stringify({ avatarData: dataUrl }) });
+        const res = await apiFetch('/api/profile/update', {
+          method: 'POST',
+          body: JSON.stringify({ avatarData: dataUrl })
+        });
         currentUser = res.user;
         saveLocalFallback();
-      } catch (err) { showToast(err.message, 'error'); }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
-    showToast('تم تحديث الصورة!', 'success');
+    showToast('تم تحديث صورة الملف الشخصي بنجاح!', 'success');
   });
 }
 
-// ==================== المصادقة ====================
+// ==================== التسجيل والدخول ====================
 function switchAuthMode(mode) {
   authMode = mode;
   document.getElementById('tab-signup').className = mode==='signup'?'py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm':'py-2 text-xs font-bold rounded-xl text-pink-700';
@@ -1207,35 +1126,26 @@ function isAge18Confirmed() {
   return !!(cb && cb.checked);
 }
 
-function refreshVerificationStatusUI() {
-  const ageOk = isAge18Confirmed();
-  const bothCaptured = girlCameraCaptured && girlExtraPhotoUploaded;
-  const photoOk = bothCaptured && photosVisuallyMatched;
-  girlPhotoMatched = photoOk;
-  const faceOk = faceVerified && livenessVerified && photoOk;
-
-  const pIcon = document.getElementById('photo-match-icon');
-  if (pIcon) { pIcon.textContent = photoOk ? '✓' : '1'; pIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${photoOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`; }
-  const fIcon = document.getElementById('face-check-icon');
-  if (fIcon) { fIcon.textContent = faceOk ? '✓' : '2'; fIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${faceOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`; }
-  const aIcon = document.getElementById('age18-check-icon');
-  if (aIcon) { aIcon.textContent = ageOk ? '✓' : '3'; aIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${ageOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`; }
-  const allOk = photoOk && faceOk && ageOk;
-  const pill = document.getElementById('verification-status-pill');
-  if (pill) { pill.textContent = allOk ? 'موثق حياً ✓' : 'غير مكتمل'; pill.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${allOk?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}`; }
-}
+let girlLivePhotoData = null;
+let girlExtraPhotoData = null;
+let livenessVerified = false;
+let photosVisuallyMatched = false;
 
 function computeImageSignature(dataUrl, cb) {
   const img = new Image();
   img.onload = () => {
-    const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
     const ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0, 24, 24);
     const data = ctx.getImageData(0, 0, 24, 24).data;
-    const gray = []; let sum = 0;
+    const gray = [];
+    let sum = 0;
     for (let i = 0; i < data.length; i += 4) {
       const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      gray.push(g); sum += g;
+      gray.push(g);
+      sum += g;
     }
     const avg = sum / gray.length;
     const bits = gray.map(v => (v >= avg ? 1 : 0));
@@ -1249,28 +1159,23 @@ function compareTwoImagesSimilarity(imgA, imgB, cb) {
   computeImageSignature(imgA, (sigA) => {
     computeImageSignature(imgB, (sigB) => {
       let matchingBits = 0;
-      for (let i = 0; i < sigA.bits.length; i++) if (sigA.bits[i] === sigB.bits[i]) matchingBits++;
+      for (let i = 0; i < sigA.bits.length; i++) {
+        if (sigA.bits[i] === sigB.bits[i]) matchingBits++;
+      }
       const hammingSim = matchingBits / sigA.bits.length;
+
       let diffSum = 0;
-      for (let i = 0; i < sigA.gray.length; i++) diffSum += Math.abs(sigA.gray[i] - sigB.gray[i]);
+      for (let i = 0; i < sigA.gray.length; i++) {
+        diffSum += Math.abs(sigA.gray[i] - sigB.gray[i]);
+      }
       const meanDiff = diffSum / sigA.gray.length;
       const tonalSim = Math.max(0, 1 - meanDiff / 128);
+
       const combinedScore = hammingSim * 0.55 + tonalSim * 0.45;
-      cb(combinedScore >= 0.62 && meanDiff < 62, combinedScore);
+      const isMatch = combinedScore >= 0.62 && meanDiff < 62;
+      cb(isMatch, combinedScore);
     });
   });
-}
-
-function updateGirlPhotoCombinedStatus() {
-  const st = document.getElementById('girl-photo-match-status');
-  if (!st) return;
-  if (girlCameraCaptured && girlExtraPhotoUploaded) {
-    if (!photosVisuallyMatched) st.textContent = 'الصورة المكمّلة لا تطابق الكاميرا ✕';
-    else if (faceVerified && livenessVerified) st.textContent = 'موثق ✓';
-    else st.textContent = 'ابدئي فحص الحيوية';
-  } else if (girlCameraCaptured) st.textContent = 'تم التصوير ✓ • تبقّى الصورة المكمّلة';
-  else if (girlExtraPhotoUploaded) st.textContent = 'تم رفع الصورة ✓ • تبقّى التصوير';
-  else st.textContent = 'مطلوب تصوير + صورة مكمّلة';
 }
 
 function verifyLiveImageAgainstComplementaryPhoto() {
@@ -1284,10 +1189,73 @@ function verifyLiveImageAgainstComplementaryPhoto() {
     photosVisuallyMatched = isMatch;
     girlPhotoMatched = isMatch && girlCameraCaptured && girlExtraPhotoUploaded;
     const st = document.getElementById('girl-photo-match-status');
-    if (st) st.textContent = isMatch ? `تطابق (${Math.round(score * 100)}%)` : `لا تطابق (${Math.round(score * 100)}%)`;
-    if (!isMatch) { faceVerified = false; livenessVerified = false; showToast('الصورة المكمّلة لا تطابق الكاميرا!', 'error'); }
+    if (st) {
+      if (isMatch) {
+        st.textContent = `تطابق بصري أولي (${Math.round(score * 100)}%) • أكملي فحص الحيوية`;
+      } else {
+        st.textContent = `تحذير: الصورة المكمّلة لا تطابق صورة الكاميرا الحية (${Math.round(score * 100)}%)`;
+      }
+    }
+    if (!isMatch) {
+      faceVerified = false;
+      livenessVerified = false;
+      showToast('الصورة المكمّلة لا تطابق صورة الكاميرا الحية! يجب أن تكون لنفس الشخص', 'error');
+    }
     refreshVerificationStatusUI();
   });
+}
+
+function refreshVerificationStatusUI() {
+  const ageOk = isAge18Confirmed();
+  const bothCaptured = girlCameraCaptured && girlExtraPhotoUploaded;
+  const photoOk = bothCaptured && photosVisuallyMatched;
+  girlPhotoMatched = photoOk;
+  const faceOk = faceVerified && livenessVerified && photoOk;
+
+  const pIcon = document.getElementById('photo-match-icon');
+  if (pIcon) {
+    pIcon.textContent = photoOk ? '✓' : '1';
+    pIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${photoOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
+  }
+
+  const fIcon = document.getElementById('face-check-icon');
+  if (fIcon) {
+    fIcon.textContent = faceOk ? '✓' : '2';
+    fIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${faceOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
+  }
+
+  const aIcon = document.getElementById('age18-check-icon');
+  if (aIcon) {
+    aIcon.textContent = ageOk ? '✓' : '3';
+    aIcon.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${ageOk?'bg-emerald-500 text-white':'bg-pink-100 text-pink-700'}`;
+  }
+
+  const allOk = photoOk && faceOk && ageOk;
+  const pill = document.getElementById('verification-status-pill');
+  if (pill) {
+    pill.textContent = allOk ? 'موثق حياً ✓' : 'غير مكتمل';
+    pill.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${allOk?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}`;
+  }
+}
+
+function updateGirlPhotoCombinedStatus() {
+  const st = document.getElementById('girl-photo-match-status');
+  if (!st) return;
+  if (girlCameraCaptured && girlExtraPhotoUploaded) {
+    if (!photosVisuallyMatched) {
+      st.textContent = 'الصورة المكمّلة لا تطابق صورة الكاميرا الحية ✕';
+    } else if (faceVerified && livenessVerified) {
+      st.textContent = 'الكاميرا الحية والصورة المكمّلة والحيوية موثقة ✓';
+    } else {
+      st.textContent = 'تم التقاط الكاميرا والمكمّلة - ابدئي فحص الحيوية الحية';
+    }
+  } else if (girlCameraCaptured && !girlExtraPhotoUploaded) {
+    st.textContent = 'تم التقاط الكاميرا الحية ✓ • تبقّى رفع الصورة المكمّلة';
+  } else if (!girlCameraCaptured && girlExtraPhotoUploaded) {
+    st.textContent = 'تم رفع الصورة المكمّلة ✓ • تبقّى تصوير الوجه بالكاميرا الحية';
+  } else {
+    st.textContent = 'مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة';
+  }
 }
 
 function handleGirlMatchPhotoUpload(e) {
@@ -1296,75 +1264,128 @@ function handleGirlMatchPhotoUpload(e) {
   readImageAsDataURL(file, (dataUrl) => {
     girlExtraPhotoUploaded = true;
     girlExtraPhotoData = dataUrl;
-    faceVerified = false; livenessVerified = false;
-    if (!signupAvatarData) { signupAvatarData = dataUrl; const sp = document.getElementById('signup-avatar-preview'); if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`; }
+    girlMatchPhotoData = dataUrl;
+    faceVerified = false;
+    livenessVerified = false;
+    if (!signupAvatarData) {
+      signupAvatarData = dataUrl;
+      const sp = document.getElementById('signup-avatar-preview');
+      if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+    }
     const prev = document.getElementById('girl-match-photo-preview');
     if (prev && !girlCameraCaptured) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
-    const upLbl = document.getElementById('btn-upload-extra-label'); if (upLbl) upLbl.textContent = 'مكمّل ✓';
+    const upLbl = document.getElementById('btn-upload-extra-label');
+    if (upLbl) upLbl.textContent = 'مكمّل ✓';
     updateGirlPhotoCombinedStatus();
     verifyLiveImageAgainstComplementaryPhoto();
-    showToast('تم رفع الصورة المكمّلة', 'info');
+    showToast('تم رفع الصورة المكمّلة، جارٍ التحقق من مطابقتها للكاميرا الحية', 'info');
   });
 }
 
+let girlVerifyStream = null;
+
+function applyCapturedGirlVerificationImage(dataUrl) {
+  girlCameraCaptured = true;
+  girlLivePhotoData = dataUrl;
+  girlMatchPhotoData = dataUrl;
+  signupAvatarData = dataUrl;
+  faceVerified = false;
+  livenessVerified = false;
+  const sp = document.getElementById('signup-avatar-preview');
+  if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+  const prev = document.getElementById('girl-match-photo-preview');
+  if (prev) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
+  const camLbl = document.getElementById('btn-cam-capture-label');
+  if (camLbl) camLbl.textContent = 'تم التصوير ✓';
+  updateGirlPhotoCombinedStatus();
+  verifyLiveImageAgainstComplementaryPhoto();
+}
+
 async function openGirlVerificationCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('الكاميرا غير مدعومة', 'error'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('الكاميرا الحية غير مدعومة في هذا المتصفح، ولا يمكن توثيق الحساب الأنثوي بدون كاميرا حية', 'error');
+    return;
+  }
   const modal = document.getElementById('girl-camera-modal');
   const video = document.getElementById('girl-verify-video');
   const statusEl = document.getElementById('girl-camera-status');
   modal.classList.remove('hidden');
-  statusEl.textContent = 'جارٍ التشغيل...';
+  statusEl.textContent = 'جارٍ تشغيل الكاميرا الحية...';
   try {
-    girlVerifyStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    girlVerifyStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640, max: 854 }, height: { ideal: 480, max: 480 } },
+      audio: false
+    });
     video.srcObject = girlVerifyStream;
-    statusEl.textContent = 'الكاميرا نشطة • التقطي الصورة';
-  } catch { statusEl.textContent = 'تعذر فتح الكاميرا'; showToast('يجب السماح بالكاميرا', 'error'); }
+    statusEl.textContent = 'الكاميرا الحية نشطة • ضعي وجهك في الإطار ثم التقطي الصورة';
+  } catch (err) {
+    statusEl.textContent = 'تعذر فتح الكاميرا الحية (تحققي من الإذن في المتصفح)';
+    showToast('يجب السماح بالوصول إلى الكاميرا الحية للتوثيق', 'error');
+  }
 }
 
 function closeGirlVerificationCamera() {
-  if (girlVerifyStream) { girlVerifyStream.getTracks().forEach(t => t.stop()); girlVerifyStream = null; }
-  const video = document.getElementById('girl-verify-video'); if (video) video.srcObject = null;
+  if (girlVerifyStream) {
+    girlVerifyStream.getTracks().forEach(t => t.stop());
+    girlVerifyStream = null;
+  }
+  const video = document.getElementById('girl-verify-video');
+  if (video) video.srcObject = null;
   document.getElementById('girl-camera-modal').classList.add('hidden');
 }
 
 function captureGirlVerificationPhoto() {
   const video = document.getElementById('girl-verify-video');
   const canvas = document.getElementById('girl-verify-canvas');
-  if (!video || !video.videoWidth || !girlVerifyStream) { showToast('شغّل الكاميرا أولاً', 'error'); return; }
-  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  if (!video || !video.videoWidth || !girlVerifyStream) {
+    showToast('يجب أن تكون الكاميرا الحية نشطة ومفتوحة لالتقاط الصورة', 'error');
+    return;
+  }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
   const ctx = canvas.getContext('2d');
-  ctx.save(); ctx.translate(canvas.width, 0); ctx.scale(-1, 1); ctx.drawImage(video, 0, 0, canvas.width, canvas.height); ctx.restore();
+  ctx.save();
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
   const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
   closeGirlVerificationCamera();
-
-  girlCameraCaptured = true;
-  girlLivePhotoData = dataUrl;
-  signupAvatarData = dataUrl;
-  faceVerified = false; livenessVerified = false;
-  const sp = document.getElementById('signup-avatar-preview'); if (sp) sp.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
-  const prev = document.getElementById('girl-match-photo-preview'); if (prev) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
-  const camLbl = document.getElementById('btn-cam-capture-label'); if (camLbl) camLbl.textContent = 'تم ✓';
-  updateGirlPhotoCombinedStatus();
-  verifyLiveImageAgainstComplementaryPhoto();
-  showToast('تم التقاط الصورة!', 'success');
+  applyCapturedGirlVerificationImage(dataUrl);
+  showToast('تم التقاط الصورة الحية من الكاميرا بنجاح!', 'success');
 }
 
 function computeFrameDifferenceScore(prevFrame, currFrame) {
   if (!prevFrame || !currFrame || prevFrame.length !== currFrame.length) return 0;
-  let diff = 0; const step = 16; let count = 0;
+  let diff = 0;
+  const step = 16;
+  let count = 0;
   for (let i = 0; i < currFrame.length; i += step) {
     const g1 = 0.299 * prevFrame[i] + 0.587 * prevFrame[i + 1] + 0.114 * prevFrame[i + 2];
     const g2 = 0.299 * currFrame[i] + 0.587 * currFrame[i + 1] + 0.114 * currFrame[i + 2];
-    diff += Math.abs(g1 - g2); count++;
+    diff += Math.abs(g1 - g2);
+    count++;
   }
   return count > 0 ? diff / count : 0;
 }
 
 async function startFaceBiometricScan() {
-  if (!girlCameraCaptured || !girlLivePhotoData) return showToast('صوّري بالكاميرا أولاً', 'warning');
-  if (!girlExtraPhotoUploaded || !girlExtraPhotoData) return showToast('ارفعي الصورة المكمّلة', 'warning');
-  if (!photosVisuallyMatched) return showToast('الصورتان لا تتطابقان!', 'error');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showToast('الكاميرا غير مدعومة', 'error');
+  if (!girlCameraCaptured || !girlLivePhotoData) {
+    showToast('يرجى تصوير الوجه بالكاميرا الحية أولاً', 'warning');
+    return;
+  }
+  if (!girlExtraPhotoUploaded || !girlExtraPhotoData) {
+    showToast('يرجى رفع الصورة المكمّلة لتكتمل المطابقة مع الكاميرا', 'warning');
+    return;
+  }
+  if (!photosVisuallyMatched) {
+    showToast('الصورة المكمّلة لا تطابق صورة الكاميرا الحية! استبدليها بصورة مطابقة لنفس الشخص', 'error');
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('هذا الجهاز لا يدعم الكاميرا الحية المطلوبة لفحص الحيوية', 'error');
+    return;
+  }
 
   const vp = document.getElementById('face-scan-viewport');
   const bioVideo = document.getElementById('biometric-video');
@@ -1372,92 +1393,163 @@ async function startFaceBiometricScan() {
   const challengeBadge = document.getElementById('liveness-challenge-badge');
   const motionCanvas = document.getElementById('biometric-motion-canvas');
   vp.classList.remove('hidden');
-  faceVerified = false; livenessVerified = false;
+  faceVerified = false;
+  livenessVerified = false;
   document.getElementById('face-scan-progress-badge').textContent = '0%';
 
   try {
-    if (!biometricStream) biometricStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-    bioVideo.srcObject = biometricStream; bioVideo.classList.remove('hidden');
-    bioFallback.classList.add('hidden');
+    if (!biometricStream) {
+      biometricStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640, max: 854 }, height: { ideal: 480, max: 480 } },
+        audio: false
+      });
+    }
+    if (bioVideo) {
+      bioVideo.srcObject = biometricStream;
+      bioVideo.classList.remove('hidden');
+    }
+    if (bioFallback) bioFallback.classList.add('hidden');
   } catch {
-    bioVideo.classList.add('hidden'); bioFallback.classList.remove('hidden');
-    return showToast('تعذر تشغيل الكاميرا', 'error');
+    if (bioVideo) bioVideo.classList.add('hidden');
+    if (bioFallback) bioFallback.classList.remove('hidden');
+    showToast('تعذر تشغيل الكاميرا الحية! لا يمكن إتمام التوثيق بدون بث مباشر حقيقي', 'error');
+    return;
   }
 
-  challengeBadge.classList.remove('hidden');
-  challengeBadge.textContent = 'حرّكي رأسك أمام الكاميرا...';
+  if (challengeBadge) {
+    challengeBadge.classList.remove('hidden');
+    challengeBadge.textContent = 'حرّكي رأسك أو وجهك بوضوح أمام الكاميرا لإثبات الحيوية...';
+  }
 
-  let progress = 0, prevPixels = null, totalMotion = 0, activeFrames = 0;
-  const mCtx = motionCanvas.getContext('2d');
-  motionCanvas.width = 160; motionCanvas.height = 120;
+  let progress = 0;
+  let prevPixels = null;
+  let totalMotionScore = 0;
+  let activeFramesCount = 0;
+  const mCtx = motionCanvas ? motionCanvas.getContext('2d') : null;
+  if (motionCanvas) {
+    motionCanvas.width = 160;
+    motionCanvas.height = 120;
+  }
 
   clearInterval(faceScanTimer);
   faceScanTimer = setInterval(() => {
-    if (bioVideo.readyState >= 2) {
+    let frameMotion = 0;
+    if (bioVideo && bioVideo.readyState >= 2 && mCtx) {
       mCtx.drawImage(bioVideo, 0, 0, motionCanvas.width, motionCanvas.height);
       const currPixels = mCtx.getImageData(0, 0, motionCanvas.width, motionCanvas.height).data;
       if (prevPixels) {
-        const fm = computeFrameDifferenceScore(prevPixels, currPixels);
-        if (fm > 2.2) { totalMotion += fm; activeFrames++; }
+        frameMotion = computeFrameDifferenceScore(prevPixels, currPixels);
+        if (frameMotion > 2.2) {
+          totalMotionScore += frameMotion;
+          activeFramesCount++;
+        }
       }
       prevPixels = currPixels;
     }
+
     progress += 20;
     document.getElementById('face-scan-progress-badge').textContent = `${Math.min(progress, 100)}%`;
+
     if (progress >= 100) {
       clearInterval(faceScanTimer);
-      if (biometricStream) { biometricStream.getTracks().forEach(t => t.stop()); biometricStream = null; }
-      bioVideo.srcObject = null; bioVideo.classList.add('hidden');
-      challengeBadge.classList.add('hidden');
-      if (activeFrames < 1 || totalMotion < 3.0) {
-        document.getElementById('face-status-text').textContent = 'فشل: لم تُرصد حركة كافية';
-        refreshVerificationStatusUI();
-        return showToast('حرّكي رأسك بوضوح وأعيدي الفحص', 'error');
+      if (biometricStream) {
+        biometricStream.getTracks().forEach(t => t.stop());
+        biometricStream = null;
       }
-      livenessVerified = true; faceVerified = true;
-      document.getElementById('face-status-text').textContent = 'تم التحقق ✓';
+      if (bioVideo) {
+        bioVideo.srcObject = null;
+        bioVideo.classList.add('hidden');
+      }
+      if (challengeBadge) challengeBadge.classList.add('hidden');
+
+      const hasRealMotion = activeFramesCount >= 1 && totalMotionScore >= 3.0;
+      if (!hasRealMotion) {
+        faceVerified = false;
+        livenessVerified = false;
+        const fSt = document.getElementById('face-status-text');
+        if (fSt) fSt.textContent = 'فشل فحص الحيوية: لم يتم رصد حركة حقيقية كافية أمام الكاميرا';
+        refreshVerificationStatusUI();
+        showToast('لم يتم رصد حركة وجه حقيقية أمام الكاميرا! حرّكي رأسك وأعيدي الفحص', 'error');
+        return;
+      }
+
+      livenessVerified = true;
+      faceVerified = true;
+      const fSt = document.getElementById('face-status-text');
+      if (fSt) fSt.textContent = 'تم التحقق من الحيوية الحية والمطابقة بنجاح ✓';
       updateGirlPhotoCombinedStatus();
       refreshVerificationStatusUI();
-      showToast('نجح فحص الحيوية!', 'success');
+      showToast('تم إثبات الحيوية الحية ومطابقة الصور بنجاح!', 'success');
     }
   }, 450);
 }
 
 async function handleAuthSubmit(e) {
   e.preventDefault();
-  const name = document.getElementById('input-name')?.value.trim() || '';
+  const name = document.getElementById('input-name').value.trim();
   const email = document.getElementById('input-email').value.trim().toLowerCase();
   const password = document.getElementById('input-password').value;
 
   if (authMode === 'signup') {
-    if (!name) return showToast('أدخل الاسم', 'error');
+    if (!name) return showToast('يرجى إدخال الاسم','error');
     if (selectedGender==='female') {
-      if (!girlCameraCaptured || !girlLivePhotoData) return showToast('صوّري بالكاميرا', 'error');
-      if (!girlExtraPhotoUploaded || !girlExtraPhotoData) return showToast('ارفعي الصورة المكمّلة', 'error');
-      if (!photosVisuallyMatched) return showToast('الصورتان لا تتطابقان!', 'error');
-      if (!faceVerified || !livenessVerified) return showToast('أكملي فحص الحيوية', 'error');
-      if (!isAge18Confirmed()) return showToast('أكّدي العمر 18+', 'error');
+      if (!girlCameraCaptured || !girlLivePhotoData) return showToast('يرجى تصوير الوجه بالكاميرا الحية للتوثيق','error');
+      if (!girlExtraPhotoUploaded || !girlExtraPhotoData) return showToast('يرجى رفع الصورة المكمّلة مع تصوير الكاميرا','error');
+      if (!photosVisuallyMatched) return showToast('الصورة المكمّلة لا تطابق صورة الكاميرا الحية!','error');
+      if (!faceVerified || !livenessVerified) return showToast('يجب إتمام فحص الحيوية الحية ورصد حركة حقيقية أمام الكاميرا','error');
+      if (!isAge18Confirmed()) return showToast('يجب تأكيد أن العمر لا يقل عن 18 عاماً','error');
     }
-    try {
-      const res = await apiFetch('/api/auth/signup', { method:'POST', body: JSON.stringify({ name, email, password, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female' }) });
-      authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-      currentUser = { ...res.user, isNewMaleSignup: selectedGender === 'male' };
-      saveLocalFallback();
-      if (selectedGender === 'male') await seedWelcomeMessages(true);
-      else { girlThreads = []; updateUnreadBadges(); }
-      showToast(`🎉 مرحباً ${currentUser.name}! ID: ${currentUser.id}`, 'success');
-      navigateTo('home');
-    } catch (err) { showToast(err.message, 'error'); }
+    if (backendOnline) {
+      try {
+        const res = await apiFetch('/api/auth/signup', { method:'POST', body: JSON.stringify({ name, email, password, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', ageConfirmed:isAge18Confirmed(), faceMatched:(selectedGender==='female' && girlPhotoMatched && faceVerified && livenessVerified && photosVisuallyMatched), livePhotoData:(selectedGender==='female' ? girlLivePhotoData : null), extraPhotoData:(selectedGender==='female' ? girlExtraPhotoData : null), livenessVerified:(selectedGender==='female' && livenessVerified) }) });
+        authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
+        currentUser = { ...res.user, isNewMaleSignup: selectedGender === 'male' }; saveLocalFallback();
+        if (selectedGender === 'male') {
+          await seedWelcomeMessages(true);
+        } else {
+          girlThreads = [];
+          updateUnreadBadges();
+        }
+        showToast('تم إنشاء الحساب على الخادم بنجاح!','success'); navigateTo('home');
+      } catch (err) { showToast(err.message,'error'); }
+    } else {
+      currentUser = { name, email, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', isNewMaleSignup:selectedGender==='male', coins:0, earningsCoins:0, remainingSeconds:20, weekCoins:0, maxCoins:0, freeMatchesLeft:selectedGender==='male'?FREE_MATCHES_COUNT:0, freeMatchSecondsLeft:FREE_MATCH_SECONDS };
+      girlThreads = [];
+      updateUnreadBadges();
+      saveLocalFallback(); navigateTo('home');
+    }
   } else {
+    if (backendOnline) {
+      try {
+        const res = await apiFetch('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
+        authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
+        currentUser = res.user; saveLocalFallback();
+        girlThreads = [];
+        updateUnreadBadges();
+        showToast(`مرحباً ${currentUser.name}`,'success'); navigateTo('home');
+      } catch (err) { showToast(err.message,'error'); }
+    } else {
+      showToast('الخادم غير متصل حالياً - استخدم الدخول السريع للتجربة','warning');
+    }
+  }
+}
+
+async function quickDemoLogin(gender) {
+  if (backendOnline) {
     try {
-      const res = await apiFetch('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
+      const res = await apiFetch('/api/auth/demo', { method:'POST', body: JSON.stringify({ gender }) });
       authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
       currentUser = res.user; saveLocalFallback();
-      girlThreads = []; updateUnreadBadges();
-      showToast(`مرحباً ${currentUser.name}`, 'success');
-      navigateTo('home');
-    } catch (err) { showToast(err.message, 'error'); }
+      girlThreads = [];
+      updateUnreadBadges();
+      navigateTo('home'); return;
+    } catch {}
   }
+  const rnd = Math.floor(100 + Math.random() * 900);
+  currentUser = { name:gender==='female'?`مذيعة_${rnd}`:`مشترك_${rnd}`, email:`${gender}${rnd}@live.app`, gender, avatarData:null, isVerified:gender==='female', coins:gender==='male'?500:0, earningsCoins:0, remainingSeconds:gender==='male'?20:9999, weekCoins:0, maxCoins:0, freeMatchesLeft:gender==='male'?FREE_MATCHES_COUNT:0, freeMatchSecondsLeft:FREE_MATCH_SECONDS };
+  girlThreads = [];
+  updateUnreadBadges();
+  saveLocalFallback(); navigateTo('home');
 }
 
 function logoutUser() {
@@ -1465,11 +1557,6 @@ function logoutUser() {
   localStorage.removeItem(STORAGE_TOKEN_KEY);
   localStorage.removeItem(STORAGE_SESSION_KEY);
   navigateTo('auth');
-}
-
-function copyUserId() {
-  if (!currentUser || !currentUser.id) return;
-  navigator.clipboard.writeText(currentUser.id).then(() => showToast('تم نسخ الـ ID ✓', 'success')).catch(() => showToast('تعذر النسخ', 'error'));
 }
 
 // ==================== الرئيسية والمطابقة ====================
@@ -1513,7 +1600,7 @@ function openProfileModal(id) {
   profileModalPerson = p;
   document.getElementById('girl-profile-modal-content').innerHTML = `
     <div class="relative h-48 shrink-0"><div class="w-full h-full">${p.svg}</div><div class="absolute inset-0 card-gradient-overlay"></div><button onclick="closeProfileModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 text-white font-black">✕</button><div class="absolute bottom-3 right-3 text-white font-black text-lg">${p.name} • ${p.flag}</div></div>
-    <div class="p-4"><div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-pink-950">سعر الاتصال الخاص</span><span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span></div>
+    <div class="p-4"><div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-pink-950">سعر الاتصال الخاص (480p)</span><span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span></div>
     <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button></div>`;
   document.getElementById('girl-profile-modal').classList.remove('hidden');
 }
@@ -1528,13 +1615,13 @@ function renderMatchRadar() {
 function updateMatchFreeLabel() {
   const el = document.getElementById('match-free-label'); if (!el || !currentUser) return;
   if (isFemale()) el.textContent = 'مطابقة عشوائية • تربحين 110 حبة/دقيقة';
-  else el.textContent = (currentUser.freeMatchesLeft||0)>0 ? `مجاني x${currentUser.freeMatchesLeft} (20 ثانية)` : '40 🪙/دقيقة';
+  else el.textContent = (currentUser.freeMatchesLeft||0)>0 ? `مجاني x${currentUser.freeMatchesLeft} (20 ثانية لكل مطابقة)` : '40 🪙/دقيقة';
 }
 
 function startMatchmaking() {
   if (!currentUser) return;
   if (!isFemale() && (currentUser.freeMatchesLeft||0)<=0 && (currentUser.coins||0)<=0) {
-    showToast('رصيدك صفر!', 'warning'); navigateTo('packages'); return;
+    showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
   const btn = document.getElementById('match-action-btn'); btn.disabled = true;
   document.getElementById('match-btn-label').textContent = 'جارٍ البحث...';
@@ -1551,14 +1638,14 @@ function startMatchmaking() {
   }, 2200);
 }
 
-// ==================== المكالمة ====================
+// ==================== المكالمة الحقيقية ====================
 function initiateCallWithUser(id, mode='private') {
   if (!currentUser) return;
-  if (!isFemale() && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
-    showToast('رصيدك صفر!', 'warning'); navigateTo('packages'); return;
+  if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>=0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
+    showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
   const partner = BROADCASTERS.find(b => b.id===id) || BROADCASTERS[0];
-  callMode = mode; callSessionEarned = 0; callElapsedSecs = 0;
+  callMode = mode; callSessionEarned = 0; callElapsedSecs = 0; callStartTime = Date.now();
   startLiveCallSession(partner);
 }
 
@@ -1583,10 +1670,23 @@ async function startLiveCallSession(partner) {
   const videoEl = document.getElementById('local-video');
   const fallbackEl = document.getElementById('camera-fallback');
   try {
-    localStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }, audio: true });
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640, max: 854 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 24, max: 30 } },
+      audio: true
+    });
     videoEl.srcObject = localStream;
     videoEl.classList.remove('hidden'); fallbackEl.classList.add('hidden');
-  } catch { videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); }
+  } catch {
+    videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden');
+  }
+
+  if (backendOnline) {
+    try {
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${wsProto}//${window.location.host}/ws`);
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'join', roomId: `room_${partner.id}` }));
+    } catch {}
+  }
 
   clearInterval(callInterval);
   callInterval = setInterval(callTick, 1000);
@@ -1612,7 +1712,7 @@ function callTick() {
     } else {
       currentUser.coins = Math.max(0, (currentUser.coins||0) - (rates.maleCost/60));
       currentUser.remainingSeconds = Math.max(0, (currentUser.remainingSeconds||0) - 1);
-      if ((currentUser.coins||0)<=0) { endCallManually(); showToast('انتهى رصيدك!', 'error'); navigateTo('packages'); return; }
+      if ((currentUser.coins||0)<=0) { endCallManually(); showToast('انتهى رصيدك!','error'); navigateTo('packages'); return; }
     }
   }
   saveLocalFallback();
@@ -1621,9 +1721,13 @@ function callTick() {
 async function endCallManually() {
   clearInterval(callInterval); callInterval = null;
   if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (ws) { try { ws.close(); } catch {} ws = null; }
   if (backendOnline && authToken && callElapsedSecs > 0) {
     try {
-      const res = await apiFetch('/api/call/sync', { method: 'POST', body: JSON.stringify({ mode: callMode, secondsElapsed: callElapsedSecs }) });
+      const res = await apiFetch('/api/call/sync', {
+        method: 'POST',
+        body: JSON.stringify({ mode: callMode, secondsElapsed: callElapsedSecs })
+      });
       currentUser = res.user;
     } catch {}
   }
@@ -1635,12 +1739,12 @@ async function endCallManually() {
 function toggleMic() { isMicMuted = !isMicMuted; if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted); document.getElementById('icon-mic-on').classList.toggle('hidden', isMicMuted); document.getElementById('icon-mic-off').classList.toggle('hidden', !isMicMuted); }
 function flipCamera() { isMirrored = !isMirrored; document.getElementById('local-video').classList.toggle('mirror-video', isMirrored); }
 
-// ==================== الشحن ====================
+// ==================== الدفع والشحن عبر الخادم ====================
 function renderCoinPackages() {
   document.getElementById('coins-packages-grid').innerHTML = COIN_PACKAGES.map(pkg => `
     <div onclick="openCheckoutModal('${pkg.id}')" class="cursor-pointer bg-white rounded-2xl overflow-hidden flex flex-col justify-between relative pt-8 border border-pink-200">
       ${pkg.offBadge?`<span class="absolute top-2 left-0 bg-[#FF5A5F] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-r-full">${pkg.offBadge}</span>`:''}
-      <div class="flex flex-col items-center px-2 pb-4 pt-2"><div class="text-2xl font-black text-pink-950">${pkg.baseCoins} 🪙</div></div>
+      <div class="flex flex-col items-center px-2 pb-4 pt-2"><div class="text-2xl font-black text-pink-950">${pkg.baseCoins} 🪙</div>${pkg.bonusCoins>0?`<span class="text-[#FF4D4F] text-xs font-extrabold">+${pkg.bonusCoins}</span>`:''}</div>
       <div class="bg-[#db2777] text-white text-center py-2.5 font-extrabold text-sm">$${pkg.price}</div>
     </div>`).join('');
 }
@@ -1652,53 +1756,111 @@ function openCheckoutModal(id) {
   document.getElementById('checkout-modal').classList.remove('hidden');
 }
 function closeCheckoutModal() { document.getElementById('checkout-modal').classList.add('hidden'); pendingPackage = null; }
-function selectPaymentMethod(btn, method) {
-  selectedPayMethod = method;
-  document.querySelectorAll('.pay-method').forEach(b => b.className = 'pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center');
+function selectPaymentMethod(btn, name) {
+  selectedPayMethod = name;
+  document.querySelectorAll('.pay-method').forEach(el => el.className = 'pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center');
   btn.className = 'pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center';
 }
-function confirmPayment() {
-  if (!pendingPackage) return;
-  if (currentUser) {
-    currentUser.coins = (currentUser.coins || 0) + pendingPackage.baseCoins + pendingPackage.bonusCoins;
-    saveLocalFallback();
+
+async function confirmPayment() {
+  if (!pendingPackage || !currentUser) return;
+  if (backendOnline && authToken) {
+    try {
+      const ordRes = await apiFetch('/api/payments/create-order', { method:'POST', body: JSON.stringify({ packageId: pendingPackage.id, method: selectedPayMethod }) });
+      const cnfRes = await apiFetch('/api/payments/confirm', { method:'POST', body: JSON.stringify({ orderId: ordRes.order.orderId }) });
+      currentUser = cnfRes.user;
+      saveLocalFallback();
+      closeCheckoutModal();
+      showToast(`تم تأكيد الطلب ${ordRes.order.orderId} وشحن العُملات!`, 'success');
+      navigateTo('home');
+      return;
+    } catch (err) {
+      showToast(err.message, 'error'); return;
+    }
   }
-  closeCheckoutModal();
-  showToast(`✅ تم شحن ${pendingPackage.baseCoins} عملة بنجاح!`, 'success');
+  const total = pendingPackage.baseCoins + pendingPackage.bonusCoins;
+  currentUser.coins = (currentUser.coins||0) + total;
+  currentUser.remainingSeconds = (currentUser.remainingSeconds||0) + total;
+  saveLocalFallback(); closeCheckoutModal();
+  showToast(`تم شحن ${total} عُملة بنجاح!`, 'success'); navigateTo('home');
 }
-function claimInviteBonus() {
+
+async function claimInviteBonus() {
   if (!currentUser) return;
-  currentUser.coins = (currentUser.coins || 0) + 110;
-  saveLocalFallback();
-  showToast('🎉 حصلت على 110 عملة!', 'success');
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/rewards/invite', { method:'POST' });
+      currentUser = res.user; saveLocalFallback();
+      showToast('تمت إضافة 110 عملات من الخادم!', 'success'); return;
+    } catch (err) { showToast(err.message, 'warning'); return; }
+  }
+  showToast('مكافأة الدعوة تتطلب اتصال الخادم', 'info');
 }
 
-// ==================== السحب ====================
+// ==================== السحب عبر الخادم ====================
 function renderWithdrawAmounts() {
-  document.getElementById('withdraw-amounts').innerHTML = WITHDRAW_AMOUNTS.map(a => `
-    <button onclick="selectWithdrawAmount(${a})" class="withdraw-amt-btn py-2 rounded-xl text-xs font-black ${a===selectedWithdrawAmount?'bg-pink-600 text-white':'bg-pink-100 text-pink-800'}">${a.toLocaleString()}</button>
-  `).join('');
-}
-function selectWithdrawAmount(a) { selectedWithdrawAmount = a; renderWithdrawAmounts(); }
-function submitWithdraw() {
-  const addr = document.getElementById('withdraw-wallet-address').value.trim();
-  if (!addr) return showToast('أدخل عنوان المحفظة', 'error');
-  if (!currentUser || (currentUser.earningsCoins||0) < selectedWithdrawAmount) return showToast('الرصيد غير كافٍ', 'error');
-  showToast('✅ تم إرسال طلب السحب', 'success');
+  const coins = getWalletCoins();
+  document.getElementById('withdraw-amounts').innerHTML = WITHDRAW_AMOUNTS.map(amt => `
+    <button onclick="selectedWithdrawAmount=${amt};renderWithdrawAmounts()" class="py-2.5 rounded-xl border-2 ${amt===selectedWithdrawAmount?'border-pink-600 bg-pink-100 text-pink-900':'border-pink-200 bg-pink-50/60'} ${coins<amt?'opacity-40':''}">
+      <div class="text-sm font-black">${amt.toLocaleString()}</div><div class="text-[10px]">🪙</div>
+    </button>`).join('');
 }
 
-// ==================== بدء التشغيل ====================
-document.addEventListener('DOMContentLoaded', () => {
-  initGoogleAuth();
-  // تحديث حالة الخادم
-  fetch(`${API_BASE}/api/config`).then(r => {
-    if (r.ok) { backendOnline = true; document.getElementById('server-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-400'; }
-  }).catch(() => {
+async function submitWithdraw() {
+  const walletAddress = document.getElementById('withdraw-wallet-address').value.trim();
+  const network = document.getElementById('withdraw-network').value;
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/withdraw/request', {
+        method:'POST',
+        body: JSON.stringify({ amount: selectedWithdrawAmount, walletAddress, network })
+      });
+      currentUser = res.user; saveLocalFallback();
+      showToast(`تم إرسال طلب السحب ${res.withdrawal.id}`, 'success');
+      navigateTo('earnings'); return;
+    } catch (err) { showToast(err.message, 'error'); return; }
+  }
+  showToast('طلب السحب يتطلب تشغيل server.js', 'warning');
+}
+
+// ==================== التهيئة وفحص اتصال الخادم ====================
+(async function initApp() {
+  try {
+    const res = await fetch(`${API_BASE}/api/packages`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.packages) COIN_PACKAGES = data.packages;
+      backendOnline = true;
+      document.getElementById('server-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+      if (authToken) {
+        try {
+          const me = await apiFetch('/api/me');
+          currentUser = me.user;
+          saveLocalFallback();
+          await seedWelcomeMessages(false);
+          navigateTo('home');
+          return;
+        } catch {}
+      }
+    }
+  } catch {
     backendOnline = false;
-    document.getElementById('server-status-dot').className = 'w-2 h-2 rounded-full bg-rose-400';
-  });
-});
+  }
+  const saved = localStorage.getItem(STORAGE_SESSION_KEY);
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      if (currentUser?.name) {
+        await seedWelcomeMessages(false);
+        navigateTo('home');
+        return;
+      }
+    } catch {}
+  }
+  girlThreads = [];
+  updateUnreadBadges();
+  navigateTo('auth');
+})();
 </script>
-
 </body>
 </html>
