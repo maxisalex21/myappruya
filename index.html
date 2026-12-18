@@ -298,6 +298,10 @@
       white-space: nowrap;
     }
 
+    .section-hidden {
+      display: none !important;
+    }
+
     .profile-box {
       display: none;
     }
@@ -310,11 +314,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       background: var(--soft-pink);
       border: 1px dashed var(--primary);
       padding: 12px 14px;
       border-radius: 14px;
       margin: 12px 0;
+    }
+    .id-highlight > div:first-child {
+      min-width: 0;
+      flex: 1;
     }
 
     .id-code {
@@ -477,12 +486,15 @@
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 6px 4px;
+      padding: 6px 2px;
       border-radius: 10px;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--text-muted);
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .nav-btn.active {
@@ -715,6 +727,7 @@
 
     function renderUser(user) {
       currentUser = user;
+      setAuthenticatedUi(true);
       localStorage.setItem("ruya_user", JSON.stringify(user));
       if (user.token) {
         localStorage.setItem("ruya_token", user.token);
@@ -803,13 +816,24 @@
       }
     }
 
+    function setAuthenticatedUi(isLoggedIn) {
+      document.getElementById("authSection").classList.toggle("section-hidden", isLoggedIn);
+      document.getElementById("messagesSection").classList.toggle("section-hidden", !isLoggedIn);
+      document.getElementById("searchSection").classList.toggle("section-hidden", !isLoggedIn);
+      document.querySelector(".bottom-nav").classList.toggle("section-hidden", !isLoggedIn);
+      if (!isLoggedIn) {
+        document.getElementById("profileSection").classList.remove("visible");
+      }
+    }
+
     function logoutUser() {
       currentUser = null;
       localStorage.removeItem("ruya_user");
       localStorage.removeItem("ruya_token");
       document.getElementById("headerIdBtn").textContent = "ID: غير مسجل";
       document.getElementById("profileUserId").textContent = "---";
-      document.getElementById("profileSection").classList.remove("visible");
+      setAuthenticatedUi(false);
+      switchAuthMode("login");
       document.getElementById("authStatus").textContent = "تم تسجيل الخروج.";
       if (window.RuyaMessages?.refresh) {
         window.RuyaMessages.refresh();
@@ -1028,10 +1052,19 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem("ruya_user");
+      let loggedIn = false;
       if (saved) {
         try {
-          renderUser(JSON.parse(saved));
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.userId) {
+            renderUser(parsed);
+            loggedIn = true;
+          }
         } catch (_) {}
+      }
+      if (!loggedIn) {
+        setAuthenticatedUi(false);
+        switchAuthMode("login");
       }
       initGoogleAuth();
       if (window.RuyaMessages?.refresh) {
