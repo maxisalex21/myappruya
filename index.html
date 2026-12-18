@@ -2,979 +2,1027 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ruya رؤيا</title>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-pink: #fdf2f6;
-      --card-bg: #ffffff;
-      --primary: #e02478;
-      --primary-dark: #b81860;
-      --soft-pink: #fce4ee;
-      --text-main: #1f1720;
-      --text-muted: #6e5d6a;
-      --border: #edd7e1;
-      --safe-bottom: env(safe-area-inset-bottom, 24px);
-      --safe-top: env(safe-area-inset-top, 12px);
+      --bg: #fff5f8;
+      --surface: #ffffff;
+      --pink: #ff2e7a;
+      --pink-soft: #ffe4ee;
+      --purple: #a020f0;
+      --purple-light: #f3e8ff;
+      --plum: #5a1333;
+      --text: #1f1b24;
+      --muted: #7a6f82;
+      --border: #f0dce4;
+      --online: #22c55e;
+      --gold: #f5b400;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
-      min-height: 100dvh;
-      background: var(--bg-pink);
-      color: var(--text-main);
-      padding-top: var(--safe-top);
-      padding-bottom: calc(var(--safe-bottom) + 76px);
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
       overflow-x: hidden;
     }
 
-    .app-header {
+    /* الهيدر العلوي */
+    .top-header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(253, 242, 246, 0.94);
-      backdrop-filter: blur(10px);
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 14px 8px;
+    }
+
+    .brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      margin-bottom: 8px;
     }
 
     .brand {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--online);
+      box-shadow: 0 0 0 3px #dcfce7;
+    }
+
+    .top-icons {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 800;
-      font-size: 1.1rem;
     }
 
-    .brand-badge {
-      background: var(--primary);
-      color: #fff;
-      padding: 4px 8px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-    }
-
-    .id-pill {
-      background: var(--soft-pink);
-      color: var(--primary-dark);
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 6px 24px rgba(224, 36, 120, 0.06);
-    }
-
-    .hero {
-      text-align: center;
-      margin-bottom: 16px;
-    }
-
-    .hero-icon {
-      width: 58px;
-      height: 58px;
-      margin: 0 auto 10px;
-      border-radius: 18px;
-      background: var(--primary);
-      color: #fff;
+      background: var(--surface);
+      color: var(--plum);
       display: grid;
       place-items: center;
-      font-size: 1.5rem;
-    }
-
-    .hero p {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
-    }
-
-    .gift-tag {
-      display: inline-block;
-      margin-top: 10px;
-      background: var(--soft-pink);
-      color: var(--primary-dark);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    .mode-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--soft-pink);
-      padding: 5px;
-      border-radius: 14px;
-      margin-bottom: 16px;
-    }
-
-    .mode-btn {
-      border: none;
-      background: transparent;
-      padding: 10px;
-      border-radius: 10px;
-      font-weight: 700;
+      font-size: 1rem;
       cursor: pointer;
-      color: var(--text-muted);
     }
 
-    .mode-btn.active {
-      background: #fff;
-      color: var(--primary-dark);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    /* شريط التبويبات العلوي + العدادات */
+    .sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
-    .field {
-      margin-bottom: 12px;
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    .field label {
-      display: block;
-      font-size: 0.88rem;
+    .filter-tab {
+      position: relative;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 1rem;
       font-weight: 700;
-      margin-bottom: 6px;
+      color: #a395a8;
+      padding: 4px 2px 8px;
+      cursor: pointer;
     }
 
-    .input, .select {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
+    .filter-tab.active {
+      color: var(--text);
+    }
+
+    .filter-tab.active::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--pink);
+    }
+
+    .counters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.95rem;
-      scroll-margin-bottom: 120px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
-    .gender-row {
+    .coin-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+
+    .sep {
+      color: var(--border);
+    }
+
+    /* الصفحات (الأقسام) */
+    .page-view {
+      display: none;
+      padding: 12px;
+    }
+
+    .page-view.active {
+      display: block;
+    }
+
+    /* شبكة البطاقات الأصلية */
+    .cards-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
     }
 
-    .gender-option {
+    .profile-card {
+      position: relative;
+      aspect-ratio: 3 / 3.8;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #e11d64 0%, #9d174d 45%, #4c0f2e 100%);
+      box-shadow: 0 6px 16px rgba(90, 19, 51, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       padding: 10px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
-      background: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .gender-option.selected {
-      border-color: var(--primary);
-      background: var(--soft-pink);
-      color: var(--primary-dark);
-    }
-
-    .btn-primary {
-      width: 100%;
-      border: none;
-      border-radius: 14px;
-      padding: 13px 16px;
-      background: linear-gradient(135deg, var(--primary), #ff4b9a);
       color: #fff;
-      font-size: 1rem;
-      font-weight: 800;
-      cursor: pointer;
-      margin-top: 6px;
-      scroll-margin-bottom: 120px;
     }
 
-    .google-pill-btn {
+    .profile-card.alt1 {
+      background: linear-gradient(160deg, #f43f7e 0%, #a21caf 50%, #4a0e32 100%);
+    }
+
+    .profile-card.alt2 {
+      background: linear-gradient(160deg, #ec4899 0%, #831843 55%, #3b0a22 100%);
+    }
+
+    .card-avatar-silhouette {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .avatar-circle {
+      width: 62%;
+      height: 62%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.22), rgba(255,255,255,0.04));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .status-pill {
+      position: relative;
+      z-index: 2;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(4px);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--online);
+    }
+
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-info {
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    .card-name {
+      font-size: 0.98rem;
+      font-weight: 800;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    }
+
+    .card-country {
+      font-size: 0.75rem;
+      opacity: 0.92;
+      font-weight: 600;
+    }
+
+    .video-fab {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--pink);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 46, 122, 0.45);
+      flex-shrink: 0;
+    }
+
+    /* ========== صفحة المطابقة (بنفس تصميم الصورة) ========== */
+    #page-match {
+      background: radial-gradient(circle at center 35%, #fdf4ff 0%, #ffffff 70%);
+      min-height: calc(100vh - 140px);
+      padding: 10px 14px 20px;
+    }
+
+    .match-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .match-coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--purple-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--purple);
+    }
+
+    .match-coin-pill .plus-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--purple);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+
+    .match-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.2rem;
+    }
+
+    .radar-area {
+      position: relative;
       width: 100%;
-      max-width: 340px;
-      margin: 0 auto;
+      height: 340px;
+      margin: 0 auto 14px;
+      background:
+        radial-gradient(circle at center, rgba(160, 32, 240, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at center, rgba(160, 32, 240, 0.04) 0%, transparent 65%);
+      overflow: hidden;
+    }
+
+    .radar-node {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .radar-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f472b6, #a855f7);
+      border: 3px solid #fff;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+
+    .radar-dist {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #333;
+      direction: ltr;
+    }
+
+    .match-counter-block {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .match-count {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #222;
+      line-height: 1.1;
+    }
+
+    .match-subtitle {
+      font-size: 0.95rem;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .match-cta-btn {
+      width: 78%;
+      max-width: 300px;
+      margin: 0 auto 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: #ffffff;
-      color: #202124;
-      border: 1.5px solid #e6dce2;
+      background: linear-gradient(90deg, #a855f7, #9333ea);
+      color: #fff;
+      border: none;
       border-radius: 999px;
       padding: 13px 20px;
-      font-size: 1rem;
-      font-weight: 700;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 8px 20px rgba(147, 51, 234, 0.32);
     }
 
-    .google-pill-btn:active {
-      transform: scale(0.98);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    .match-free-label {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #6b7280;
+      font-weight: 700;
     }
 
-    .google-icon {
-      width: 24px;
-      height: 24px;
-      flex-shrink: 0;
+    /* البطاقات البيضاء للرسائل والبحث والبروفايل */
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(90, 19, 51, 0.05);
     }
 
-    .google-box {
-      position: relative;
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    /* بطاقة ID مرتبة بدون تداخل */
+    .id-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--pink-soft);
+      border: 1px dashed var(--pink);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .id-meta {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      min-height: 48px;
+      gap: 2px;
     }
 
-    #googleButtonDiv {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      opacity: 0.01;
-      overflow: hidden;
-      border-radius: 999px;
-      z-index: 2;
-      pointer-events: auto;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--text-muted);
-      font-size: 0.85rem;
+    .id-label {
+      font-size: 0.78rem;
+      color: var(--plum);
       font-weight: 700;
-      margin: 14px 0;
     }
 
-    .divider::before, .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
+    .id-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--plum);
+      direction: ltr;
+      text-align: right;
+      letter-spacing: 0.5px;
     }
 
-    .search-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn-secondary {
+    .btn-primary {
+      background: var(--pink);
+      color: #fff;
       border: none;
       border-radius: 12px;
-      padding: 0 16px;
-      background: var(--primary);
-      color: #fff;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
 
-    .profile-box {
-      display: none;
-    }
-
-    .profile-box.visible {
-      display: block;
-    }
-
-    .id-highlight {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--soft-pink);
-      border: 1px dashed var(--primary);
-      padding: 12px 14px;
-      border-radius: 14px;
-      margin: 12px 0;
-    }
-
-    .id-code {
-      font-size: 1.15rem;
-      font-weight: 900;
-      color: var(--primary-dark);
-      letter-spacing: 0.5px;
-    }
-
-    .verify-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      margin-right: 6px;
-    }
-
-    .verify-badge.verified {
-      background: #e6f9ef;
-      color: #0e7a43;
-      border: 1px solid #9ae0bc;
-    }
-
-    .verify-badge.pending {
-      background: #fff6e0;
-      color: #9c6500;
-      border: 1px solid #f0cf80;
-    }
-
-    .verify-badge.rejected {
-      background: #ffe9ec;
-      color: #b0182b;
-      border: 1px solid #f0aab4;
-    }
-
-    .verify-box {
-      margin-top: 14px;
-      padding: 14px;
-      border-radius: 14px;
-      background: #fff8fb;
-      border: 1px solid var(--border);
-    }
-
-    .verify-box h3 {
-      font-size: 0.98rem;
-      margin-bottom: 6px;
-      color: var(--primary-dark);
-    }
-
-    .verify-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 10px 0;
-    }
-
-    .upload-card {
-      border: 1.5px dashed var(--border);
+    .btn-dark {
+      background: #474147;
+      color: #fff;
+      border: none;
       border-radius: 12px;
-      padding: 10px;
-      text-align: center;
-      background: #fff;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    .upload-card span {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-top: 4px;
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f6ebf0;
+      font-size: 0.92rem;
     }
 
-    .upload-preview {
-      width: 100%;
-      height: 110px;
-      object-fit: cover;
-      border-radius: 8px;
-      margin-top: 8px;
-      display: none;
+    .info-row:last-child {
+      border-bottom: none;
     }
 
-    .upload-preview.show {
-      display: block;
-    }
-
-    .result-card {
-      margin-top: 12px;
-      padding: 14px;
-      border-radius: 14px;
-      background: #fff8fb;
-      border: 1px solid var(--border);
-    }
-
-    .status-msg {
-      margin-top: 10px;
-      font-size: 0.88rem;
+    .info-label {
+      color: var(--muted);
       font-weight: 600;
-      color: var(--primary-dark);
     }
 
-    .messages-header {
+    .info-val {
+      font-weight: 700;
+      direction: ltr;
+    }
+
+    /* البحث بالـ ID */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .text-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      background: #fff;
+    }
+
+    .text-input:focus {
+      border-color: var(--pink);
+    }
+
+    /* الرسائل */
+    .msg-item {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #f6ebf0;
     }
 
-    .messages-list {
+    .msg-item:last-child {
+      border-bottom: none;
+    }
+
+    .msg-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--pink-soft);
+      color: var(--plum);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+    }
+
+    .msg-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .msg-top {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .msg-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .verified {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .msg-text {
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .msg-time {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .google-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
       margin-top: 10px;
     }
 
+    /* الشريط السفلي الثابت */
     .bottom-nav {
       position: fixed;
-      left: 0;
       right: 0;
+      left: 0;
       bottom: 0;
-      z-index: 30;
+      z-index: 50;
       background: #ffffff;
       border-top: 1px solid var(--border);
-      padding-top: 8px;
-      padding-left: 12px;
-      padding-right: 12px;
-      padding-bottom: calc(var(--safe-bottom) + 8px);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
+      padding: 8px 6px 10px;
+      box-shadow: 0 -4px 16px rgba(90, 19, 51, 0.06);
     }
 
     .nav-btn {
+      position: relative;
+      background: none;
       border: none;
-      background: transparent;
-      padding: 6px 4px;
-      border-radius: 10px;
-      font-size: 0.8rem;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #9e91a3;
+      font-size: 0.74rem;
       font-weight: 700;
-      color: var(--text-muted);
       cursor: pointer;
     }
 
+    .nav-btn .ico {
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .nav-btn .badge {
+      position: absolute;
+      top: -2px;
+      right: 26%;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 999px;
+      line-height: 1.4;
+    }
+
     .nav-btn.active {
-      color: var(--primary);
-      background: var(--soft-pink);
+      color: var(--pink);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #231a26;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      z-index: 80;
+      display: none;
     }
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <span class="brand-badge">Ruya</span>
-      <span>رؤيا</span>
+
+  <!-- الهيدر العلوي -->
+  <header class="top-header">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Ruya رؤيا</span>
+      </div>
+      <div class="top-icons">
+        <button class="icon-btn" onclick="switchTab('profile')" title="بحث ID">🔎</button>
+        <button class="icon-btn" onclick="switchTab('home')" title="الكل">🌐</button>
+      </div>
     </div>
-    <button id="headerIdBtn" class="id-pill" type="button" onclick="scrollToProfile()">ID: غير مسجل</button>
+
+    <div class="sub-bar">
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setFilter(this)">رائج</button>
+        <button class="filter-tab" onclick="setFilter(this)">جديد</button>
+        <button class="filter-tab" onclick="setFilter(this)">المنشورات</button>
+      </div>
+      <div class="counters">
+        <span>2420ث</span>
+        <span class="sep">|</span>
+        <span>2400</span>
+        <span class="coin-badge">C</span>
+      </div>
+    </div>
   </header>
 
-  <main class="container">
-    <!-- قسم الحساب (نفس واجهة Ruya بدون تغيير) -->
-    <section id="authSection" class="card">
-      <div class="hero">
-        <div class="hero-icon">🎥</div>
-        <h1>Ruya رؤيا</h1>
-        <p>دردشة فيديو مباشرة • جودة اقتصادية 480p</p>
-        <div class="gift-tag">🎁 هدية الترحيب: 20 ثانية مجانية + 3 مطابقات</div>
-      </div>
-
-      <div class="mode-switch">
-        <button id="tabRegister" class="mode-btn active" type="button" onclick="switchAuthMode('register')">إنشاء حساب جديد</button>
-        <button id="tabLogin" class="mode-btn" type="button" onclick="switchAuthMode('login')">تسجيل الدخول</button>
-      </div>
-
-      <!-- نموذج إنشاء حساب جديد -->
-      <form id="registerForm" onsubmit="handleRegister(event)">
-        <div class="field">
-          <label for="regName">الاسم المستعار</label>
-          <input id="regName" class="input" type="text" placeholder="اكتب اسمك هنا..." required />
-        </div>
-
-        <div class="field">
-          <label>تحديد الجنس</label>
-          <div class="gender-row">
-            <button type="button" id="genderMale" class="gender-option selected" onclick="selectGender('ذكر')">♂ ذكر</button>
-            <button type="button" id="genderFemale" class="gender-option" onclick="selectGender('أنثى')">♀ أنثى</button>
+  <!-- الصفحة الرئيسية (شبكة البطاقات الأصلية) -->
+  <main id="page-home" class="page-view active">
+    <div class="cards-grid">
+      <article class="profile-card">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع marem')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">marem</div>
+            <div class="card-country">🇸🇾 سوريا</div>
           </div>
         </div>
+      </article>
 
-        <div class="field">
-          <label for="regEmail">البريد الإلكتروني</label>
-          <input id="regEmail" class="input" type="email" placeholder="name@example.com" required />
+      <article class="profile-card alt1">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">د</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع ديانا')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">ديانا</div>
+            <div class="card-country">🇸🇾 سوريا</div>
+          </div>
         </div>
+      </article>
 
-        <div class="field">
-          <label for="regPassword">كلمة المرور</label>
-          <input id="regPassword" class="input" type="password" placeholder="••••••••" minlength="6" required />
+      <article class="profile-card alt2">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">ل</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع LoLo')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">LoLo</div>
+            <div class="card-country">🇸🇾 سوريا</div>
+          </div>
         </div>
+      </article>
 
-        <button class="btn-primary" type="submit">انشاء حساب جديد</button>
-      </form>
-
-      <!-- نموذج تسجيل الدخول -->
-      <form id="loginForm" style="display:none;" onsubmit="handleLogin(event)">
-        <div class="field">
-          <label for="loginEmail">البريد الإلكتروني</label>
-          <input id="loginEmail" class="input" type="email" placeholder="name@example.com" required />
+      <article class="profile-card">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع ميوش')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">ميوش</div>
+            <div class="card-country">🇸🇾 سوريا</div>
+          </div>
         </div>
+      </article>
 
-        <div class="field">
-          <label for="loginPassword">كلمة المرور</label>
-          <input id="loginPassword" class="input" type="password" placeholder="••••••••" required />
+      <article class="profile-card alt1">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">ن</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع نور')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">نور</div>
+            <div class="card-country">🇮🇶 العراق</div>
+          </div>
         </div>
+      </article>
 
-        <button class="btn-primary" type="submit">تسجيل الدخول</button>
-      </form>
-
-      <div class="divider">أو</div>
-
-      <div class="google-box">
-        <button id="customGoogleBtn" class="google-pill-btn" type="button" onclick="triggerGoogleSignIn()">
-          <span>تسجيل الدخول باستخدام جوجل</span>
-          <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-          </svg>
-        </button>
-        <div id="googleButtonDiv"></div>
-      </div>
-
-      <div id="googleFallbackNote" class="status-msg" style="text-align:center;"></div>
-      <div id="authStatus" class="status-msg"></div>
-    </section>
-
-    <!-- البروفايل وعرض الـ ID + توثيق حساب البنت -->
-    <section id="profileSection" class="card profile-box">
-      <h2>الملف الشخصي (البروفايل)</h2>
-      <p style="color:var(--text-muted); font-size:0.88rem; margin-top:4px;">
-        هذا الـ ID الخاص بحسابك ويمكن مشاركته للبحث عنك بسهولة.
-      </p>
-
-      <div class="id-highlight">
-        <div>
-          <div style="font-size:0.78rem; color:var(--text-muted);">معرف المستخدم (User ID)</div>
-          <div id="profileUserId" class="id-code">---</div>
+      <article class="profile-card alt2">
+        <div class="card-avatar-silhouette"><div class="avatar-circle">ر</div></div>
+        <span class="status-pill"><span class="dot"></span>متصل</span>
+        <div class="card-footer">
+          <button class="video-fab" onclick="showToast('بدء مكالمة مع ريناد')">🎥</button>
+          <div class="card-info">
+            <div class="card-name">ريناد</div>
+            <div class="card-country">🇱🇧 لبنان</div>
+          </div>
         </div>
-        <button class="btn-secondary" style="padding:8px 12px;" type="button" onclick="copyUserId()">نسخ ID</button>
-      </div>
-
-      <div id="profileDetails" style="font-size:0.92rem; line-height:1.8;"></div>
-
-      <!-- قسم توثيق الحساب (سيلفي + صورة مطابقة للشكل) -->
-      <div id="verifyBox" class="verify-box" style="display:none;">
-        <h3>توثيق حساب البنت (سيلفي + صورة مطابقة)</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted);">
-          ارفع صورة سيلفي واضحة وصورة أخرى تطابق شكلك في السيلفي للمراجعة ومنح شارة التوثيق ✓.
-        </p>
-
-        <div class="verify-grid">
-          <label class="upload-card" for="selfieInput">
-            <div>🤳</div>
-            <span>1. صورة سيلفي</span>
-            <input id="selfieInput" type="file" accept="image/*" capture="user" style="display:none;" onchange="previewImage(event, 'selfiePreview', 'selfie')" />
-            <img id="selfiePreview" class="upload-preview" alt="معاينة السيلفي" />
-          </label>
-
-          <label class="upload-card" for="matchPhotoInput">
-            <div>🖼️</div>
-            <span>2. صورة مطابقة للشكل</span>
-            <input id="matchPhotoInput" type="file" accept="image/*" style="display:none;" onchange="previewImage(event, 'matchPreview', 'match')" />
-            <img id="matchPreview" class="upload-preview" alt="معاينة الصورة المطابقة" />
-          </label>
-        </div>
-
-        <button class="btn-primary" style="padding:10px 14px; font-size:0.92rem;" type="button" onclick="submitVerification()">
-          إرسال طلب التوثيق
-        </button>
-        <div id="verifyStatusMsg" class="status-msg"></div>
-      </div>
-
-      <button class="btn-secondary" style="margin-top:12px; padding:10px 14px; background:#554852;" type="button" onclick="logoutUser()">
-        تسجيل الخروج
-      </button>
-    </section>
-
-    <!-- صندوق الرسائل الترحيبية -->
-    <section id="messagesSection" class="card" data-messages-inbox>
-      <div class="messages-header">
-        <div>
-          <h2>الرسائل</h2>
-          <p style="color:var(--text-muted); font-size:0.84rem; margin-top:2px;">
-            رسائل ترحيبية تلقائية تصل عند تسجيل حساب شاب جديد من حسابات البنات المسجلة (حتى 15 حساباً).
-          </p>
-        </div>
-        <button class="btn-secondary" style="padding:8px 12px; font-size:0.8rem;" type="button" onclick="window.RuyaMessages?.refresh()">
-          تحديث
-        </button>
-      </div>
-      <div id="messages-list" class="messages-list"></div>
-    </section>
-
-    <!-- البحث عن مستخدم بواسطة الـ ID -->
-    <section id="searchSection" class="card">
-      <h2>البحث عن مستخدم عبر الـ ID</h2>
-      <p style="color:var(--text-muted); font-size:0.88rem; margin:4px 0 12px;">
-        أدخل رقم الـ ID (مثال: 104829 أو RY-104829) للعثور على الحساب.
-      </p>
-
-      <div class="search-row">
-        <input id="searchIdInput" class="input" type="text" placeholder="اكتب الـ ID هنا..." />
-        <button class="btn-secondary" type="button" onclick="searchById()">بحث</button>
-      </div>
-
-      <div id="searchResult" class="status-msg"></div>
-    </section>
+      </article>
+    </div>
   </main>
 
-  <!-- شريط تنقل سفلي مرفوع عن شريط النظام -->
-  <nav class="bottom-nav" aria-label="التنقل السفلي">
-    <button class="nav-btn active" type="button" onclick="focusTab('auth')">الحساب</button>
-    <button class="nav-btn" type="button" onclick="focusTab('messages')">الرسائل</button>
-    <button class="nav-btn" type="button" onclick="focusTab('search')">بحث ID</button>
-    <button class="nav-btn" type="button" onclick="focusTab('profile')">البروفايل</button>
+  <!-- صفحة المطابقة (رادار الأشخاص القريبين) -->
+  <section id="page-match" class="page-view">
+    <div class="match-top-bar">
+      <div class="match-coin-pill">
+        <span class="coin-badge">C</span>
+        <span>0</span>
+        <span class="plus-btn">+</span>
+      </div>
+      <div class="match-actions">
+        <span>📝</span>
+        <span>🎁</span>
+        <span>🕒</span>
+      </div>
+    </div>
+
+    <div class="radar-area">
+      <div class="radar-node" style="top: 12px; left: 42%;" onclick="showToast('مستخدم على بعد 28.6km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#475569,#94a3b8);">أ</div>
+        <span class="radar-dist">28.6km</span>
+      </div>
+      <div class="radar-node" style="top: 42px; right: 10%;" onclick="showToast('مستخدمة على بعد 47.1km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#dc2626,#f87171);">ر</div>
+        <span class="radar-dist">47.1km</span>
+      </div>
+      <div class="radar-node" style="top: 76px; left: 14%;" onclick="showToast('مستخدمة على بعد 28.7km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#92400e,#d97706);">س</div>
+        <span class="radar-dist">28.7km</span>
+      </div>
+      <div class="radar-node" style="top: 132px; right: 16%;" onclick="showToast('مستخدمة على بعد 3.3km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#ec4899,#f472b6);">م</div>
+        <span class="radar-dist">3.3km</span>
+      </div>
+      <div class="radar-node" style="top: 175px; left: 36%;" onclick="showToast('مستخدمة على بعد 16.1km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#8b5cf6,#c084fc);">ل</div>
+        <span class="radar-dist">16.1km</span>
+      </div>
+      <div class="radar-node" style="top: 235px; right: 32%;" onclick="showToast('مستخدمة على بعد 7.7km')">
+        <div class="radar-avatar" style="background:linear-gradient(135deg,#334155,#64748b);">ن</div>
+        <span class="radar-dist">7.7km</span>
+      </div>
+    </div>
+
+    <div class="match-counter-block">
+      <div class="match-count">10981</div>
+      <div class="match-subtitle">مطابقة الأشخاص القريبين...</div>
+    </div>
+
+    <button class="match-cta-btn" onclick="showToast('جاري البحث عن مطابقة قريبة...')">
+      <span>〰️</span>
+      <span>مطابقة</span>
+      <span>〰️</span>
+    </button>
+    <div class="match-free-label">مجاني x1</div>
+  </section>
+
+  <!-- صفحة الرسائل -->
+  <section id="page-messages" class="page-view">
+    <div class="panel-card">
+      <div class="panel-title">الرسائل</div>
+      <div id="messagesList"></div>
+    </div>
+  </section>
+
+  <!-- صفحة البروفايل (وفيها بطاقة ID + البحث عن ID) -->
+  <section id="page-profile" class="page-view">
+    <div class="panel-card">
+      <div class="id-box">
+        <div class="id-meta">
+          <span class="id-label">معرف المستخدم (User ID)</span>
+          <span id="userIdText" class="id-value">RY-261393</span>
+        </div>
+        <button class="btn-primary" onclick="copyUserId()">نسخ ID</button>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">الاسم</span>
+        <span id="userNameText" class="info-val">Mm</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">البريد الإلكتروني</span>
+        <span id="userEmailText" class="info-val">test@gmail.com</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">الجنس</span>
+        <span class="info-val">ذكر</span>
+      </div>
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+        <button class="btn-dark" onclick="showToast('تم تسجيل الخروج')">تسجيل الخروج</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">البحث عن مستخدم عبر الـ ID</div>
+      <div class="search-row">
+        <input id="searchIdInput" class="text-input" type="text" placeholder="اكتب الـ ID هنا..." />
+        <button class="btn-primary" onclick="searchUserById()">بحث</button>
+      </div>
+      <div id="searchResult" style="margin-top: 10px; font-size: 0.9rem;"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">تسجيل الدخول عبر Google</div>
+      <button class="google-btn" onclick="triggerGoogleLogin()">
+        <span>G</span>
+        <span>تسجيل الدخول باستخدام جوجل</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- الشريط السفلي الثابت -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="ico">🏠</span>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-btn" data-tab="match" onclick="switchTab('match')">
+      <span class="ico">🎥</span>
+      <span>مطابقة</span>
+    </button>
+    <button class="nav-btn" data-tab="messages" onclick="switchTab('messages')">
+      <span class="ico">💬</span>
+      <span class="badge">10</span>
+      <span>الرسائل</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+      <span class="ico">👤</span>
+      <span>البروفايل</span>
+    </button>
   </nav>
 
+  <div id="toast" class="toast"></div>
+
   <script>
-    const API_BASE = window.location.origin.startsWith("http")
-      ? window.location.origin
-      : "http://localhost:3000";
-    let selectedGender = "ذكر";
-    let currentUser = null;
-    let googleReady = false;
-    let selfieDataUrl = "";
-    let matchPhotoDataUrl = "";
+    const sampleMessages = [
+      { name: 'مريم', verified: true, text: 'أهلاً بك في رؤيا! نورت التطبيق ...', time: '05:25 ص' },
+      { name: 'سارة', verified: true, text: 'مرحباً بك، يسعدنا انضمامك إلينا ...', time: '05:26 ص' },
+      { name: 'نور', verified: true, text: 'أهلاً وسهلاً فيك، نتمنى لك أوقاتاً سعيدة', time: '05:27 ص' },
+      { name: 'لين', verified: false, text: 'مرحباً! شلونك اليوم؟ حياك الله ...', time: '05:28 ص' },
+      { name: 'شهد', verified: true, text: 'أهلاً وسهلاً بك في رؤيا 🌷', time: '05:36 ص' }
+    ];
 
-    function switchAuthMode(mode) {
-      const isReg = mode === "register";
-      document.getElementById("tabRegister").classList.toggle("active", isReg);
-      document.getElementById("tabLogin").classList.toggle("active", !isReg);
-      document.getElementById("registerForm").style.display = isReg ? "block" : "none";
-      document.getElementById("loginForm").style.display = isReg ? "none" : "block";
-      document.getElementById("authStatus").textContent = "";
-    }
-
-    function selectGender(gender) {
-      selectedGender = gender;
-      document.getElementById("genderMale").classList.toggle("selected", gender === "ذكر");
-      document.getElementById("genderFemale").classList.toggle("selected", gender === "أنثى");
-    }
-
-    function getVerifyBadgeHtml(status) {
-      if (status === "verified") {
-        return `<span class="verify-badge verified">موثق ✓</span>`;
-      }
-      if (status === "pending") {
-        return `<span class="verify-badge pending">قيد المراجعة</span>`;
-      }
-      if (status === "rejected") {
-        return `<span class="verify-badge rejected">مرفوض</span>`;
-      }
-      return "";
-    }
-
-    function renderUser(user) {
-      currentUser = user;
-      localStorage.setItem("ruya_user", JSON.stringify(user));
-      if (user.token) {
-        localStorage.setItem("ruya_token", user.token);
-      }
-
-      document.getElementById("headerIdBtn").textContent = `ID: ${user.userId}`;
-      document.getElementById("profileUserId").textContent = user.userId;
-      document.getElementById("profileSection").classList.add("visible");
-
-      const status = user.verificationStatus || (user.verified ? "verified" : "none");
-      document.getElementById("profileDetails").innerHTML = `
-        <div><strong>الاسم:</strong> ${escapeHtml(user.name)} ${getVerifyBadgeHtml(status)}</div>
-        <div><strong>البريد:</strong> ${escapeHtml(user.email)}</div>
-        <div><strong>الجنس:</strong> ${escapeHtml(user.gender || "غير محدد")}</div>
-        <div><strong>طريقة الدخول:</strong> ${escapeHtml(user.provider || "حساب مباشر")}</div>
-      `;
-
-      const verifyBox = document.getElementById("verifyBox");
-      const verifyMsg = document.getElementById("verifyStatusMsg");
-      if (user.gender === "أنثى" || user.gender === "غير محدد") {
-        verifyBox.style.display = "block";
-        if (status === "verified") {
-          verifyMsg.textContent = "حسابك موثق بنجاح وتظهر شارة التوثيق للجميع ✓";
-        } else if (status === "pending") {
-          verifyMsg.textContent = "طلب التوثيق قيد المراجعة حالياً.";
-        } else if (status === "rejected") {
-          verifyMsg.textContent = "تم رفض الطلب السابق. يرجى رفع صورة سيلفي وصورة مطابقة واضحتين.";
-        } else {
-          verifyMsg.textContent = "";
-        }
-      } else {
-        verifyBox.style.display = "none";
-      }
-
-      if (window.RuyaMessages?.refresh) {
-        window.RuyaMessages.refresh();
-      }
-    }
-
-    function previewImage(event, previewId, type) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target.result;
-        if (type === "selfie") selfieDataUrl = dataUrl;
-        if (type === "match") matchPhotoDataUrl = dataUrl;
-        const img = document.getElementById(previewId);
-        img.src = dataUrl;
-        img.classList.add("show");
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function submitVerification() {
-      const msgEl = document.getElementById("verifyStatusMsg");
-      if (!currentUser?.userId) {
-        msgEl.textContent = "يرجى تسجيل الدخول أولاً.";
-        return;
-      }
-      if (!selfieDataUrl || !matchPhotoDataUrl) {
-        msgEl.textContent = "يرجى رفع صورة السيلفي والصورة المطابقة معاً.";
-        return;
-      }
-
-      msgEl.textContent = "جاري إرسال الصور للمراجعة...";
-      try {
-        const res = await fetch(`${API_BASE}/api/verification/submit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: currentUser.userId,
-            selfieData: selfieDataUrl,
-            matchPhotoData: matchPhotoDataUrl
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          msgEl.textContent = data.error || "تعذر إرسال طلب التوثيق.";
-          return;
-        }
-        renderUser(data.user);
-        msgEl.textContent = "تم إرسال صور التوثيق بنجاح! حالتك الآن: قيد المراجعة.";
-      } catch (err) {
-        msgEl.textContent = "حدث خطأ أثناء رفع صور التوثيق.";
-      }
-    }
-
-    function logoutUser() {
-      currentUser = null;
-      localStorage.removeItem("ruya_user");
-      localStorage.removeItem("ruya_token");
-      document.getElementById("headerIdBtn").textContent = "ID: غير مسجل";
-      document.getElementById("profileUserId").textContent = "---";
-      document.getElementById("profileSection").classList.remove("visible");
-      document.getElementById("authStatus").textContent = "تم تسجيل الخروج.";
-      if (window.RuyaMessages?.refresh) {
-        window.RuyaMessages.refresh();
-      }
-    }
-
-    async function handleRegister(e) {
-      e.preventDefault();
-      const statusEl = document.getElementById("authStatus");
-      statusEl.textContent = "جاري إنشاء الحساب وتوليد الـ ID...";
-
-      try {
-        const res = await fetch(`${API_BASE}/api/auth/register`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: document.getElementById("regName").value.trim(),
-            gender: selectedGender,
-            email: document.getElementById("regEmail").value.trim(),
-            password: document.getElementById("regPassword").value
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          statusEl.textContent = data.error || "تعذر إنشاء الحساب.";
-          return;
-        }
-        renderUser(data.user);
-        statusEl.textContent = `تم إنشاء الحساب بنجاح! رقم الـ ID الخاص بك هو: ${data.user.userId}`;
-      } catch (err) {
-        statusEl.textContent = "حدث خطأ في الاتصال بالسيرفر.";
-      }
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const statusEl = document.getElementById("authStatus");
-      statusEl.textContent = "جاري تسجيل الدخول...";
-
-      try {
-        const res = await fetch(`${API_BASE}/api/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: document.getElementById("loginEmail").value.trim(),
-            password: document.getElementById("loginPassword").value
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          statusEl.textContent = data.error || "بيانات الدخول غير صحيحة.";
-          return;
-        }
-        renderUser(data.user);
-        statusEl.textContent = `أهلاً بك ${data.user.name}! معرفك: ${data.user.userId}`;
-      } catch (err) {
-        statusEl.textContent = "حدث خطأ في الاتصال بالسيرفر.";
-      }
-    }
-
-    function triggerGoogleSignIn() {
-      const noteEl = document.getElementById("googleFallbackNote");
-      if (googleReady && window.google?.accounts?.id) {
-        window.google.accounts.id.prompt();
-      } else {
-        noteEl.textContent = "يرجى إضافة GOOGLE_CLIENT_ID في متغيرات Railway لتفعيل نافذة اختيار حساب Google.";
-      }
-    }
-
-    async function handleGoogleCredentialResponse(response) {
-      const statusEl = document.getElementById("authStatus");
-      statusEl.textContent = "جاري التحقق من حساب Google...";
-
-      try {
-        const res = await fetch(`${API_BASE}/api/auth/google`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ credential: response.credential })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          statusEl.textContent = data.error || "فشل تسجيل الدخول عبر Google.";
-          return;
-        }
-        renderUser(data.user);
-        statusEl.textContent = `تم تسجيل الدخول بحساب Google! معرفك: ${data.user.userId}`;
-      } catch (err) {
-        statusEl.textContent = "تعذر إتمام مصادقة Google مع السيرفر.";
-      }
-    }
-
-    async function searchById() {
-      const rawId = document.getElementById("searchIdInput").value.trim();
-      const resultEl = document.getElementById("searchResult");
-
-      if (!rawId) {
-        resultEl.textContent = "يرجى إدخال رقم الـ ID أولاً.";
-        return;
-      }
-
-      resultEl.textContent = "جاري البحث...";
-      try {
-        const res = await fetch(`${API_BASE}/api/users/by-id/${encodeURIComponent(rawId)}`);
-        const data = await res.json();
-        if (!res.ok || !data.user) {
-          resultEl.textContent = data.error || "لم يتم العثور على مستخدم بهذا الـ ID.";
-          return;
-        }
-        const u = data.user;
-        const badge = u.verified ? `<span class="verify-badge verified">موثق ✓</span>` : "";
-        resultEl.innerHTML = `
-          <div class="result-card">
-            <div><strong>الاسم:</strong> ${escapeHtml(u.name)} ${badge}</div>
-            <div><strong>الـ ID:</strong> <span style="color:var(--primary-dark); font-weight:800;">${escapeHtml(u.userId)}</span></div>
-            <div><strong>الجنس:</strong> ${escapeHtml(u.gender || "غير محدد")}</div>
+    function renderMessages() {
+      const container = document.getElementById('messagesList');
+      container.innerHTML = sampleMessages.map(m => `
+        <div class="msg-item">
+          <div class="msg-avatar">${m.name[0]}</div>
+          <div class="msg-body">
+            <div class="msg-top">
+              <span class="msg-name">${m.name}</span>
+              ${m.verified ? '<span class="verified">موثقة ✓</span>' : ''}
+            </div>
+            <div class="msg-text">${m.text}</div>
           </div>
-        `;
-      } catch (err) {
-        resultEl.textContent = "حدث خطأ أثناء البحث.";
-      }
+          <div class="msg-time">${m.time}</div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + tab);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setFilter(el) {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
     }
 
     function copyUserId() {
-      if (!currentUser || !currentUser.userId) return;
-      navigator.clipboard?.writeText(currentUser.userId);
-      alert(`تم نسخ الـ ID: ${currentUser.userId}`);
+      const id = document.getElementById('userIdText').textContent.trim();
+      navigator.clipboard?.writeText(id);
+      showToast('تم نسخ المعرف: ' + id);
     }
 
-    function scrollToProfile() {
-      document.getElementById("profileSection").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function focusTab(tab) {
-      document.querySelectorAll(".nav-btn").forEach((b, i) => {
-        b.classList.toggle("active",
-          (tab === "auth" && i === 0) ||
-          (tab === "messages" && i === 1) ||
-          (tab === "search" && i === 2) ||
-          (tab === "profile" && i === 3)
-        );
-      });
-      if (tab === "auth") {
-        document.getElementById("authSection").scrollIntoView({ behavior: "smooth" });
-      } else if (tab === "messages") {
-        document.getElementById("messagesSection").scrollIntoView({ behavior: "smooth" });
-        window.RuyaMessages?.refresh();
-      } else if (tab === "search") {
-        document.getElementById("searchSection").scrollIntoView({ behavior: "smooth" });
-        document.getElementById("searchIdInput").focus();
-      } else if (tab === "profile") {
-        document.getElementById("profileSection").scrollIntoView({ behavior: "smooth" });
+    function searchUserById() {
+      const val = document.getElementById('searchIdInput').value.trim();
+      const box = document.getElementById('searchResult');
+      if (!val) {
+        box.innerHTML = '<span style="color:#e11d48;">الرجاء كتابة الـ ID أولاً.</span>';
+        return;
       }
+      box.innerHTML = `<div style="padding:10px;border-radius:12px;background:#fff5f8;border:1px solid #f0dce4;">جاري البحث عن المعرف: <strong>${val}</strong></div>`;
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function triggerGoogleLogin() {
+      if (window.Android && typeof window.Android.signInWithGoogle === 'function') {
+        window.Android.signInWithGoogle();
+        return;
+      }
+      showToast('تم استدعاء تسجيل الدخول عبر Google');
     }
 
-    async function initGoogleAuth() {
+    window.onNativeGoogleToken = async function (idToken) {
       try {
-        const res = await fetch(`${API_BASE}/api/config`);
-        const cfg = await res.json();
-        if (!cfg.googleClientId || !window.google) {
-          document.getElementById("googleFallbackNote").textContent =
-            "لتفعيل زر Google بالكامل، أضف GOOGLE_CLIENT_ID في متغيرات Railway.";
-          return;
-        }
-        window.google.accounts.id.initialize({
-          client_id: cfg.googleClientId,
-          callback: handleGoogleCredentialResponse
+        const res = await fetch('/api/auth/google', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: idToken })
         });
-        window.google.accounts.id.renderButton(
-          document.getElementById("googleButtonDiv"),
-          { theme: "outline", size: "large", text: "signin_with", width: 320 }
-        );
-        googleReady = true;
-      } catch (_) {
-        document.getElementById("googleFallbackNote").textContent =
-          "تعذر تحميل إعدادات Google حالياً.";
+        if (res.ok) {
+          location.reload();
+        }
+      } catch (e) {
+        showToast('حدث خطأ أثناء التحقق');
       }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      const saved = localStorage.getItem("ruya_user");
-      if (saved) {
-        try {
-          renderUser(JSON.parse(saved));
-        } catch (_) {}
-      }
-      initGoogleAuth();
-      if (window.RuyaMessages?.refresh) {
-        window.RuyaMessages.refresh();
-      }
-    });
+    renderMessages();
   </script>
-  <script src="/messages_ui_patch.js"></script>
 </body>
 </html>
