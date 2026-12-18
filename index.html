@@ -2169,6 +2169,11 @@ function connectPresenceSocket() {
         endCallCleanupOnly();
         navigateTo('home');
       } else if (msg.type === 'call-accepted') {
+        const avBoxAcc = document.getElementById('remote-partner-avatar-box');
+        const metaBoxAcc = document.getElementById('remote-partner-meta');
+        if (avBoxAcc) avBoxAcc.classList.add('hidden');
+        if (metaBoxAcc) metaBoxAcc.classList.add('hidden');
+        document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.add('hidden'));
         document.getElementById('call-quality-label').textContent = 'متصل • جاري بث الفيديو 480p';
         await createAndSendOffer(msg.fromUserId, msg.roomId);
       } else if (msg.type === 'signal') {
@@ -2210,7 +2215,13 @@ async function ensurePeerConnection(remoteUserId) {
     if (remoteVideo && event.streams && event.streams[0]) {
       remoteVideo.srcObject = event.streams[0];
       remoteVideo.classList.remove('hidden');
+      remoteVideo.muted = false;
       remoteVideo.play().catch(() => {});
+      const avBox = document.getElementById('remote-partner-avatar-box');
+      const metaBox = document.getElementById('remote-partner-meta');
+      if (avBox) avBox.classList.add('hidden');
+      if (metaBox) metaBox.classList.add('hidden');
+      document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.add('hidden'));
       document.getElementById('call-quality-label').textContent = 'مباشر • صوت وصورة 480p';
     }
   };
@@ -2318,6 +2329,11 @@ function endCallCleanupOnly() {
   pendingIceCandidates = [];
   const rv = document.getElementById('remote-video');
   if (rv) { rv.srcObject = null; rv.classList.add('hidden'); }
+  const avBox = document.getElementById('remote-partner-avatar-box');
+  const metaBox = document.getElementById('remote-partner-meta');
+  if (avBox) avBox.classList.remove('hidden');
+  if (metaBox) metaBox.classList.remove('hidden');
+  document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.remove('hidden'));
   if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
   if (ws) { try { ws.close(); } catch {} ws = null; }
   activeCallPartnerId = null;
@@ -2347,7 +2363,16 @@ function updateCallModeUI() {
 }
 
 async function startLiveCallSession(partner, opts = {}) {
-  document.getElementById('remote-partner-avatar-box').innerHTML = partner.svg;
+  const avBoxStart = document.getElementById('remote-partner-avatar-box');
+  const metaBoxStart = document.getElementById('remote-partner-meta');
+  if (avBoxStart) {
+    avBoxStart.innerHTML = partner.svg;
+    avBoxStart.classList.toggle('hidden', Boolean(opts.skipInvite));
+  }
+  if (metaBoxStart) {
+    metaBoxStart.classList.toggle('hidden', Boolean(opts.skipInvite));
+  }
+  document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.toggle('hidden', Boolean(opts.skipInvite)));
   document.getElementById('call-partner-name').textContent = partner.name;
   document.getElementById('call-partner-country').textContent = `${partner.flag} ${partner.country}`;
   document.getElementById('call-quality-label').textContent = opts.skipInvite ? 'متصل • جاري ربط الفيديو 480p' : 'جاري الرنين على الحساب...';
