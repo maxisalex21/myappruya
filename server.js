@@ -468,14 +468,17 @@ app.post('/api/call/sync', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { mode, secondsElapsed, usedFreeMatch } = req.body || {};
+  const { mode, secondsElapsed, paidSeconds, usedFreeMatch } = req.body || {};
   const callMode = mode === 'match' ? 'match' : 'private';
   const rate = RATES[callMode];
   const secs = Math.max(0, Math.min(3600, Number(secondsElapsed) || 0));
+  const billableSecs = paidSeconds !== undefined
+    ? Math.max(0, Math.min(3600, Number(paidSeconds) || 0))
+    : secs;
 
   if (usedFreeMatch && user.gender === 'male' && (user.freeMatchesLeft || 0) > 0) {
-    user.freeMatchesLeft -= 1;
-    user.freeMatchSecondsLeft = FREE_MATCH_SECONDS;
+    user.freeMatchesLeft = Math.max(0, (user.freeMatchesLeft || 0) - 1);
+    user.freeMatchSecondsLeft = user.freeMatchesLeft > 0 ? FREE_MATCH_SECONDS : 0;
   }
 
   if (user.gender === 'female') {
@@ -483,10 +486,10 @@ app.post('/api/call/sync', (req, res) => {
     user.earningsCoins = (user.earningsCoins || 0) + earned;
     user.weekCoins = (user.weekCoins || 0) + earned;
     user.maxCoins = Math.max(user.maxCoins || 0, user.weekCoins);
-  } else {
-    const cost = Math.ceil((rate.maleCost / 60) * secs);
+  } else if (billableSecs > 0) {
+    const cost = Math.ceil((rate.maleCost / 60) * billableSecs);
     user.coins = Math.max(0, (user.coins || 0) - cost);
-    user.remainingSeconds = Math.max(0, (user.remainingSeconds || 0) - secs);
+    user.remainingSeconds = Math.max(0, (user.remainingSeconds || 0) - billableSecs);
   }
   saveDB(db);
   res.json({ user: sanitizeUser(user) });
@@ -531,17 +534,83 @@ app.post('/api/withdraw/request', (req, res) => {
   res.json({ withdrawal, user: sanitizeUser(user) });
 });
 
-// -------------------- خادم WebSocket للاتصال الحقيقي (WebRTC Signaling بدقة 480p) --------------------
+// -------------------- خادم WebSocket للاتصال الحقيقي (إشعارات المكالمات + WebRTC Signaling) --------------------
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
+const userSockets = new Map(); // userId -> Set of sockets
 const rooms = new Map(); // roomId -> Set of sockets
 
+function sendToUser(targetUserId, payload) {
+  const set = userSockets.get(String(targetUserId));
+  if (!set) return false;
+  let delivered = false;
+  set.forEach(client => {
+    if (client.readyState === 1) {
+      client.send(JSON.stringify(payload));
+      delivered = true;
+    }
+  });
+  return delivered;
+}
+
 wss.on('connection', (ws) => {
+  let currentUserId = null;
   let currentRoom = null;
 
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
+
+    if (msg.type === 'register' && msg.userId) {
+      currentUserId = String(msg.userId);
+      if (!userSockets.has(currentUserId)) userSockets.set(currentUserId, new Set());
+      userSockets.get(currentUserId).add(ws);
+      return;
+    }
+
+    if (msg.type === 'call-invite' && msg.toUserId) {
+      const delivered = sendToUser(msg.toUserId, {
+        type: 'incoming-call',
+        roomId: String(msg.roomId || ''),
+        mode: msg.mode || 'private',
+        caller: msg.caller || {}
+      });
+      if (!delivered && currentUserId) {
+        sendToUser(currentUserId, {
+          type: 'call-offline',
+          toUserId: String(msg.toUserId),
+          roomId: String(msg.roomId || '')
+        });
+      }
+      return;
+    }
+
+    if (msg.type === 'call-accept' && msg.toUserId) {
+      sendToUser(msg.toUserId, {
+        type: 'call-accepted',
+        roomId: String(msg.roomId || ''),
+        fromUserId: currentUserId
+      });
+      return;
+    }
+
+    if (msg.type === 'call-reject' && msg.toUserId) {
+      sendToUser(msg.toUserId, {
+        type: 'call-rejected',
+        roomId: String(msg.roomId || ''),
+        fromUserId: currentUserId
+      });
+      return;
+    }
+
+    if (msg.type === 'call-end' && msg.toUserId) {
+      sendToUser(msg.toUserId, {
+        type: 'call-ended',
+        roomId: String(msg.roomId || ''),
+        fromUserId: currentUserId
+      });
+      return;
+    }
 
     if (msg.type === 'join' && msg.roomId) {
       currentRoom = String(msg.roomId);
@@ -552,6 +621,16 @@ wss.on('connection', (ws) => {
         if (client !== ws && client.readyState === 1) {
           client.send(JSON.stringify({ type: 'peer-joined', roomId: currentRoom }));
         }
+      });
+      return;
+    }
+
+    if (msg.type === 'signal' && msg.toUserId) {
+      sendToUser(msg.toUserId, {
+        type: 'signal',
+        roomId: String(msg.roomId || ''),
+        fromUserId: currentUserId,
+        data: msg.data
       });
       return;
     }
@@ -567,6 +646,11 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
+    if (currentUserId && userSockets.has(currentUserId)) {
+      const set = userSockets.get(currentUserId);
+      set.delete(ws);
+      if (set.size === 0) userSockets.delete(currentUserId);
+    }
     if (currentRoom && rooms.has(currentRoom)) {
       const peers = rooms.get(currentRoom);
       peers.delete(ws);
