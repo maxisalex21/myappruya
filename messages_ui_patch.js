@@ -1,41 +1,22 @@
+
 // ربط خانة الرسائل بـ /api/messages بحيث تكون فارغة افتراضياً للبنات وللحسابات غير الجديدة،
-// وتعرض الرسائل الترحيبية الواردة من حسابات البنات المسجلة عند تسجيل حساب شاب جديد (حتى 15 حساباً).
+// وتعرض الرسائل الترحيبية الواردة من حسابات البنات المسجلة عند تسجيل حساب شاب جديد.
 (function initMessagesInbox() {
   const apiBase = window.location.origin.startsWith("http")
     ? window.location.origin
     : "http://localhost:3000";
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function getAuthToken() {
     return localStorage.getItem("ruya_token") || localStorage.getItem("token") || "";
   }
 
-  function getCurrentUser() {
-    try {
-      const raw = localStorage.getItem("ruya_user");
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
   async function fetchInboxMessages() {
     const token = getAuthToken();
-    const user = getCurrentUser();
-    const query = user?.userId ? `?userId=${encodeURIComponent(user.userId)}` : "";
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
-    if (!token && !user?.userId) return [];
-
+    if (!token) return [];
     try {
-      const res = await fetch(`${apiBase}/api/messages${query}`, { headers });
+      const res = await fetch(`${apiBase}/api/messages`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (!res.ok) return [];
       const data = await res.json();
       return Array.isArray(data.messages) ? data.messages : [];
@@ -47,10 +28,10 @@
   function renderEmptyInbox(container) {
     if (!container) return;
     container.innerHTML = `
-      <div class="text-center py-12 px-4 text-slate-400" style="text-align:center; padding:32px 16px; color:#8b7886;">
-        <div class="text-3xl mb-2" style="font-size:2rem; margin-bottom:8px;">✉️</div>
-        <div class="text-sm font-bold text-slate-600" style="font-size:0.95rem; font-weight:800; color:#3b2d38;">لا توجد رسائل حالياً</div>
-        <div class="text-xs mt-1" style="font-size:0.82rem; margin-top:4px;">صندوق الرسائل فارغ</div>
+      <div class="text-center py-12 px-4 text-slate-400">
+        <div class="text-3xl mb-2">✉️</div>
+        <div class="text-sm font-bold text-slate-600">لا توجد رسائل حالياً</div>
+        <div class="text-xs mt-1">صندوق الرسائل فارغ</div>
       </div>
     `;
   }
@@ -64,32 +45,30 @@
 
     container.innerHTML = messages
       .map((m) => {
-        const safeName = escapeHtml(m.senderName || "حساب بنت");
-        const safeText = escapeHtml(m.text || "");
         const avatarHtml = m.senderAvatar
-          ? `<img src="${escapeHtml(m.senderAvatar)}" alt="${safeName}" style="width:44px; height:44px; border-radius:999px; object-fit:cover; border:1px solid #f7c4da; flex-shrink:0;">`
-          : `<div style="width:44px; height:44px; border-radius:999px; background:#fce4ee; color:#b81860; font-weight:900; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0;">${safeName[0] || "ب"}</div>`;
+          ? `<img src="${m.senderAvatar}" alt="${m.senderName}" class="w-11 h-11 rounded-full object-cover border border-pink-200">`
+          : `<div class="w-11 h-11 rounded-full bg-pink-100 text-pink-700 font-black flex items-center justify-center text-base">${(m.senderName || "ب")[0]}</div>`;
 
         const badgeHtml = m.senderVerified
-          ? `<span style="font-size:0.72rem; background:#e6f9ef; color:#0e7a43; padding:2px 7px; border-radius:999px; font-weight:800; margin-right:6px;">موثقة ✓</span>`
+          ? `<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold mr-1">موثقة ✓</span>`
           : "";
 
         const unreadHtml = m.unread
-          ? `<span style="display:inline-block; width:8px; height:8px; border-radius:999px; background:#e02478; margin-left:5px;"></span>`
+          ? `<span class="inline-block w-2 h-2 rounded-full bg-rose-500 ml-1"></span>`
           : "";
 
         return `
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; background:#fff8fb; border-radius:16px; border:1px solid #edd7e1;">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <div class="flex items-center justify-between gap-3 p-3.5 bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div class="flex items-center gap-3 min-w-0">
               ${avatarHtml}
-              <div style="min-width:0;">
-                <div style="font-size:0.88rem; font-weight:900; color:#1f1720; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                  ${safeName}${badgeHtml}
+              <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 truncate">
+                  ${m.senderName || "حساب بنت"}${badgeHtml}
                 </div>
-                <div style="font-size:0.82rem; color:#6e5d6a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${safeText}</div>
+                <div class="text-xs text-slate-600 truncate mt-0.5">${m.text || ""}</div>
               </div>
             </div>
-            <div style="font-size:0.75rem; color:#8b7886; flex-shrink:0; display:flex; align-items:center;">
+            <div class="text-[11px] text-slate-400 shrink-0 flex items-center">
               ${unreadHtml}
               <span>${new Date(m.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
@@ -100,7 +79,7 @@
   }
 
   window.RuyaMessages = {
-    refresh: async function (selector = "#messages-list") {
+    refresh: async function (selector = "#messages-list, [data-messages-inbox]") {
       const container = document.querySelector(selector);
       if (!container) return;
       const msgs = await fetchInboxMessages();
