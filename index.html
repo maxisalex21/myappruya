@@ -868,6 +868,7 @@ function mapServerUserToCard(u) {
     country: u.country || 'العراق',
     flag: u.flag || '🇮🇶',
     isVerified: Boolean(u.isVerified),
+    isOnline: Boolean(u.isOnline),
     avatarData: u.avatarData || null,
     createdAt: u.createdAt || null,
     category: 'popular',
@@ -1671,7 +1672,7 @@ async function handleAuthSubmit(e) {
       try {
         const res = await apiFetch('/api/auth/signup', { method:'POST', body: JSON.stringify({ name, email, password, gender:selectedGender, avatarData:signupAvatarData, isVerified:selectedGender==='female', ageConfirmed:isAge18Confirmed(), faceMatched:(selectedGender==='female' && girlPhotoMatched && faceVerified && livenessVerified && photosVisuallyMatched), livePhotoData:(selectedGender==='female' ? girlLivePhotoData : null), extraPhotoData:(selectedGender==='female' ? girlExtraPhotoData : null), livenessVerified:(selectedGender==='female' && livenessVerified) }) });
         authToken = res.token; localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
-        currentUser = { ...res.user, isNewMaleSignup: selectedGender === 'male' }; saveLocalFallback();
+        currentUser = { ...res.user, isNewMaleSignup: selectedGender === 'male' }; saveLocalFallback(); connectPresenceSocket();
         if (selectedGender === 'male') {
           await seedWelcomeMessages(true);
         } else {
@@ -1776,6 +1777,7 @@ async function completeNativeGoogleAuth(idToken) {
     localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
     currentUser = { ...res.user, isNewMaleSignup: res.isNew && res.user.gender === 'male' };
     saveLocalFallback();
+    connectPresenceSocket();
     if (currentUser.isNewMaleSignup) {
       await seedWelcomeMessages(true);
     } else {
@@ -1900,6 +1902,7 @@ async function completeGoogleAuth({ credential, email, name, avatarData, googleI
       localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
       currentUser = { ...res.user, isNewMaleSignup: res.isNew && res.user.gender === 'male' };
       saveLocalFallback();
+      connectPresenceSocket();
       if (currentUser.isNewMaleSignup) {
         await seedWelcomeMessages(true);
       } else {
@@ -1995,9 +1998,9 @@ function renderUsersGrid() {
     <div onclick="openProfileModal('${String(p.id).replace(/'/g, '')}')" class="cursor-pointer relative h-60 rounded-2xl overflow-hidden bg-pink-100 shadow-sm group">
       <div class="w-full h-full group-hover:scale-105 transition duration-500">${p.svg}</div>
       <div class="absolute inset-0 card-gradient-overlay"></div>
-      <div class="absolute top-2.5 right-2.5 bg-black/50 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span>
-        <span class="text-[11px] font-bold text-white">${p.isVerified ? 'موثقة' : 'متصل'}</span>
+      <div class="absolute top-2.5 right-2.5 bg-black/55 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full ${p.isOnline ? 'bg-emerald-400 online-dot' : 'bg-slate-400'}"></span>
+        <span class="text-[11px] font-bold text-white">${p.isOnline ? (p.isVerified ? 'موثقة • متصل' : 'متصل الآن') : 'غير متصل'}</span>
       </div>
       <div class="absolute bottom-3 right-3 text-right">
         <div class="text-white font-extrabold text-sm drop-shadow">${p.name}</div>
@@ -2066,24 +2069,52 @@ function startMatchmaking() {
 
 // ==================== المكالمة الحقيقية ====================
 let presenceWs = null;
+let presencePingTimer = null;
+let presenceReconnectTimer = null;
 let pendingIncomingCall = null;
 let activeCallPartnerId = null;
 let activeCallRoomId = null;
 let isCallInitiator = false;
 let pendingIceCandidates = [];
+let pendingCallInvite = null;
 
-const RTC_CONFIG = {
+let RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
   ]
 };
+
+async function loadRtcConfig() {
+  if (!backendOnline) return;
+  try {
+    const cfg = await apiFetch('/api/rtc/config');
+    if (cfg && Array.isArray(cfg.iceServers) && cfg.iceServers.length) {
+      RTC_CONFIG = { iceServers: cfg.iceServers };
+    }
+  } catch {}
+}
+
+function sendCallInviteWhenReady(payload) {
+  if (presenceWs && presenceWs.readyState === WebSocket.OPEN) {
+    presenceWs.send(JSON.stringify(payload));
+    pendingCallInvite = null;
+  } else {
+    pendingCallInvite = payload;
+    connectPresenceSocket();
+  }
+}
 
 function connectPresenceSocket() {
   if (!backendOnline || !currentUser || !currentUser.id) return;
   if (presenceWs && (presenceWs.readyState === WebSocket.OPEN || presenceWs.readyState === WebSocket.CONNECTING)) {
     if (presenceWs.readyState === WebSocket.OPEN) {
       presenceWs.send(JSON.stringify({ type: 'register', userId: String(currentUser.id) }));
+      if (pendingCallInvite) {
+        presenceWs.send(JSON.stringify(pendingCallInvite));
+        pendingCallInvite = null;
+      }
     }
     return;
   }
@@ -2092,6 +2123,23 @@ function connectPresenceSocket() {
     presenceWs = new WebSocket(`${wsProto}//${window.location.host}/ws`);
     presenceWs.onopen = () => {
       presenceWs.send(JSON.stringify({ type: 'register', userId: String(currentUser.id) }));
+      clearInterval(presencePingTimer);
+      presencePingTimer = setInterval(() => {
+        if (presenceWs && presenceWs.readyState === WebSocket.OPEN) {
+          presenceWs.send(JSON.stringify({ type: 'ping' }));
+        }
+      }, 25000);
+      if (pendingCallInvite) {
+        presenceWs.send(JSON.stringify(pendingCallInvite));
+        pendingCallInvite = null;
+      }
+    };
+    presenceWs.onclose = () => {
+      clearInterval(presencePingTimer);
+      if (currentUser && backendOnline) {
+        clearTimeout(presenceReconnectTimer);
+        presenceReconnectTimer = setTimeout(() => connectPresenceSocket(), 2500);
+      }
     };
     presenceWs.onmessage = async (ev) => {
       let msg;
@@ -2141,7 +2189,18 @@ function sendSignal(toUserId, data) {
 }
 
 async function ensurePeerConnection(remoteUserId) {
-  if (peerConnection) return peerConnection;
+  if (peerConnection) {
+    if (localStream) {
+      const existingTrackIds = new Set(peerConnection.getSenders().map(s => s.track && s.track.id).filter(Boolean));
+      localStream.getTracks().forEach(track => {
+        if (!existingTrackIds.has(track.id)) {
+          peerConnection.addTrack(track, localStream);
+        }
+      });
+    }
+    return peerConnection;
+  }
+  await loadRtcConfig();
   peerConnection = new RTCPeerConnection(RTC_CONFIG);
   if (localStream) {
     localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
@@ -2151,12 +2210,22 @@ async function ensurePeerConnection(remoteUserId) {
     if (remoteVideo && event.streams && event.streams[0]) {
       remoteVideo.srcObject = event.streams[0];
       remoteVideo.classList.remove('hidden');
+      remoteVideo.play().catch(() => {});
       document.getElementById('call-quality-label').textContent = 'مباشر • صوت وصورة 480p';
     }
   };
   peerConnection.onicecandidate = (event) => {
     if (event.candidate) {
       sendSignal(remoteUserId, { candidate: event.candidate });
+    }
+  };
+  peerConnection.oniceconnectionstatechange = () => {
+    const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
+    if (st === 'connected' || st === 'completed') {
+      document.getElementById('call-quality-label').textContent = 'مباشر • صوت وصورة 480p';
+    } else if (st === 'failed') {
+      document.getElementById('call-quality-label').textContent = 'فشل ربط الفيديو (الشبكة تحتاج TURN)';
+      showToast('فشل ربط الفيديو بين الشبكتين، يرجى إضافة خادم TURN في Railway', 'error');
     }
   };
   return peerConnection;
@@ -2302,12 +2371,11 @@ async function startLiveCallSession(partner, opts = {}) {
     videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden');
   }
 
-  connectPresenceSocket();
   activeCallPartnerId = String(partner.id);
   activeCallRoomId = activeCallRoomId || `room_${currentUser.id}_${partner.id}_${Date.now()}`;
 
-  if (!opts.skipInvite && presenceWs && presenceWs.readyState === WebSocket.OPEN) {
-    presenceWs.send(JSON.stringify({
+  if (!opts.skipInvite) {
+    sendCallInviteWhenReady({
       type: 'call-invite',
       toUserId: activeCallPartnerId,
       roomId: activeCallRoomId,
@@ -2320,7 +2388,9 @@ async function startLiveCallSession(partner, opts = {}) {
         country: currentUser.country || 'العراق',
         flag: currentUser.flag || '🇮🇶'
       }
-    }));
+    });
+  } else {
+    connectPresenceSocket();
   }
 
   clearInterval(callInterval);
@@ -2502,6 +2572,7 @@ async function submitWithdraw() {
       if (data.packages) COIN_PACKAGES = data.packages;
       backendOnline = true;
       document.getElementById('server-status-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+      loadRtcConfig();
       if (authToken) {
         try {
           const me = await apiFetch('/api/me');
