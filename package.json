@@ -1,17 +1,15 @@
 {
-  "name": "ruya-live-chat",
+  "name": "ruya-railway-app",
   "version": "1.0.0",
-  "description": "Ruya live video chat backend and frontend server",
+  "description": "Ruya web service with unique User ID, ID search, and Google + Email auth",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.19.2",
-    "ws": "^8.17.1"
+    "express": "^4.21.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18.0.0"
   }
 }
