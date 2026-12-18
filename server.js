@@ -3,6 +3,7 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const https = require('https');
 const cors = require('cors');
 const { WebSocketServer } = require('ws');
 
@@ -148,6 +149,93 @@ app.post('/api/auth/login', (req, res) => {
 
 app.get('/api/auth/google/config', (_req, res) => {
   res.json({ clientId: process.env.GOOGLE_CLIENT_ID || '' });
+});
+
+
+function verifyGoogleIdToken(idToken) {
+  return new Promise((resolve, reject) => {
+    const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`;
+    https.get(url, (resp) => {
+      let raw = '';
+      resp.on('data', (chunk) => { raw += chunk; });
+      resp.on('end', () => {
+        if (resp.statusCode !== 200) return reject(new Error('فشل التحقق من رمز Google'));
+        try {
+          const payload = JSON.parse(raw);
+          const allowedAudiences = [
+            process.env.GOOGLE_CLIENT_ID,
+            ...(process.env.GOOGLE_ANDROID_CLIENT_IDS || '').split(',').map(s => s.trim())
+          ].filter(Boolean);
+          if (allowedAudiences.length && !allowedAudiences.includes(payload.aud)) {
+            return reject(new Error('معرّف العميل (aud) غير مطابق لإعدادات الخادم'));
+          }
+          if (!payload.email || payload.email_verified !== 'true') {
+            return reject(new Error('بريد Google غير موثق'));
+          }
+          resolve(payload);
+        } catch {
+          reject(new Error('تعذر قراءة استجابة Google'));
+        }
+      });
+    }).on('error', () => reject(new Error('تعذر الاتصال بخدمة التحقق من Google')));
+  });
+}
+
+app.post('/api/auth/google/native', async (req, res) => {
+  try {
+    const { idToken, gender, isVerified, ageConfirmed, faceMatched } = req.body || {};
+    if (!idToken) return res.status(400).json({ error: 'idToken مطلوب' });
+    const payload = await verifyGoogleIdToken(String(idToken).trim());
+    const cleanEmail = String(payload.email).trim().toLowerCase();
+    const db = loadDB();
+    let user = db.users.find(u => u.email === cleanEmail);
+    let isNew = false;
+    if (user) {
+      if (user.isBanned) return res.status(403).json({ error: 'هذا الحساب محظور من الإدارة' });
+      user.googleId = user.googleId || payload.sub;
+      user.authProvider = 'google_native';
+      if (!user.avatarData && payload.picture) user.avatarData = payload.picture;
+    } else {
+      const userGender = gender === 'female' ? 'female' : 'male';
+      if (userGender === 'female' && (ageConfirmed !== true || faceMatched !== true || isVerified !== true)) {
+        return res.status(400).json({ error: 'يجب إكمال التوثيق الحي وتأكيد العمر 18+' });
+      }
+      isNew = true;
+      user = {
+        id: crypto.randomUUID(),
+        name: String(payload.name || cleanEmail.split('@')[0]).trim(),
+        email: cleanEmail,
+        passwordHash: hashPassword(crypto.randomBytes(16).toString('hex')),
+        authProvider: 'google_native',
+        googleId: payload.sub,
+        gender: userGender,
+        avatarData: payload.picture || null,
+        isVerified: userGender === 'female',
+        ageConfirmed: userGender === 'female' ? true : Boolean(ageConfirmed),
+        faceMatched: userGender === 'female' ? true : false,
+        country: 'العراق',
+        flag: '🇮🇶',
+        coins: 0,
+        earningsCoins: 0,
+        remainingSeconds: 20,
+        weekCoins: 0,
+        maxCoins: 0,
+        planName: 'تجربة مجانية',
+        freeMatchesLeft: userGender === 'male' ? FREE_MATCHES_COUNT : 0,
+        freeMatchSecondsLeft: userGender === 'male' ? FREE_MATCH_SECONDS : 0,
+        inviteClaimed: false,
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(user);
+      if (userGender === 'male') generateWelcomeMessagesForMale(db, user);
+    }
+    const token = crypto.randomBytes(24).toString('hex');
+    db.sessions[token] = user.email;
+    saveDB(db);
+    res.json({ token, user: sanitizeUser(user), isNew });
+  } catch (err) {
+    res.status(401).json({ error: err.message || 'فشل تسجيل الدخول الأصلي عبر Google' });
+  }
 });
 
 app.post('/api/auth/google', (req, res) => {
