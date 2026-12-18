@@ -363,6 +363,32 @@ app.post('/api/profile/update', (req, res) => {
   res.json({ user: sanitizeUser(user), message: 'تم تحديث الملف الشخصي بنجاح' });
 });
 
+
+// -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
+app.get('/api/users/directory', (req, res) => {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
+
+  const targetGender = user.gender === 'male' ? 'female' : 'male';
+  const users = (db.users || [])
+    .filter(u => u.gender === targetGender && !u.isBanned && u.id !== user.id)
+    .map(u => ({
+      id: u.id,
+      name: u.name,
+      gender: u.gender,
+      avatarData: u.avatarData || null,
+      isVerified: Boolean(u.isVerified),
+      country: u.country || 'العراق',
+      flag: u.flag || '🇮🇶',
+      createdAt: u.createdAt || new Date().toISOString()
+    }));
+
+  // الأحدث أولاً
+  users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  res.json({ users, targetGender });
+});
+
 // -------------------- نقاط API: الباقات والدفع --------------------
 app.get('/api/packages', (_req, res) => {
   res.json({ packages: COIN_PACKAGES, rates: RATES, coinsPerUsd: COINS_PER_USD });
