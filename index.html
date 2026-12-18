@@ -1698,7 +1698,55 @@ function initGoogleIdentityServices() {
   return true;
 }
 
+
+async function completeNativeGoogleAuth(idToken) {
+  if (!idToken) {
+    showToast('لم يتم استلام رمز Google من الجهاز', 'error');
+    return;
+  }
+  if (!backendOnline) {
+    showToast('Native Google Sign-In يتطلب اتصال الخادم للتحقق من الرمز', 'error');
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/auth/google/native', {
+      method: 'POST',
+      body: JSON.stringify({
+        idToken,
+        gender: selectedGender,
+        isVerified: selectedGender === 'female' ? (girlPhotoMatched && faceVerified && livenessVerified) : false,
+        ageConfirmed: isAge18Confirmed(),
+        faceMatched: selectedGender === 'female' ? (girlPhotoMatched && faceVerified && livenessVerified && photosVisuallyMatched) : false
+      })
+    });
+    authToken = res.token;
+    localStorage.setItem(STORAGE_TOKEN_KEY, authToken);
+    currentUser = { ...res.user, isNewMaleSignup: res.isNew && res.user.gender === 'male' };
+    saveLocalFallback();
+    if (currentUser.isNewMaleSignup) {
+      await seedWelcomeMessages(true);
+    } else {
+      girlThreads = [];
+      updateUnreadBadges();
+    }
+    showToast(res.isNew ? 'تم إنشاء الحساب عبر Google بنجاح!' : `مرحباً بعودتك ${currentUser.name}`, 'success');
+    navigateTo('home');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 async function triggerGoogleSignIn() {
+  if (window.RuyaNativeAuth && typeof window.RuyaNativeAuth.signInWithGoogle === 'function') {
+    if (authMode === 'signup' && selectedGender === 'female') {
+      if (!girlCameraCaptured || !girlLivePhotoData || !girlExtraPhotoUploaded || !girlExtraPhotoData || !photosVisuallyMatched || !faceVerified || !livenessVerified || !isAge18Confirmed()) {
+        showToast('لحسابات الإناث: يرجى إكمال التوثيق الحي وتأكيد العمر 18+ أولاً ثم الضغط على المتابعة بحساب Google', 'warning');
+        return;
+      }
+    }
+    window.RuyaNativeAuth.signInWithGoogle(authMode, selectedGender);
+    return;
+  }
   // لحسابات الإناث عند إنشاء حساب جديد، نطلب توثيق الوجه والعمر أولاً
   if (authMode === 'signup' && selectedGender === 'female') {
     if (!girlCameraCaptured || !girlLivePhotoData || !girlExtraPhotoUploaded || !girlExtraPhotoData || !photosVisuallyMatched || !faceVerified || !livenessVerified || !isAge18Confirmed()) {
