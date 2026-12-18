@@ -30,6 +30,10 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    body.logged-out {
+      padding-bottom: 24px;
+    }
+
     body {
       font-family: 'Cairo', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -37,6 +41,196 @@
       min-height: 100vh;
       padding-bottom: 84px;
       overflow-x: hidden;
+    }
+
+    body.logged-out {
+      padding-bottom: 24px;
+    }
+
+    /* ========== شاشة تسجيل الدخول وإنشاء الحساب ========== */
+    #auth-screen {
+      display: none;
+      min-height: 100vh;
+      padding: 28px 16px;
+      background: linear-gradient(180deg, #ffeaf2 0%, #fff5f8 45%, #ffffff 100%);
+      align-items: center;
+      justify-content: center;
+    }
+
+    #auth-screen.active {
+      display: flex;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 32px rgba(90, 19, 51, 0.08);
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .auth-logo h1 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--plum);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .auth-logo p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #faf0f4;
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    .auth-tab {
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: #fff;
+      color: var(--pink);
+      box-shadow: 0 2px 8px rgba(90, 19, 51, 0.08);
+    }
+
+    .auth-form {
+      display: none;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
+
+    .auth-field {
+      margin-bottom: 12px;
+    }
+
+    .auth-field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .gender-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .gender-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .gender-btn.active {
+      border-color: var(--pink);
+      background: var(--pink-soft);
+      color: var(--plum);
+    }
+
+    .auth-submit {
+      width: 100%;
+      background: linear-gradient(90deg, #ff2e7a, #ec4899);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 6px 16px rgba(255, 46, 122, 0.25);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .google-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .google-g {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      display: inline-grid;
+      place-items: center;
+      font-weight: 900;
+      color: #4285f4;
+    }
+
+    /* ========== حاوية التطبيق الرئيسية ========== */
+    #app-shell {
+      display: none;
+    }
+
+    #app-shell.active {
+      display: block;
     }
 
     /* الهيدر العلوي */
@@ -289,7 +483,7 @@
       flex-shrink: 0;
     }
 
-    /* ========== صفحة المطابقة (بنفس تصميم الصورة) ========== */
+    /* ========== صفحة المطابقة ========== */
     #page-match {
       background: radial-gradient(circle at center 35%, #fdf4ff 0%, #ffffff 70%);
       min-height: calc(100vh - 140px);
@@ -420,7 +614,7 @@
       font-weight: 700;
     }
 
-    /* البطاقات البيضاء للرسائل والبحث والبروفايل */
+    /* البطاقات البيضاء */
     .panel-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -437,7 +631,6 @@
       color: var(--text);
     }
 
-    /* بطاقة ID مرتبة بدون تداخل */
     .id-box {
       display: flex;
       align-items: center;
@@ -520,7 +713,6 @@
       direction: ltr;
     }
 
-    /* البحث بالـ ID */
     .search-row {
       display: flex;
       gap: 8px;
@@ -528,6 +720,7 @@
     }
 
     .text-input {
+      width: 100%;
       flex: 1;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -608,23 +801,6 @@
       white-space: nowrap;
     }
 
-    .google-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      font-family: inherit;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-
     /* الشريط السفلي الثابت */
     .bottom-nav {
       position: fixed;
@@ -689,251 +865,308 @@
       border-radius: 999px;
       font-size: 0.82rem;
       font-weight: 700;
-      z-index: 80;
+      z-index: 90;
       display: none;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
 
-  <!-- الهيدر العلوي -->
-  <header class="top-header">
-    <div class="brand-row">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>Ruya رؤيا</span>
+  <!-- ==================== شاشة تسجيل الدخول وإنشاء الحساب ==================== -->
+  <section id="auth-screen" class="active">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <h1><span class="brand-dot"></span> Ruya رؤيا</h1>
+        <p>سجّل دخولك أو أنشئ حساباً جديداً للمتابعة</p>
       </div>
-      <div class="top-icons">
-        <button class="icon-btn" onclick="switchTab('profile')" title="بحث ID">🔎</button>
-        <button class="icon-btn" onclick="switchTab('home')" title="الكل">🌐</button>
-      </div>
-    </div>
 
-    <div class="sub-bar">
-      <div class="filter-tabs">
-        <button class="filter-tab active" onclick="setFilter(this)">رائج</button>
-        <button class="filter-tab" onclick="setFilter(this)">جديد</button>
-        <button class="filter-tab" onclick="setFilter(this)">المنشورات</button>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+        <button class="auth-tab" data-auth="signup" onclick="switchAuthTab('signup')">إنشاء حساب جديد</button>
       </div>
-      <div class="counters">
-        <span>2420ث</span>
-        <span class="sep">|</span>
-        <span>2400</span>
-        <span class="coin-badge">C</span>
-      </div>
-    </div>
-  </header>
 
-  <!-- الصفحة الرئيسية (شبكة البطاقات الأصلية) -->
-  <main id="page-home" class="page-view active">
-    <div class="cards-grid">
-      <article class="profile-card">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع marem')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">marem</div>
-            <div class="card-country">🇸🇾 سوريا</div>
+      <!-- نموذج تسجيل الدخول -->
+      <form id="form-login" class="auth-form active" onsubmit="handleLogin(event)">
+        <div class="auth-field">
+          <label>البريد الإلكتروني</label>
+          <input id="loginEmail" class="text-input" type="email" placeholder="name@example.com" required />
+        </div>
+        <div class="auth-field">
+          <label>كلمة المرور</label>
+          <input id="loginPassword" class="text-input" type="password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="auth-submit">تسجيل الدخول</button>
+      </form>
+
+      <!-- نموذج إنشاء حساب جديد -->
+      <form id="form-signup" class="auth-form" onsubmit="handleSignup(event)">
+        <div class="auth-field">
+          <label>الاسم المستعار</label>
+          <input id="signupName" class="text-input" type="text" placeholder="اكتب اسمك هنا..." required />
+        </div>
+        <div class="auth-field">
+          <label>تحديد الجنس</label>
+          <div class="gender-row">
+            <button type="button" class="gender-btn active" data-gender="ذكر" onclick="selectGender(this)">♂ ذكر</button>
+            <button type="button" class="gender-btn" data-gender="أنثى" onclick="selectGender(this)">♀ أنثى</button>
           </div>
         </div>
-      </article>
-
-      <article class="profile-card alt1">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">د</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع ديانا')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">ديانا</div>
-            <div class="card-country">🇸🇾 سوريا</div>
-          </div>
+        <div class="auth-field">
+          <label>البريد الإلكتروني</label>
+          <input id="signupEmail" class="text-input" type="email" placeholder="name@example.com" required />
         </div>
-      </article>
-
-      <article class="profile-card alt2">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">ل</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع LoLo')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">LoLo</div>
-            <div class="card-country">🇸🇾 سوريا</div>
-          </div>
+        <div class="auth-field">
+          <label>كلمة المرور</label>
+          <input id="signupPassword" class="text-input" type="password" placeholder="••••••••" required />
         </div>
-      </article>
+        <button type="submit" class="auth-submit">إنشاء حساب جديد</button>
+      </form>
 
-      <article class="profile-card">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع ميوش')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">ميوش</div>
-            <div class="card-country">🇸🇾 سوريا</div>
-          </div>
-        </div>
-      </article>
+      <div class="divider">أو</div>
 
-      <article class="profile-card alt1">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">ن</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع نور')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">نور</div>
-            <div class="card-country">🇮🇶 العراق</div>
-          </div>
-        </div>
-      </article>
-
-      <article class="profile-card alt2">
-        <div class="card-avatar-silhouette"><div class="avatar-circle">ر</div></div>
-        <span class="status-pill"><span class="dot"></span>متصل</span>
-        <div class="card-footer">
-          <button class="video-fab" onclick="showToast('بدء مكالمة مع ريناد')">🎥</button>
-          <div class="card-info">
-            <div class="card-name">ريناد</div>
-            <div class="card-country">🇱🇧 لبنان</div>
-          </div>
-        </div>
-      </article>
-    </div>
-  </main>
-
-  <!-- صفحة المطابقة (رادار الأشخاص القريبين) -->
-  <section id="page-match" class="page-view">
-    <div class="match-top-bar">
-      <div class="match-coin-pill">
-        <span class="coin-badge">C</span>
-        <span>0</span>
-        <span class="plus-btn">+</span>
-      </div>
-      <div class="match-actions">
-        <span>📝</span>
-        <span>🎁</span>
-        <span>🕒</span>
-      </div>
-    </div>
-
-    <div class="radar-area">
-      <div class="radar-node" style="top: 12px; left: 42%;" onclick="showToast('مستخدم على بعد 28.6km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#475569,#94a3b8);">أ</div>
-        <span class="radar-dist">28.6km</span>
-      </div>
-      <div class="radar-node" style="top: 42px; right: 10%;" onclick="showToast('مستخدمة على بعد 47.1km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#dc2626,#f87171);">ر</div>
-        <span class="radar-dist">47.1km</span>
-      </div>
-      <div class="radar-node" style="top: 76px; left: 14%;" onclick="showToast('مستخدمة على بعد 28.7km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#92400e,#d97706);">س</div>
-        <span class="radar-dist">28.7km</span>
-      </div>
-      <div class="radar-node" style="top: 132px; right: 16%;" onclick="showToast('مستخدمة على بعد 3.3km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#ec4899,#f472b6);">م</div>
-        <span class="radar-dist">3.3km</span>
-      </div>
-      <div class="radar-node" style="top: 175px; left: 36%;" onclick="showToast('مستخدمة على بعد 16.1km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#8b5cf6,#c084fc);">ل</div>
-        <span class="radar-dist">16.1km</span>
-      </div>
-      <div class="radar-node" style="top: 235px; right: 32%;" onclick="showToast('مستخدمة على بعد 7.7km')">
-        <div class="radar-avatar" style="background:linear-gradient(135deg,#334155,#64748b);">ن</div>
-        <span class="radar-dist">7.7km</span>
-      </div>
-    </div>
-
-    <div class="match-counter-block">
-      <div class="match-count">10981</div>
-      <div class="match-subtitle">مطابقة الأشخاص القريبين...</div>
-    </div>
-
-    <button class="match-cta-btn" onclick="showToast('جاري البحث عن مطابقة قريبة...')">
-      <span>〰️</span>
-      <span>مطابقة</span>
-      <span>〰️</span>
-    </button>
-    <div class="match-free-label">مجاني x1</div>
-  </section>
-
-  <!-- صفحة الرسائل -->
-  <section id="page-messages" class="page-view">
-    <div class="panel-card">
-      <div class="panel-title">الرسائل</div>
-      <div id="messagesList"></div>
-    </div>
-  </section>
-
-  <!-- صفحة البروفايل (وفيها بطاقة ID + البحث عن ID) -->
-  <section id="page-profile" class="page-view">
-    <div class="panel-card">
-      <div class="id-box">
-        <div class="id-meta">
-          <span class="id-label">معرف المستخدم (User ID)</span>
-          <span id="userIdText" class="id-value">RY-261393</span>
-        </div>
-        <button class="btn-primary" onclick="copyUserId()">نسخ ID</button>
-      </div>
-
-      <div class="info-row">
-        <span class="info-label">الاسم</span>
-        <span id="userNameText" class="info-val">Mm</span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">البريد الإلكتروني</span>
-        <span id="userEmailText" class="info-val">test@gmail.com</span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">الجنس</span>
-        <span class="info-val">ذكر</span>
-      </div>
-      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
-        <button class="btn-dark" onclick="showToast('تم تسجيل الخروج')">تسجيل الخروج</button>
-      </div>
-    </div>
-
-    <div class="panel-card">
-      <div class="panel-title">البحث عن مستخدم عبر الـ ID</div>
-      <div class="search-row">
-        <input id="searchIdInput" class="text-input" type="text" placeholder="اكتب الـ ID هنا..." />
-        <button class="btn-primary" onclick="searchUserById()">بحث</button>
-      </div>
-      <div id="searchResult" style="margin-top: 10px; font-size: 0.9rem;"></div>
-    </div>
-
-    <div class="panel-card">
-      <div class="panel-title">تسجيل الدخول عبر Google</div>
-      <button class="google-btn" onclick="triggerGoogleLogin()">
-        <span>G</span>
+      <button type="button" class="google-btn" onclick="triggerGoogleLogin()">
+        <span class="google-g">G</span>
         <span>تسجيل الدخول باستخدام جوجل</span>
       </button>
     </div>
   </section>
 
-  <!-- الشريط السفلي الثابت -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
-      <span class="ico">🏠</span>
-      <span>الرئيسية</span>
-    </button>
-    <button class="nav-btn" data-tab="match" onclick="switchTab('match')">
-      <span class="ico">🎥</span>
-      <span>مطابقة</span>
-    </button>
-    <button class="nav-btn" data-tab="messages" onclick="switchTab('messages')">
-      <span class="ico">💬</span>
-      <span class="badge">10</span>
-      <span>الرسائل</span>
-    </button>
-    <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
-      <span class="ico">👤</span>
-      <span>البروفايل</span>
-    </button>
-  </nav>
+  <!-- ==================== واجهة التطبيق الرئيسية ==================== -->
+  <div id="app-shell">
+    <!-- الهيدر العلوي -->
+    <header class="top-header">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Ruya رؤيا</span>
+        </div>
+        <div class="top-icons">
+          <button class="icon-btn" onclick="switchTab('profile')" title="بحث ID">🔎</button>
+          <button class="icon-btn" onclick="switchTab('home')" title="الكل">🌐</button>
+        </div>
+      </div>
+
+      <div class="sub-bar">
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter(this)">رائج</button>
+          <button class="filter-tab" onclick="setFilter(this)">جديد</button>
+          <button class="filter-tab" onclick="setFilter(this)">المنشورات</button>
+        </div>
+        <div class="counters">
+          <span>2420ث</span>
+          <span class="sep">|</span>
+          <span>2400</span>
+          <span class="coin-badge">C</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- الصفحة الرئيسية (شبكة البطاقات) -->
+    <main id="page-home" class="page-view active">
+      <div class="cards-grid">
+        <article class="profile-card">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع marem')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">marem</div>
+              <div class="card-country">🇸🇾 سوريا</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-card alt1">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">د</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع ديانا')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">ديانا</div>
+              <div class="card-country">🇸🇾 سوريا</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-card alt2">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">ل</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع LoLo')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">LoLo</div>
+              <div class="card-country">🇸🇾 سوريا</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-card">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">م</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع ميوش')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">ميوش</div>
+              <div class="card-country">🇸🇾 سوريا</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-card alt1">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">ن</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع نور')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">نور</div>
+              <div class="card-country">🇮🇶 العراق</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-card alt2">
+          <div class="card-avatar-silhouette"><div class="avatar-circle">ر</div></div>
+          <span class="status-pill"><span class="dot"></span>متصل</span>
+          <div class="card-footer">
+            <button class="video-fab" onclick="showToast('بدء مكالمة مع ريناد')">🎥</button>
+            <div class="card-info">
+              <div class="card-name">ريناد</div>
+              <div class="card-country">🇱🇧 لبنان</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- صفحة المطابقة -->
+    <section id="page-match" class="page-view">
+      <div class="match-top-bar">
+        <div class="match-coin-pill">
+          <span class="coin-badge">C</span>
+          <span>0</span>
+          <span class="plus-btn">+</span>
+        </div>
+        <div class="match-actions">
+          <span>📝</span>
+          <span>🎁</span>
+          <span>🕒</span>
+        </div>
+      </div>
+
+      <div class="radar-area">
+        <div class="radar-node" style="top: 12px; left: 42%;" onclick="showToast('مستخدم على بعد 28.6km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#475569,#94a3b8);">أ</div>
+          <span class="radar-dist">28.6km</span>
+        </div>
+        <div class="radar-node" style="top: 42px; right: 10%;" onclick="showToast('مستخدمة على بعد 47.1km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#dc2626,#f87171);">ر</div>
+          <span class="radar-dist">47.1km</span>
+        </div>
+        <div class="radar-node" style="top: 76px; left: 14%;" onclick="showToast('مستخدمة على بعد 28.7km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#92400e,#d97706);">س</div>
+          <span class="radar-dist">28.7km</span>
+        </div>
+        <div class="radar-node" style="top: 132px; right: 16%;" onclick="showToast('مستخدمة على بعد 3.3km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#ec4899,#f472b6);">م</div>
+          <span class="radar-dist">3.3km</span>
+        </div>
+        <div class="radar-node" style="top: 175px; left: 36%;" onclick="showToast('مستخدمة على بعد 16.1km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#8b5cf6,#c084fc);">ل</div>
+          <span class="radar-dist">16.1km</span>
+        </div>
+        <div class="radar-node" style="top: 235px; right: 32%;" onclick="showToast('مستخدمة على بعد 7.7km')">
+          <div class="radar-avatar" style="background:linear-gradient(135deg,#334155,#64748b);">ن</div>
+          <span class="radar-dist">7.7km</span>
+        </div>
+      </div>
+
+      <div class="match-counter-block">
+        <div class="match-count">10981</div>
+        <div class="match-subtitle">مطابقة الأشخاص القريبين...</div>
+      </div>
+
+      <button class="match-cta-btn" onclick="showToast('جاري البحث عن مطابقة قريبة...')">
+        <span>〰️</span>
+        <span>مطابقة</span>
+        <span>〰️</span>
+      </button>
+      <div class="match-free-label">مجاني x1</div>
+    </section>
+
+    <!-- صفحة الرسائل -->
+    <section id="page-messages" class="page-view">
+      <div class="panel-card">
+        <div class="panel-title">الرسائل</div>
+        <div id="messagesList"></div>
+      </div>
+    </section>
+
+    <!-- صفحة البروفايل -->
+    <section id="page-profile" class="page-view">
+      <div class="panel-card">
+        <div class="id-box">
+          <div class="id-meta">
+            <span class="id-label">معرف المستخدم (User ID)</span>
+            <span id="userIdText" class="id-value">RY-261393</span>
+          </div>
+          <button class="btn-primary" onclick="copyUserId()">نسخ ID</button>
+        </div>
+
+        <div class="info-row">
+          <span class="info-label">الاسم</span>
+          <span id="userNameText" class="info-val">Mm</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">البريد الإلكتروني</span>
+          <span id="userEmailText" class="info-val">test@gmail.com</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">الجنس</span>
+          <span id="userGenderText" class="info-val">ذكر</span>
+        </div>
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+          <button class="btn-dark" onclick="logoutUser()">تسجيل الخروج</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">البحث عن مستخدم عبر الـ ID</div>
+        <div class="search-row">
+          <input id="searchIdInput" class="text-input" type="text" placeholder="اكتب الـ ID هنا..." />
+          <button class="btn-primary" onclick="searchUserById()">بحث</button>
+        </div>
+        <div id="searchResult" style="margin-top: 10px; font-size: 0.9rem;"></div>
+      </div>
+    </section>
+
+    <!-- الشريط السفلي الثابت -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+        <span class="ico">🏠</span>
+        <span>الرئيسية</span>
+      </button>
+      <button class="nav-btn" data-tab="match" onclick="switchTab('match')">
+        <span class="ico">🎥</span>
+        <span>مطابقة</span>
+      </button>
+      <button class="nav-btn" data-tab="messages" onclick="switchTab('messages')">
+        <span class="ico">💬</span>
+        <span class="badge">10</span>
+        <span>الرسائل</span>
+      </button>
+      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+        <span class="ico">👤</span>
+        <span>البروفايل</span>
+      </button>
+    </nav>
+  </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
+    let selectedGender = 'ذكر';
+
     const sampleMessages = [
       { name: 'مريم', verified: true, text: 'أهلاً بك في رؤيا! نورت التطبيق ...', time: '05:25 ص' },
       { name: 'سارة', verified: true, text: 'مرحباً بك، يسعدنا انضمامك إلينا ...', time: '05:26 ص' },
@@ -957,6 +1190,76 @@
           <div class="msg-time">${m.time}</div>
         </div>
       `).join('');
+    }
+
+    function showAuthScreen(defaultTab = 'login') {
+      document.getElementById('app-shell').classList.remove('active');
+      document.getElementById('auth-screen').classList.add('active');
+      document.body.classList.add('logged-out');
+      switchAuthTab(defaultTab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAppShell(user) {
+      if (user) {
+        document.getElementById('userNameText').textContent = user.name || 'مستخدم';
+        document.getElementById('userEmailText').textContent = user.email || '';
+        document.getElementById('userGenderText').textContent = user.gender || 'ذكر';
+        document.getElementById('userIdText').textContent = user.id || ('RY-' + Math.floor(100000 + Math.random() * 900000));
+      }
+      document.getElementById('auth-screen').classList.remove('active');
+      document.getElementById('app-shell').classList.add('active');
+      document.body.classList.remove('logged-out');
+      switchTab('home');
+    }
+
+    function switchAuthTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.auth === tab);
+      });
+      document.getElementById('form-login').classList.toggle('active', tab === 'login');
+      document.getElementById('form-signup').classList.toggle('active', tab === 'signup');
+    }
+
+    function selectGender(el) {
+      selectedGender = el.dataset.gender;
+      document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const user = {
+        name: email.split('@')[0] || 'مستخدم',
+        email,
+        gender: 'ذكر',
+        id: 'RY-261393'
+      };
+      localStorage.setItem('ruya_user', JSON.stringify(user));
+      showAppShell(user);
+      showToast('تم تسجيل الدخول بنجاح');
+    }
+
+    function handleSignup(e) {
+      e.preventDefault();
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const user = {
+        name,
+        email,
+        gender: selectedGender,
+        id: 'RY-' + Math.floor(100000 + Math.random() * 900000)
+      };
+      localStorage.setItem('ruya_user', JSON.stringify(user));
+      showAppShell(user);
+      showToast('تم إنشاء الحساب بنجاح');
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('ruya_user');
+      showAuthScreen('login');
+      showToast('تم تسجيل الخروج');
     }
 
     function switchTab(tab) {
@@ -1006,8 +1309,11 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ credential: idToken })
         });
+        const data = await res.json();
         if (res.ok) {
-          location.reload();
+          const user = data.user || { name: 'مستخدم Google', email: '', gender: 'ذكر', id: 'RY-261393' };
+          localStorage.setItem('ruya_user', JSON.stringify(user));
+          showAppShell(user);
         }
       } catch (e) {
         showToast('حدث خطأ أثناء التحقق');
@@ -1022,7 +1328,23 @@
       window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
+    // التشغيل عند فتح الصفحة: دائماً يبدأ بتسجيل الدخول إذا لم يكن هناك مستخدم محفوظ
     renderMessages();
+    const saved = localStorage.getItem('ruya_user');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.email) {
+          showAppShell(parsed);
+        } else {
+          showAuthScreen('login');
+        }
+      } catch {
+        showAuthScreen('login');
+      }
+    } else {
+      showAuthScreen('login');
+    }
   </script>
 </body>
 </html>
