@@ -831,14 +831,46 @@ function createPortraitSVG(bg1,bg2,hairColor,skinTone,outfitColor,lipColor,isMon
   return `<svg viewBox="0 0 300 400" class="w-full h-full object-cover" ${f} xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g_${bg1.replace('#','')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="300" height="400" fill="url(#g_${bg1.replace('#','')})"/><circle cx="150" cy="145" r="115" fill="#fff" opacity="0.14"/><path d="M70 155 C70 70, 230 70, 230 155 L245 340 L55 340 Z" fill="${hairColor}"/><rect x="130" y="215" width="40" height="55" rx="15" fill="${skinTone}"/><path d="M55 395 C65 295, 105 265, 150 265 C195 265, 235 295, 245 395 Z" fill="${outfitColor}"/><ellipse cx="150" cy="160" rx="54" ry="68" fill="${skinTone}"/><path d="M137 195 Q150 189 163 195 Q150 207 137 195 Z" fill="${lipColor}"/></svg>`;
 }
 
-const BROADCASTERS = [
-  { id:1, name:'marem', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#831843','#be185d','#2b1810','#f7cdb9','#ec4899','#e11d48',false) },
-  { id:2, name:'ديانا', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#9d174d','#500724','#18181b','#f8d3c1','#f472b6','#e11d48',false) },
-  { id:3, name:'LoLo', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#be185d','#db2777','#3f2314','#f5cbb7','#fbcfe8','#f43f5e',false) },
-  { id:4, name:'ميوش', country:'سوريا', flag:'🇸🇾', category:'popular', svg:createPortraitSVG('#db2777','#831843','#9a3412','#f8d3c1','#fb7185','#e11d48',false) },
-  { id:5, name:'نور', country:'العراق', flag:'🇮🇶', category:'new', svg:createPortraitSVG('#be185d','#831843','#1c1917','#f3c6b1','#f472b6','#db2777',false) },
-  { id:6, name:'ريناد', country:'لبنان', flag:'🇱🇧', category:'new', svg:createPortraitSVG('#831843','#500724','#451a03','#f7cdb9','#f43f5e','#be123c',false) }
-];
+let BROADCASTERS = [];
+
+function createUserAvatarHTML(u) {
+  if (u && u.avatarData) {
+    return `<img src="${u.avatarData}" class="w-full h-full object-cover" alt="${u.name || ''}">`;
+  }
+  const isF = u && u.gender === 'female';
+  const bg = isF ? 'linear-gradient(135deg,#ec4899,#831843)' : 'linear-gradient(135deg,#3b82f6,#1e3a8a)';
+  const initial = (u && u.name ? String(u.name).trim().charAt(0) : '؟').toUpperCase();
+  return `<div class="w-full h-full flex items-center justify-center text-white font-black text-5xl" style="background:${bg}">${initial}</div>`;
+}
+
+function mapServerUserToCard(u) {
+  return {
+    id: String(u.id),
+    name: u.name || 'مستخدم',
+    gender: u.gender,
+    country: u.country || 'العراق',
+    flag: u.flag || '🇮🇶',
+    isVerified: Boolean(u.isVerified),
+    avatarData: u.avatarData || null,
+    createdAt: u.createdAt || null,
+    category: 'popular',
+    svg: createUserAvatarHTML(u)
+  };
+}
+
+async function fetchRealDirectoryUsers() {
+  if (!backendOnline || !authToken || !currentUser) {
+    BROADCASTERS = [];
+    return BROADCASTERS;
+  }
+  try {
+    const res = await apiFetch('/api/users/directory');
+    BROADCASTERS = (res.users || []).map(mapServerUserToCard);
+  } catch (err) {
+    BROADCASTERS = [];
+  }
+  return BROADCASTERS;
+}
 
 const WITHDRAW_AMOUNTS = [12000,20000,50000,100000,200000,500000];
 
@@ -1052,7 +1084,7 @@ function switchMessagesTab(tab) {
           <div class="w-10 h-10 rounded-full overflow-hidden">${b.svg}</div>
           <div><div class="text-xs font-black text-pink-950">${b.name}</div><div class="text-[10px] text-pink-600">${b.flag} ${b.country} • مكالمة 480p</div></div>
         </div>
-        <button onclick="initiateCallWithUser(${b.id}, 'private')" class="bg-pink-600 text-white text-[10px] font-black px-3 py-1 rounded-full">اتصال</button>
+        <button onclick="initiateCallWithUser('${String(b.id).replace(/'/g, '')}', 'private')" class="bg-pink-600 text-white text-[10px] font-black px-3 py-1 rounded-full">اتصال</button>
       </div>
     `).join('');
   }
@@ -1149,6 +1181,10 @@ function sendChatMessage(e) {
 
 function callCurrentChatPartner() {
   closeChatThread();
+  if (!BROADCASTERS.length) {
+    showToast(isFemale() ? 'لا يوجد شباب متاحين حالياً للاتصال' : 'لا توجد بنات متاحات حالياً للاتصال', 'warning');
+    return;
+  }
   const rndId = BROADCASTERS[Math.floor(Math.random() * BROADCASTERS.length)].id;
   initiateCallWithUser(rndId, 'private');
 }
@@ -1163,7 +1199,7 @@ function navigateTo(screen) {
     if (el) el.classList.add('hidden');
   });
   document.getElementById(`screen-${screen}`).classList.remove('hidden');
-  if (screen === 'home') { updateBalanceDisplays(); renderUsersGrid(); }
+  if (screen === 'home') { updateBalanceDisplays(); fetchRealDirectoryUsers().then(() => renderUsersGrid()); }
   else if (screen === 'packages') {
     updateBalanceDisplays();
     renderCoinPackages();
@@ -1171,7 +1207,7 @@ function navigateTo(screen) {
   } else if (screen === 'profile' || screen === 'earnings' || screen === 'withdraw') {
     updateBalanceDisplays();
     if (screen === 'withdraw') renderWithdrawAmounts();
-  } else if (screen === 'match') { updateBalanceDisplays(); renderMatchRadar(); } else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(); }
+  } else if (screen === 'match') { updateBalanceDisplays(); fetchRealDirectoryUsers().then(() => renderMatchRadar()); } else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(); }
 }
 
 // ==================== قراءة وتغيير صورة الملف الشخصي ====================
@@ -1916,20 +1952,48 @@ function resetCountryFilter() { countryFilter='الكل'; document.getElementByI
 
 function renderUsersGrid() {
   let list = [...BROADCASTERS];
-  if (currentFeedTab==='new') list.reverse();
-  if (countryFilter!=='الكل') list = list.filter(b => b.country===countryFilter);
-  document.getElementById('users-grid').innerHTML = list.map(p => `
-    <div onclick="openProfileModal(${p.id})" class="cursor-pointer relative h-60 rounded-2xl overflow-hidden bg-pink-100 shadow-sm group">
+  if (currentFeedTab === 'new') {
+    list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+  if (countryFilter !== 'الكل') list = list.filter(b => b.country === countryFilter);
+
+  const grid = document.getElementById('users-grid');
+  if (!grid) return;
+
+  if (!list.length) {
+    const emptyMsg = isFemale()
+      ? 'لا يوجد حسابات شباب مسجلة حالياً في قاعدة البيانات'
+      : 'لا يوجد حسابات بنات مسجلة حالياً في قاعدة البيانات';
+    grid.innerHTML = `
+      <div class="col-span-2 bg-white/80 border border-pink-200 rounded-2xl p-6 text-center text-pink-800 my-4">
+        <div class="text-3xl mb-2">${isFemale() ? '♂️' : '♀️'}</div>
+        <div class="text-xs font-black text-pink-950">${emptyMsg}</div>
+        <div class="text-[10px] text-pink-600 mt-1">بمجرد تسجيل حسابات جديدة ستظهر هنا مباشرة للاتصال بها</div>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = list.map(p => `
+    <div onclick="openProfileModal('${String(p.id).replace(/'/g, '')}')" class="cursor-pointer relative h-60 rounded-2xl overflow-hidden bg-pink-100 shadow-sm group">
       <div class="w-full h-full group-hover:scale-105 transition duration-500">${p.svg}</div>
       <div class="absolute inset-0 card-gradient-overlay"></div>
-      <div class="absolute top-2.5 right-2.5 bg-black/50 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span><span class="text-[11px] font-bold text-white">متصل</span></div>
-      <div class="absolute bottom-3 right-3 text-right"><div class="text-white font-extrabold text-sm drop-shadow">${p.name}</div><div class="text-[11px] text-pink-100 font-semibold">${p.flag} ${p.country}</div></div>
-      <button type="button" class="absolute bottom-3 left-3 w-11 h-11 rounded-full bg-[#db2777] text-white flex items-center justify-center shadow-lg"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>
+      <div class="absolute top-2.5 right-2.5 bg-black/50 backdrop-blur-md px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 online-dot"></span>
+        <span class="text-[11px] font-bold text-white">${p.isVerified ? 'موثقة' : 'متصل'}</span>
+      </div>
+      <div class="absolute bottom-3 right-3 text-right">
+        <div class="text-white font-extrabold text-sm drop-shadow">${p.name}</div>
+        <div class="text-[11px] text-pink-100 font-semibold">${p.flag} ${p.country}</div>
+      </div>
+      <button type="button" onclick="event.stopPropagation();initiateCallWithUser('${String(p.id).replace(/'/g, '')}','private')" class="absolute bottom-3 left-3 w-11 h-11 rounded-full bg-[#db2777] text-white flex items-center justify-center shadow-lg">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </button>
     </div>`).join('');
 }
 
 function openProfileModal(id) {
-  const p = BROADCASTERS.find(b => b.id===id); if (!p) return;
+  const p = BROADCASTERS.find(b => String(b.id)===String(id)); if (!p) return;
   profileModalPerson = p;
   document.getElementById('girl-profile-modal-content').innerHTML = `
     <div class="relative h-48 shrink-0"><div class="w-full h-full">${p.svg}</div><div class="absolute inset-0 card-gradient-overlay"></div><button onclick="closeProfileModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 text-white font-black">✕</button><div class="absolute bottom-3 right-3 text-white font-black text-lg">${p.name} • ${p.flag}</div></div>
@@ -1942,7 +2006,15 @@ function startCallFromProfile() { const id = profileModalPerson?.id; closeProfil
 
 function renderMatchRadar() {
   const pos = [{top:'8%',left:'35%'},{top:'20%',left:'72%'},{top:'38%',left:'20%'},{top:'52%',left:'68%'},{top:'62%',left:'42%'},{top:'75%',left:'18%'}];
-  document.getElementById('match-radar-users').innerHTML = BROADCASTERS.slice(0,6).map((u,i)=>`<div class="absolute flex flex-col items-center" style="top:${pos[i].top};left:${pos[i].left}"><div class="w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md">${u.svg}</div></div>`).join('');
+  const el = document.getElementById('match-radar-users');
+  if (!el) return;
+  if (!BROADCASTERS.length) {
+    el.innerHTML = '';
+    const lbl = document.getElementById('match-search-label');
+    if (lbl) lbl.textContent = isFemale() ? 'لا يوجد شباب مسجلين حالياً' : 'لا توجد بنات مسجلات حالياً';
+    return;
+  }
+  el.innerHTML = BROADCASTERS.slice(0,6).map((u,i)=>`<div class="absolute flex flex-col items-center" style="top:${pos[i].top};left:${pos[i].left}"><div class="w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md">${u.svg}</div></div>`).join('');
 }
 
 function updateMatchFreeLabel() {
@@ -1955,6 +2027,10 @@ function startMatchmaking() {
   if (!currentUser) return;
   if (!isFemale() && (currentUser.freeMatchesLeft||0)<=0 && (currentUser.coins||0)<=0) {
     showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
+  }
+  if (!BROADCASTERS.length) {
+    showToast(isFemale() ? 'لا يوجد شباب مسجلين حالياً للمطابقة' : 'لا توجد بنات مسجلات حالياً للمطابقة', 'warning');
+    return;
   }
   const btn = document.getElementById('match-action-btn'); btn.disabled = true;
   document.getElementById('match-btn-label').textContent = 'جارٍ البحث...';
@@ -1977,7 +2053,11 @@ function initiateCallWithUser(id, mode='private') {
   if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>=0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
     showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
-  const partner = BROADCASTERS.find(b => b.id===id) || BROADCASTERS[0];
+  const partner = BROADCASTERS.find(b => String(b.id)===String(id)) || BROADCASTERS[0];
+  if (!partner) {
+    showToast(isFemale() ? 'لا يوجد شباب متاحين للاتصال حالياً' : 'لا توجد بنات متاحات للاتصال حالياً', 'warning');
+    return;
+  }
   callMode = mode; callSessionEarned = 0; callElapsedSecs = 0; callStartTime = Date.now();
   startLiveCallSession(partner);
 }
