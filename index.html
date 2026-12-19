@@ -2086,7 +2086,17 @@ let RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' }
+    { urls: 'stun:stun2.l.google.com:19302' },
+    {
+      urls: 'turn:free.expressturn.com:3478?transport=udp',
+      username: '000000002113117415',
+      credential: 'Kd74KJuD1SJiHHfA+y+Rev1du8'
+    },
+    {
+      urls: 'turn:free.expressturn.com:3478?transport=tcp',
+      username: '000000002113117415',
+      credential: 'Kd74KJuD1SJiHHfA+y+Rev1du8'
+    }
   ]
 };
 
