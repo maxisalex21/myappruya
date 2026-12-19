@@ -381,39 +381,16 @@ app.post('/api/profile/update', (req, res) => {
 
 // -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
 app.get('/api/rtc/config', (_req, res) => {
-  const defaultTurnUser = process.env.TURN_USER || '315327c83cd42bb7924727b4';
-  const defaultTurnPass = process.env.TURN_PASS || 'MHS1vDyk6T6J/mV6';
   const iceServers = [
-    { urls: 'stun:stun.relay.metered.ca:80' },
-    {
-      urls: 'turn:global.relay.metered.ca:80',
-      username: defaultTurnUser,
-      credential: defaultTurnPass
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-      username: defaultTurnUser,
-      credential: defaultTurnPass
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:443',
-      username: defaultTurnUser,
-      credential: defaultTurnPass
-    },
-    {
-      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-      username: defaultTurnUser,
-      credential: defaultTurnPass
-    }
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
   ];
   if (process.env.TURN_URL) {
-    const customUrls = process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean);
-    if (customUrls.length) {
-      const turnEntry = { urls: customUrls };
-      if (process.env.TURN_USER) turnEntry.username = process.env.TURN_USER;
-      if (process.env.TURN_PASS) turnEntry.credential = process.env.TURN_PASS;
-      iceServers.unshift(turnEntry);
-    }
+    const turnEntry = { urls: process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean) };
+    if (process.env.TURN_USER) turnEntry.username = process.env.TURN_USER;
+    if (process.env.TURN_PASS) turnEntry.credential = process.env.TURN_PASS;
+    iceServers.push(turnEntry);
   }
   res.json({ iceServers });
 });
