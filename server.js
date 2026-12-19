@@ -788,9 +788,14 @@ app.post('/api/messages/send', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { threadId, text } = req.body || {};
+  const { threadId, text, giftCoins } = req.body || {};
   const cleanText = String(text || '').trim();
   if (!cleanText) return res.status(400).json({ error: 'النص مطلوب' });
+  const gCoins = Math.max(0, Number(giftCoins) || 0);
+  if (gCoins > 0 && user.gender !== 'female') {
+    if ((user.coins || 0) < gCoins) return res.status(400).json({ error: 'رصيد الكوينات غير كافٍ' });
+    user.coins = Math.max(0, (user.coins || 0) - gCoins);
+  }
 
   db.messages = db.messages || [];
   const msg = {
