@@ -381,16 +381,34 @@ app.post('/api/profile/update', (req, res) => {
 
 // -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
 app.get('/api/rtc/config', (_req, res) => {
+  const turnUser = process.env.TURN_USER || '000000002113117415';
+  const turnPass = process.env.TURN_PASS || 'Kd74KJuD1SJiHHfA+y+Rev1du8';
   const iceServers = [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' }
   ];
   if (process.env.TURN_URL) {
-    const turnEntry = { urls: process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean) };
-    if (process.env.TURN_USER) turnEntry.username = process.env.TURN_USER;
-    if (process.env.TURN_PASS) turnEntry.credential = process.env.TURN_PASS;
-    iceServers.push(turnEntry);
+    const turnUrls = process.env.TURN_URL.split(',').map(s => s.trim()).filter(Boolean);
+    if (turnUrls.length) {
+      const turnEntry = { urls: turnUrls };
+      if (turnUser) turnEntry.username = turnUser;
+      if (turnPass) turnEntry.credential = turnPass;
+      iceServers.push(turnEntry);
+    }
+  } else {
+    iceServers.push(
+      {
+        urls: 'turn:free.expressturn.com:3478?transport=udp',
+        username: turnUser,
+        credential: turnPass
+      },
+      {
+        urls: 'turn:free.expressturn.com:3478?transport=tcp',
+        username: turnUser,
+        credential: turnPass
+      }
+    );
   }
   res.json({ iceServers });
 });
