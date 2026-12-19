@@ -520,7 +520,11 @@ app.post('/api/call/sync', (req, res) => {
   }
 
   if (user.gender === 'female') {
-    const earned = Math.floor((rate.femaleEarn / 60) * secs);
+    const exactEarned = (rate.femaleEarn / 60) * secs;
+    const prevRem = Number(user.earningsRemainder) || 0;
+    const totalWithRem = prevRem + exactEarned;
+    const earned = Math.floor(totalWithRem);
+    user.earningsRemainder = Number((totalWithRem - earned).toFixed(6));
     user.earningsCoins = (user.earningsCoins || 0) + earned;
     user.weekCoins = (user.weekCoins || 0) + earned;
     user.maxCoins = Math.max(user.maxCoins || 0, user.weekCoins);
