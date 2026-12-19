@@ -2083,27 +2083,9 @@ let pendingCallInvite = null;
 
 let RTC_CONFIG = {
   iceServers: [
-    { urls: 'stun:stun.relay.metered.ca:80' },
-    {
-      urls: 'turn:global.relay.metered.ca:80',
-      username: '315327c83cd42bb7924727b4',
-      credential: 'MHS1vDyk6T6J/mV6'
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
-      username: '315327c83cd42bb7924727b4',
-      credential: 'MHS1vDyk6T6J/mV6'
-    },
-    {
-      urls: 'turn:global.relay.metered.ca:443',
-      username: '315327c83cd42bb7924727b4',
-      credential: 'MHS1vDyk6T6J/mV6'
-    },
-    {
-      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
-      username: '315327c83cd42bb7924727b4',
-      credential: 'MHS1vDyk6T6J/mV6'
-    }
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
   ]
 };
 
@@ -2112,14 +2094,7 @@ async function loadRtcConfig() {
   try {
     const cfg = await apiFetch('/api/rtc/config');
     if (cfg && Array.isArray(cfg.iceServers) && cfg.iceServers.length) {
-      const existingUrls = new Set(RTC_CONFIG.iceServers.map(s => JSON.stringify(s.urls)));
-      const merged = [...cfg.iceServers];
-      for (const srv of RTC_CONFIG.iceServers) {
-        if (!existingUrls.has(JSON.stringify(srv.urls))) {
-          merged.push(srv);
-        }
-      }
-      RTC_CONFIG = { iceServers: merged };
+      RTC_CONFIG = { iceServers: cfg.iceServers };
     }
   } catch {}
 }
@@ -2264,17 +2239,12 @@ async function ensurePeerConnection(remoteUserId) {
   };
   peerConnection.oniceconnectionstatechange = () => {
     const st = peerConnection ? peerConnection.iceConnectionState : 'closed';
-    console.log('[WebRTC] iceConnectionState:', st);
     if (st === 'connected' || st === 'completed') {
       document.getElementById('call-quality-label').textContent = 'مباشر • صوت وصورة 480p';
     } else if (st === 'failed') {
       document.getElementById('call-quality-label').textContent = 'فشل ربط الفيديو (الشبكة تحتاج TURN)';
-      showToast('فشل ربط الفيديو بين الشبكتين، تحقق من إعدادات TURN في Railway', 'error');
+      showToast('فشل ربط الفيديو بين الشبكتين، يرجى إضافة خادم TURN في Railway', 'error');
     }
-  };
-  peerConnection.onconnectionstatechange = () => {
-    const st = peerConnection ? peerConnection.connectionState : 'closed';
-    console.log('[WebRTC] connectionState:', st);
   };
   return peerConnection;
 }
