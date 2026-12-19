@@ -18,7 +18,6 @@ function ensureDbDir() {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-// الإعدادات المالية (مطابقة لواجهة التطبيق)
 const RATES = {
   match: { femaleEarn: 110, maleCost: 40 },
   private: { femaleEarn: 200, maleCost: 90 }
@@ -27,9 +26,7 @@ const COINS_PER_USD = 1100;
 const FREE_MATCHES_COUNT = 3;
 const FREE_MATCH_SECONDS = 20;
 
-// كتالوج الهدايا (الصفحة 1 والصفحة 2 مطابقة تماماً للصور)
 const GIFTS_CATALOG = [
-  // الصفحة 1
   { id: 'bouquet', name: 'باقة الورد', icon: '💐', price: 499, page: 1 },
   { id: 'teddy', name: 'الدب', icon: '🧸', price: 39, page: 1 },
   { id: 'mic', name: 'المايك', icon: '🎤', price: 19, page: 1 },
@@ -38,7 +35,6 @@ const GIFTS_CATALOG = [
   { id: 'shoe', name: 'الحذاء', icon: '👠', price: 299, page: 1 },
   { id: 'pink_heart', name: 'القلب الوردي', icon: '💗', price: 99, page: 1 },
   { id: 'cake', name: 'الكيكة', icon: '🎂', price: 59, page: 1 },
-  // الصفحة 2
   { id: 'bag', name: 'الحقيبة', icon: '👛', price: 599, page: 2 },
   { id: 'ring', name: 'الخاتم', icon: '💍', price: 199, page: 2 },
   { id: 'lipstick', name: 'أحمر الشفاه', icon: '💄', price: 139, page: 2 },
@@ -48,7 +44,6 @@ const GIFTS_CATALOG = [
   { id: 'car', name: 'السيارة', icon: '🏎️', price: 600, page: 2 },
   { id: 'rocket', name: 'الصاروخ', icon: '🚀', price: 399, page: 2 }
 ];
-
 
 const COIN_PACKAGES = [
   { id: 'pkg_1', baseCoins: 400, bonusCoins: 0, price: 4.00, offBadge: null, tagBadge: null },
@@ -62,9 +57,8 @@ const COIN_PACKAGES = [
 ];
 
 app.use(cors());
-app.use(express.json({ limit: '6mb' })); // يدعم رفع صور الملف الشخصي (Base64)
+app.use(express.json({ limit: '6mb' }));
 
-// خدمة Digital Asset Links الخاصة بـ TWA مع ترويسة JSON صريحة وبدون إعادة توجيه
 app.use(
   '/.well-known',
   express.static(path.join(__dirname, '.well-known'), {
@@ -78,7 +72,6 @@ app.use(
 
 app.use(express.static(__dirname));
 
-// -------------------- قاعدة بيانات دائمة في ملف JSON --------------------
 function loadDB() {
   ensureDbDir();
   if (!fs.existsSync(DB_FILE)) {
@@ -124,7 +117,45 @@ function getUserByToken(req, db) {
   return db.users.find(u => u.email === email) || null;
 }
 
-// -------------------- نقاط API: الحسابات والملف الشخصي --------------------
+const WELCOME_GREETINGS = [
+  'أهلاً بك! نورت التطبيق ✨',
+  'مرحباً، كيف حالك اليوم؟',
+  'هلا بيك، تحب نحكي؟',
+  'أهلاً وسهلاً! يسعدني تواصلك'
+];
+
+function generateWelcomeMessagesForMale(db, maleUser) {
+  const femaleUsers = (db.users || []).filter(
+    u => u.gender === 'female' && !u.isBanned && u.email !== maleUser.email
+  );
+  if (!femaleUsers.length) return [];
+
+  const created = [];
+  femaleUsers.slice(0, 8).forEach((girl, idx) => {
+    const text = WELCOME_GREETINGS[idx % WELCOME_GREETINGS.length];
+    const msg = {
+      id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+      recipientEmail: maleUser.email,
+      recipientId: maleUser.id,
+      senderId: girl.id,
+      senderEmail: girl.email,
+      senderName: girl.name,
+      senderAvatar: girl.avatarData || null,
+      senderVerified: !!girl.isVerified,
+      text,
+      type: 'welcome',
+      isWelcome: true,
+      unread: true,
+      createdAt: new Date(Date.now() + idx * 1000).toISOString()
+    };
+    created.push(msg);
+  });
+
+  db.messages = db.messages || [];
+  db.messages.push(...created);
+  return created;
+}
+
 app.post('/api/auth/signup', (req, res) => {
   const { name, email, password, gender, avatarData, isVerified, ageConfirmed, faceMatched } = req.body || {};
   if (!name || !email || !password) {
@@ -151,10 +182,10 @@ app.post('/api/auth/signup', (req, res) => {
     email: cleanEmail,
     passwordHash: hashPassword(password),
     gender: userGender,
-    avatarData: avatarData || null, // صورة الملف الشخصي للولد أو البنت
-    isVerified: userGender === 'female' ? true : false,
+    avatarData: avatarData || null,
+    isVerified: userGender === 'female',
     ageConfirmed: userGender === 'female' ? true : Boolean(ageConfirmed),
-    faceMatched: userGender === 'female' ? true : false,
+    faceMatched: userGender === 'female',
     country: 'العراق',
     flag: '🇮🇶',
     coins: 0,
@@ -260,7 +291,7 @@ app.post('/api/auth/google/native', async (req, res) => {
         avatarData: payload.picture || null,
         isVerified: userGender === 'female',
         ageConfirmed: userGender === 'female' ? true : Boolean(ageConfirmed),
-        faceMatched: userGender === 'female' ? true : false,
+        faceMatched: userGender === 'female',
         country: 'العراق',
         flag: '🇮🇶',
         coins: 0,
@@ -305,14 +336,9 @@ app.post('/api/auth/google', (req, res) => {
   } else {
     const userGender = gender === 'female' ? 'female' : 'male';
     if (userGender === 'female') {
-      if (ageConfirmed !== true) {
-        return res.status(400).json({ error: 'يجب تأكيد أن العمر لا يقل عن 18 عاماً' });
-      }
-      if (faceMatched !== true || isVerified !== true) {
-        return res.status(400).json({ error: 'يجب إتمام بصمة الوجه ومطابقتها مع صورة البنت' });
-      }
+      if (ageConfirmed !== true) return res.status(400).json({ error: 'يجب تأكيد أن العمر لا يقل عن 18 عاماً' });
+      if (faceMatched !== true || isVerified !== true) return res.status(400).json({ error: 'يجب إتمام بصمة الوجه ومطابقتها مع صورة البنت' });
     }
-
     isNew = true;
     user = {
       id: crypto.randomUUID(),
@@ -323,9 +349,9 @@ app.post('/api/auth/google', (req, res) => {
       googleId: googleId ? String(googleId) : null,
       gender: userGender,
       avatarData: avatarData || null,
-      isVerified: userGender === 'female' ? true : false,
+      isVerified: userGender === 'female',
       ageConfirmed: userGender === 'female' ? true : Boolean(ageConfirmed),
-      faceMatched: userGender === 'female' ? true : false,
+      faceMatched: userGender === 'female',
       country: 'العراق',
       flag: '🇮🇶',
       coins: 0,
@@ -340,15 +366,12 @@ app.post('/api/auth/google', (req, res) => {
       createdAt: new Date().toISOString()
     };
     db.users.push(user);
-    if (userGender === 'male') {
-      generateWelcomeMessagesForMale(db, user);
-    }
+    if (userGender === 'male') generateWelcomeMessagesForMale(db, user);
   }
 
   const token = crypto.randomBytes(24).toString('hex');
   db.sessions[token] = user.email;
   saveDB(db);
-
   res.json({ token, user: sanitizeUser(user), isNew });
 });
 
@@ -395,11 +418,8 @@ app.post('/api/profile/update', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const { name, avatarData } = req.body || {};
-  if (name && String(name).trim().length >= 2) {
-    user.name = String(name).trim();
-  }
+  if (name && String(name).trim().length >= 2) user.name = String(name).trim();
   if (avatarData !== undefined) {
     if (avatarData && !String(avatarData).startsWith('data:image/')) {
       return res.status(400).json({ error: 'صيغة الصورة غير مدعومة' });
@@ -410,7 +430,6 @@ app.post('/api/profile/update', (req, res) => {
   res.json({ user: sanitizeUser(user), message: 'تم تحديث الملف الشخصي بنجاح' });
 });
 
-// -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
 app.get('/api/rtc/config', (_req, res) => {
   const turnUser = process.env.TURN_USER || '000000002113117415';
   const turnPass = process.env.TURN_PASS || 'Kd74KJuD1SJiHHfA+y+Rev1du8';
@@ -429,16 +448,8 @@ app.get('/api/rtc/config', (_req, res) => {
     }
   } else {
     iceServers.push(
-      {
-        urls: 'turn:free.expressturn.com:3478?transport=udp',
-        username: turnUser,
-        credential: turnPass
-      },
-      {
-        urls: 'turn:free.expressturn.com:3478?transport=tcp',
-        username: turnUser,
-        credential: turnPass
-      }
+      { urls: 'turn:free.expressturn.com:3478?transport=udp', username: turnUser, credential: turnPass },
+      { urls: 'turn:free.expressturn.com:3478?transport=tcp', username: turnUser, credential: turnPass }
     );
   }
   res.json({ iceServers });
@@ -448,7 +459,6 @@ app.get('/api/users/directory', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const targetGender = user.gender === 'male' ? 'female' : 'male';
   const users = (db.users || [])
     .filter(u => u.gender === targetGender && !u.isBanned && u.id !== user.id)
@@ -467,15 +477,10 @@ app.get('/api/users/directory', (req, res) => {
         createdAt: u.createdAt || new Date().toISOString()
       };
     });
-
-  users.sort((a, b) => {
-    if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
+  users.sort((a, b) => (a.isOnline !== b.isOnline) ? (a.isOnline ? -1 : 1) : (new Date(b.createdAt) - new Date(a.createdAt)));
   res.json({ users, targetGender });
 });
 
-// -------------------- نقاط API: الباقات والدفع --------------------
 app.get('/api/packages', (_req, res) => {
   res.json({ packages: COIN_PACKAGES, rates: RATES, coinsPerUsd: COINS_PER_USD });
 });
@@ -484,10 +489,8 @@ app.post('/api/payments/create-order', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const pkg = COIN_PACKAGES.find(p => p.id === req.body?.packageId);
   if (!pkg) return res.status(404).json({ error: 'الباقة غير موجودة' });
-
   const order = {
     orderId: 'ORD-' + crypto.randomBytes(6).toString('hex').toUpperCase(),
     userEmail: user.email,
@@ -509,21 +512,16 @@ app.post('/api/payments/confirm', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const { orderId } = req.body || {};
   const order = db.orders.find(o => o.orderId === orderId && o.userEmail === user.email);
   if (!order) return res.status(404).json({ error: 'الطلب غير موجود' });
-  if (order.status === 'paid') {
-    return res.json({ order, user: sanitizeUser(user), alreadyPaid: true });
-  }
-
+  if (order.status === 'paid') return res.json({ order, user: sanitizeUser(user), alreadyPaid: true });
   order.status = 'paid';
   order.paidAt = new Date().toISOString();
   user.coins = (user.coins || 0) + order.totalCoins;
   user.remainingSeconds = (user.remainingSeconds || 0) + order.totalCoins;
   user.planName = `باقة ${order.baseCoins} عُملة`;
   saveDB(db);
-
   res.json({ order, user: sanitizeUser(user) });
 });
 
@@ -531,13 +529,10 @@ app.post('/api/rewards/invite', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-  if (user.inviteClaimed) {
-    return res.status(400).json({ error: 'تم استلام المكافأة مسبقاً' });
-  }
+  if (user.inviteClaimed) return res.status(400).json({ error: 'تم استلام المكافأة مسبقاً' });
   user.inviteClaimed = true;
-  if (user.gender === 'female') {
-    user.earningsCoins = (user.earningsCoins || 0) + 110;
-  } else {
+  if (user.gender === 'female') user.earningsCoins = (user.earningsCoins || 0) + 110;
+  else {
     user.coins = (user.coins || 0) + 110;
     user.remainingSeconds = (user.remainingSeconds || 0) + 110;
   }
@@ -545,25 +540,19 @@ app.post('/api/rewards/invite', (req, res) => {
   res.json({ user: sanitizeUser(user) });
 });
 
-// -------------------- نقاط API: مزامنة الرصيد والمكالمة --------------------
 app.post('/api/call/sync', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const { mode, secondsElapsed, paidSeconds, usedFreeMatch } = req.body || {};
   const callMode = mode === 'match' ? 'match' : 'private';
   const rate = RATES[callMode];
   const secs = Math.max(0, Math.min(3600, Number(secondsElapsed) || 0));
-  const billableSecs = paidSeconds !== undefined
-    ? Math.max(0, Math.min(3600, Number(paidSeconds) || 0))
-    : secs;
-
+  const billableSecs = paidSeconds !== undefined ? Math.max(0, Math.min(3600, Number(paidSeconds) || 0)) : secs;
   if (usedFreeMatch && user.gender === 'male' && (user.freeMatchesLeft || 0) > 0) {
     user.freeMatchesLeft = Math.max(0, (user.freeMatchesLeft || 0) - 1);
     user.freeMatchSecondsLeft = user.freeMatchesLeft > 0 ? FREE_MATCH_SECONDS : 0;
   }
-
   if (user.gender === 'female') {
     const exactEarned = (rate.femaleEarn / 60) * secs;
     const prevRem = Number(user.earningsRemainder) || 0;
@@ -582,25 +571,17 @@ app.post('/api/call/sync', (req, res) => {
   res.json({ user: sanitizeUser(user) });
 });
 
-// -------------------- نقاط API: طلبات السحب (USDT) --------------------
 app.post('/api/withdraw/request', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-  if (user.gender !== 'female') {
-    return res.status(403).json({ error: 'السحب متاح فقط لحسابات الأنثى' });
-  }
-
+  if (user.gender !== 'female') return res.status(403).json({ error: 'السحب متاح فقط لحسابات الأنثى' });
   const amount = Number(req.body?.amount) || 0;
   const walletAddress = String(req.body?.walletAddress || '').trim();
   const network = String(req.body?.network || 'TRC20').toUpperCase();
-
   if (amount < 12000) return res.status(400).json({ error: 'الحد الأدنى للسحب 12,000 حبة' });
   if ((user.earningsCoins || 0) < amount) return res.status(400).json({ error: 'رصيدك غير كافٍ' });
-  if (!walletAddress || walletAddress.length < 10) {
-    return res.status(400).json({ error: 'يرجى إدخال عنوان محفظة USDT صحيح' });
-  }
-
+  if (!walletAddress || walletAddress.length < 10) return res.status(400).json({ error: 'يرجى إدخال عنوان محفظة USDT صحيح' });
   user.earningsCoins -= amount;
   const usdAmount = Number((amount / COINS_PER_USD).toFixed(2));
   const withdrawal = {
@@ -617,11 +598,9 @@ app.post('/api/withdraw/request', (req, res) => {
   };
   db.withdrawals.push(withdrawal);
   saveDB(db);
-
   res.json({ withdrawal, user: sanitizeUser(user) });
 });
 
-// -------------------- خادم WebSocket --------------------
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 const userSockets = new Map();
@@ -647,96 +626,37 @@ wss.on('connection', (ws) => {
   ws.on('message', (raw) => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
-
-    if (msg.type === 'ping') {
-      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong' }));
-      return;
-    }
-
+    if (msg.type === 'ping') { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'pong' })); return; }
     if (msg.type === 'register' && msg.userId) {
       currentUserId = String(msg.userId);
       if (!userSockets.has(currentUserId)) userSockets.set(currentUserId, new Set());
       userSockets.get(currentUserId).add(ws);
-      if (ws.readyState === 1) {
-        ws.send(JSON.stringify({ type: 'registered', userId: currentUserId }));
-      }
+      if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'registered', userId: currentUserId }));
       return;
     }
-
     if (msg.type === 'call-invite' && msg.toUserId) {
-      const delivered = sendToUser(msg.toUserId, {
-        type: 'incoming-call',
-        roomId: String(msg.roomId || ''),
-        mode: msg.mode || 'private',
-        caller: msg.caller || {}
-      });
-      if (!delivered && currentUserId) {
-        sendToUser(currentUserId, {
-          type: 'call-offline',
-          toUserId: String(msg.toUserId),
-          roomId: String(msg.roomId || '')
-        });
-      }
+      const delivered = sendToUser(msg.toUserId, { type: 'incoming-call', roomId: String(msg.roomId || ''), mode: msg.mode || 'private', caller: msg.caller || {} });
+      if (!delivered && currentUserId) sendToUser(currentUserId, { type: 'call-offline', toUserId: String(msg.toUserId), roomId: String(msg.roomId || '') });
       return;
     }
-
-    if (msg.type === 'call-accept' && msg.toUserId) {
-      sendToUser(msg.toUserId, {
-        type: 'call-accepted',
-        roomId: String(msg.roomId || ''),
-        fromUserId: currentUserId
-      });
-      return;
-    }
-
-    if (msg.type === 'call-reject' && msg.toUserId) {
-      sendToUser(msg.toUserId, {
-        type: 'call-rejected',
-        roomId: String(msg.roomId || ''),
-        fromUserId: currentUserId
-      });
-      return;
-    }
-
-    if (msg.type === 'call-end' && msg.toUserId) {
-      sendToUser(msg.toUserId, {
-        type: 'call-ended',
-        roomId: String(msg.roomId || ''),
-        fromUserId: currentUserId
-      });
-      return;
-    }
-
+    if (msg.type === 'call-accept' && msg.toUserId) { sendToUser(msg.toUserId, { type: 'call-accepted', roomId: String(msg.roomId || ''), fromUserId: currentUserId }); return; }
+    if (msg.type === 'call-reject' && msg.toUserId) { sendToUser(msg.toUserId, { type: 'call-rejected', roomId: String(msg.roomId || ''), fromUserId: currentUserId }); return; }
+    if (msg.type === 'call-end' && msg.toUserId) { sendToUser(msg.toUserId, { type: 'call-ended', roomId: String(msg.roomId || ''), fromUserId: currentUserId }); return; }
     if (msg.type === 'join' && msg.roomId) {
       currentRoom = String(msg.roomId);
       if (!rooms.has(currentRoom)) rooms.set(currentRoom, new Set());
       const peers = rooms.get(currentRoom);
       peers.add(ws);
-      peers.forEach(client => {
-        if (client !== ws && client.readyState === 1) {
-          client.send(JSON.stringify({ type: 'peer-joined', roomId: currentRoom }));
-        }
-      });
+      peers.forEach(client => { if (client !== ws && client.readyState === 1) client.send(JSON.stringify({ type: 'peer-joined', roomId: currentRoom })); });
       return;
     }
-
     if (msg.type === 'signal' && msg.toUserId) {
-      sendToUser(msg.toUserId, {
-        type: 'signal',
-        roomId: String(msg.roomId || ''),
-        fromUserId: currentUserId,
-        data: msg.data
-      });
+      sendToUser(msg.toUserId, { type: 'signal', roomId: String(msg.roomId || ''), fromUserId: currentUserId, data: msg.data });
       return;
     }
-
     if (currentRoom && rooms.has(currentRoom)) {
       const peers = rooms.get(currentRoom);
-      peers.forEach(client => {
-        if (client !== ws && client.readyState === 1) {
-          client.send(JSON.stringify(msg));
-        }
-      });
+      peers.forEach(client => { if (client !== ws && client.readyState === 1) client.send(JSON.stringify(msg)); });
     }
   });
 
@@ -749,56 +669,12 @@ wss.on('connection', (ws) => {
     if (currentRoom && rooms.has(currentRoom)) {
       const peers = rooms.get(currentRoom);
       peers.delete(ws);
-      peers.forEach(client => {
-        if (client.readyState === 1) {
-          client.send(JSON.stringify({ type: 'peer-left' }));
-        }
-      });
+      peers.forEach(client => { if (client.readyState === 1) client.send(JSON.stringify({ type: 'peer-left' })); });
       if (peers.size === 0) rooms.delete(currentRoom);
     }
   });
 });
 
-// -------------------- نقاط API: الرسائل --------------------
-const WELCOME_GREETINGS = [
-  'أهلاً بك! نورت التطبيق ✨',
-  'مرحباً، كيف حالك اليوم؟',
-  'هلا بيك، تحب نحكي؟',
-  'أهلاً وسهلاً! يسعدني تواصلك'
-];
-
-function generateWelcomeMessagesForMale(db, maleUser) {
-  const femaleUsers = (db.users || []).filter(
-    u => u.gender === 'female' && !u.isBanned && u.email !== maleUser.email
-  );
-  if (!femaleUsers.length) return [];
-
-  const created = [];
-  femaleUsers.slice(0, 8).forEach((girl, idx) => {
-    const text = WELCOME_GREETINGS[idx % WELCOME_GREETINGS.length];
-    const msg = {
-      id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
-      recipientEmail: maleUser.email,
-      senderId: girl.id,
-      senderEmail: girl.email,
-      senderName: girl.name,
-      senderAvatar: girl.avatarData || null,
-      senderVerified: !!girl.isVerified,
-      text,
-      isWelcome: true,
-      unread: true,
-      createdAt: new Date(Date.now() + idx * 1000).toISOString()
-    };
-    created.push(msg);
-  });
-
-  db.messages = db.messages || [];
-  db.messages.push(...created);
-  return created;
-}
-
-
-// -------------------- نقاط API: الهدايا داخل الرسائل --------------------
 app.get('/api/gifts', (_req, res) => {
   res.json({ gifts: GIFTS_CATALOG });
 });
@@ -807,12 +683,9 @@ app.post('/api/messages/send', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const { recipientId, text } = req.body || {};
   const cleanText = String(text || '').trim();
-  if (!recipientId || !cleanText) {
-    return res.status(400).json({ error: 'المستلم ونص الرسالة مطلوبان' });
-  }
+  if (!recipientId || !cleanText) return res.status(400).json({ error: 'المستلم ونص الرسالة مطلوبان' });
   const recipient = (db.users || []).find(u => String(u.id) === String(recipientId));
   if (!recipient) return res.status(404).json({ error: 'المستخدم غير موجود' });
 
@@ -820,6 +693,8 @@ app.post('/api/messages/send', (req, res) => {
     id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
     recipientEmail: recipient.email,
     recipientId: recipient.id,
+    recipientName: recipient.name,
+    recipientAvatar: recipient.avatarData || null,
     senderId: user.id,
     senderEmail: user.email,
     senderName: user.name,
@@ -830,11 +705,9 @@ app.post('/api/messages/send', (req, res) => {
     unread: true,
     createdAt: new Date().toISOString()
   };
-
   db.messages = db.messages || [];
   db.messages.push(msg);
   saveDB(db);
-
   sendToUser(recipient.id, { type: 'chat-message', message: msg });
   res.json({ message: msg, user: sanitizeUser(user) });
 });
@@ -843,23 +716,16 @@ app.post('/api/messages/send-gift', (req, res) => {
   const db = loadDB();
   const sender = getUserByToken(req, db);
   if (!sender) return res.status(401).json({ error: 'غير مصرح' });
-
   const { recipientId, giftId } = req.body || {};
   const gift = GIFTS_CATALOG.find(g => g.id === giftId);
   if (!gift) return res.status(404).json({ error: 'الهدية غير موجودة' });
-
   const recipient = (db.users || []).find(u => String(u.id) === String(recipientId));
   if (!recipient) return res.status(404).json({ error: 'المستلم غير موجود' });
-
   if ((sender.coins || 0) < gift.price) {
     return res.status(400).json({ error: `رصيدك غير كافٍ لإرسال ${gift.name} (${gift.price} كوين)` });
   }
-
-  // خصم من المرسل
   sender.coins = Math.max(0, (sender.coins || 0) - gift.price);
   sender.remainingSeconds = Math.max(0, (sender.remainingSeconds || 0) - gift.price);
-
-  // إضافة نفس القيمة بالكامل لرصيد البنت / المستلم
   if (recipient.gender === 'female') {
     recipient.earningsCoins = (recipient.earningsCoins || 0) + gift.price;
     recipient.weekCoins = (recipient.weekCoins || 0) + gift.price;
@@ -867,11 +733,12 @@ app.post('/api/messages/send-gift', (req, res) => {
   } else {
     recipient.coins = (recipient.coins || 0) + gift.price;
   }
-
   const msg = {
     id: 'GFT-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
     recipientEmail: recipient.email,
     recipientId: recipient.id,
+    recipientName: recipient.name,
+    recipientAvatar: recipient.avatarData || null,
     senderId: sender.id,
     senderEmail: sender.email,
     senderName: sender.name,
@@ -879,15 +746,13 @@ app.post('/api/messages/send-gift', (req, res) => {
     senderVerified: !!sender.isVerified,
     text: `أرسل لك هدية: ${gift.icon} ${gift.name} (+${gift.price} حبة)`,
     type: 'gift',
-    gift: gift,
+    gift,
     unread: true,
     createdAt: new Date().toISOString()
   };
-
   db.messages = db.messages || [];
   db.messages.push(msg);
   saveDB(db);
-
   sendToUser(recipient.id, { type: 'chat-gift', message: msg, gift });
   res.json({ ok: true, gift, message: msg, user: sanitizeUser(sender) });
 });
@@ -896,30 +761,29 @@ app.get('/api/messages', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
   const inbox = (db.messages || []).filter(
     m => m.recipientEmail === user.email || m.senderEmail === user.email
   );
-  res.json({ messages: inbox });
+  res.json({ messages: inbox, currentUserId: user.id, currentUserEmail: user.email });
 });
 
 app.post('/api/messages/read', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
-  const { messageId } = req.body || {};
+  const { messageId, partnerId } = req.body || {};
   db.messages = db.messages || [];
   db.messages.forEach(m => {
-    if (m.recipientEmail === user.email && (!messageId || m.id === messageId)) {
-      m.unread = false;
+    if (m.recipientEmail === user.email) {
+      if (messageId && m.id === messageId) m.unread = false;
+      else if (partnerId && String(m.senderId) === String(partnerId)) m.unread = false;
+      else if (!messageId && !partnerId) m.unread = false;
     }
   });
   saveDB(db);
   res.json({ ok: true });
 });
 
-// -------------------- لوحة الإدارة --------------------
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'ruya123';
 const adminSessions = new Set();
@@ -933,9 +797,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-app.get('/admin', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'admin.html'));
-});
+app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body || {};
@@ -969,30 +831,22 @@ app.post('/api/admin/users/update', requireAdmin, (req, res) => {
 
 app.post('/api/admin/withdrawals/decision', requireAdmin, (req, res) => {
   const { withdrawalId, decision } = req.body || {};
-  if (!['approved', 'rejected'].includes(decision)) {
-    return res.status(400).json({ error: 'قرار غير صالح' });
-  }
+  if (!['approved', 'rejected'].includes(decision)) return res.status(400).json({ error: 'قرار غير صالح' });
   const db = loadDB();
   const w = (db.withdrawals || []).find(item => item.id === withdrawalId);
   if (!w) return res.status(404).json({ error: 'طلب السحب غير موجود' });
-  if (w.status !== 'pending_review') {
-    return res.status(400).json({ error: 'تمت معالجة هذا الطلب مسبقاً' });
-  }
+  if (w.status !== 'pending_review') return res.status(400).json({ error: 'تمت معالجة هذا الطلب مسبقاً' });
   w.status = decision;
   w.decidedAt = new Date().toISOString();
   if (decision === 'rejected') {
     const user = (db.users || []).find(u => u.email === w.userEmail);
-    if (user) {
-      user.earningsCoins = (user.earningsCoins || 0) + Number(w.amountCoins || 0);
-    }
+    if (user) user.earningsCoins = (user.earningsCoins || 0) + Number(w.amountCoins || 0);
   }
   saveDB(db);
   res.json({ withdrawal: w });
 });
 
-app.get('*', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
+app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 server.listen(PORT, () => {
   console.log(`Ruya رؤيا server running on http://localhost:${PORT}`);
