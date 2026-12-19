@@ -1238,7 +1238,7 @@ function closeChatThread() {
   activeThreadId = null;
 }
 
-async async function sendChatMessage(e) {
+async function sendChatMessage(e) {
   e.preventDefault();
   const input = document.getElementById('chat-message-input');
   const txt = (input.value || '').trim();
@@ -1286,7 +1286,8 @@ function navigateTo(screen) {
     const el = document.getElementById(`screen-${s}`);
     if (el) el.classList.add('hidden');
   });
-  document.getElementById(`screen-${screen}`).classList.remove('hidden');
+  const targetScreen = document.getElementById(`screen-${screen}`) || document.getElementById('screen-auth');
+  if (targetScreen) targetScreen.classList.remove('hidden');
   if (screen === 'home') { updateBalanceDisplays(); fetchRealDirectoryUsers().then(() => renderUsersGrid()); }
   else if (screen === 'packages') {
     updateBalanceDisplays();
@@ -2005,9 +2006,22 @@ async function completeGoogleAuth({ credential, email, name, avatarData, googleI
 }
 
 function logoutUser() {
-  currentUser = null; authToken = null; girlThreads = []; updateUnreadBadges();
+  if (typeof endCallCleanupOnly === 'function') {
+    try { endCallCleanupOnly(); } catch {}
+  }
+  if (presenceWs) {
+    try { presenceWs.close(); } catch {}
+    presenceWs = null;
+  }
+  currentUser = null; authToken = null; girlThreads = []; activeThreadId = null;
+  updateUnreadBadges();
   localStorage.removeItem(STORAGE_TOKEN_KEY);
   localStorage.removeItem(STORAGE_SESSION_KEY);
+  ['chat-thread-drawer','gifts-modal','girl-profile-modal','checkout-modal','google-auth-modal','incoming-call-modal','girl-camera-modal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+  switchAuthMode('login');
   navigateTo('auth');
 }
 
