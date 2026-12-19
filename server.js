@@ -27,29 +27,6 @@ const COINS_PER_USD = 1100;
 const FREE_MATCHES_COUNT = 3;
 const FREE_MATCH_SECONDS = 20;
 
-// كتالوج الهدايا (الصفحة 1 والصفحة 2 مطابقة تماماً للصور)
-const GIFTS_CATALOG = [
-  // الصفحة 1
-  { id: 'bouquet', name: 'باقة الورد', icon: '💐', price: 499, page: 1 },
-  { id: 'teddy', name: 'الدب', icon: '🧸', price: 39, page: 1 },
-  { id: 'mic', name: 'المايك', icon: '🎤', price: 19, page: 1 },
-  { id: 'finger_heart', name: 'قلب اليد', icon: '🫰', price: 10, page: 1 },
-  { id: 'castle', name: 'القلعة', icon: '🏰', price: 4000, page: 1 },
-  { id: 'shoe', name: 'الحذاء', icon: '👠', price: 299, page: 1 },
-  { id: 'pink_heart', name: 'القلب الوردي', icon: '💗', price: 99, page: 1 },
-  { id: 'cake', name: 'الكيكة', icon: '🎂', price: 59, page: 1 },
-  // الصفحة 2
-  { id: 'bag', name: 'الحقيبة', icon: '👛', price: 599, page: 2 },
-  { id: 'ring', name: 'الخاتم', icon: '💍', price: 199, page: 2 },
-  { id: 'lipstick', name: 'أحمر الشفاه', icon: '💄', price: 139, page: 2 },
-  { id: 'white_flower', name: 'الوردة البيضاء', icon: '🤍🌸', price: 29, page: 2 },
-  { id: 'yacht', name: 'اليخت', icon: '🛳️', price: 14000, page: 2 },
-  { id: 'necklace', name: 'العقد', icon: '📿', price: 2000, page: 2 },
-  { id: 'car', name: 'السيارة', icon: '🏎️', price: 600, page: 2 },
-  { id: 'rocket', name: 'الصاروخ', icon: '🚀', price: 399, page: 2 }
-];
-
-
 const COIN_PACKAGES = [
   { id: 'pkg_1', baseCoins: 400, bonusCoins: 0, price: 4.00, offBadge: null, tagBadge: null },
   { id: 'pkg_2', baseCoins: 780, bonusCoins: 0, price: 6.00, offBadge: 'OFF 23%', tagBadge: null },
@@ -797,10 +774,13 @@ function generateWelcomeMessagesForMale(db, maleUser) {
   return created;
 }
 
+app.get('/api/messages', (req, res) => {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-// -------------------- نقاط API: الهدايا داخل الرسائل --------------------
-app.get('/api/gifts', (_req, res) => {
-  res.json({ gifts: GIFTS_CATALOG });
+  const inbox = (db.messages || []).filter(m => m.recipientEmail === user.email);
+  res.json({ messages: inbox });
 });
 
 app.post('/api/messages/send', (req, res) => {
@@ -808,99 +788,24 @@ app.post('/api/messages/send', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { recipientId, text } = req.body || {};
+  const { threadId, text } = req.body || {};
   const cleanText = String(text || '').trim();
-  if (!recipientId || !cleanText) {
-    return res.status(400).json({ error: 'المستلم ونص الرسالة مطلوبان' });
-  }
-  const recipient = (db.users || []).find(u => String(u.id) === String(recipientId));
-  if (!recipient) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  if (!cleanText) return res.status(400).json({ error: 'النص مطلوب' });
 
+  db.messages = db.messages || [];
   const msg = {
     id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
-    recipientEmail: recipient.email,
-    recipientId: recipient.id,
-    senderId: user.id,
+    threadId: String(threadId || ''),
     senderEmail: user.email,
     senderName: user.name,
-    senderAvatar: user.avatarData || null,
-    senderVerified: !!user.isVerified,
+    recipientEmail: threadId || 'support',
     text: cleanText,
-    type: 'text',
-    unread: true,
+    unread: false,
     createdAt: new Date().toISOString()
   };
-
-  db.messages = db.messages || [];
   db.messages.push(msg);
   saveDB(db);
-
-  sendToUser(recipient.id, { type: 'chat-message', message: msg });
-  res.json({ message: msg, user: sanitizeUser(user) });
-});
-
-app.post('/api/messages/send-gift', (req, res) => {
-  const db = loadDB();
-  const sender = getUserByToken(req, db);
-  if (!sender) return res.status(401).json({ error: 'غير مصرح' });
-
-  const { recipientId, giftId } = req.body || {};
-  const gift = GIFTS_CATALOG.find(g => g.id === giftId);
-  if (!gift) return res.status(404).json({ error: 'الهدية غير موجودة' });
-
-  const recipient = (db.users || []).find(u => String(u.id) === String(recipientId));
-  if (!recipient) return res.status(404).json({ error: 'المستلم غير موجود' });
-
-  if ((sender.coins || 0) < gift.price) {
-    return res.status(400).json({ error: `رصيدك غير كافٍ لإرسال ${gift.name} (${gift.price} كوين)` });
-  }
-
-  // خصم من المرسل
-  sender.coins = Math.max(0, (sender.coins || 0) - gift.price);
-  sender.remainingSeconds = Math.max(0, (sender.remainingSeconds || 0) - gift.price);
-
-  // إضافة نفس القيمة بالكامل لرصيد البنت / المستلم
-  if (recipient.gender === 'female') {
-    recipient.earningsCoins = (recipient.earningsCoins || 0) + gift.price;
-    recipient.weekCoins = (recipient.weekCoins || 0) + gift.price;
-    recipient.maxCoins = Math.max(recipient.maxCoins || 0, recipient.weekCoins);
-  } else {
-    recipient.coins = (recipient.coins || 0) + gift.price;
-  }
-
-  const msg = {
-    id: 'GFT-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
-    recipientEmail: recipient.email,
-    recipientId: recipient.id,
-    senderId: sender.id,
-    senderEmail: sender.email,
-    senderName: sender.name,
-    senderAvatar: sender.avatarData || null,
-    senderVerified: !!sender.isVerified,
-    text: `أرسل لك هدية: ${gift.icon} ${gift.name} (+${gift.price} حبة)`,
-    type: 'gift',
-    gift: gift,
-    unread: true,
-    createdAt: new Date().toISOString()
-  };
-
-  db.messages = db.messages || [];
-  db.messages.push(msg);
-  saveDB(db);
-
-  sendToUser(recipient.id, { type: 'chat-gift', message: msg, gift });
-  res.json({ ok: true, gift, message: msg, user: sanitizeUser(sender) });
-});
-
-app.get('/api/messages', (req, res) => {
-  const db = loadDB();
-  const user = getUserByToken(req, db);
-  if (!user) return res.status(401).json({ error: 'غير مصرح' });
-
-  const inbox = (db.messages || []).filter(
-    m => m.recipientEmail === user.email || m.senderEmail === user.email
-  );
-  res.json({ messages: inbox });
+  res.json({ ok: true, message: msg });
 });
 
 app.post('/api/messages/read', (req, res) => {
