@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.railway.up.myappruya_production.twa",
+        "sha256_cert_fingerprints": ["71:7B:F8:66:57:31:53:29:F2:4F:5C:C9:F7:DC:18:33:4A:30:68:79:FC:B2:18:68:73:B6:72:7E:49:9C:23:1C"]
+      }
+    }]
