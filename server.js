@@ -40,6 +40,19 @@ const COIN_PACKAGES = [
 
 app.use(cors());
 app.use(express.json({ limit: '6mb' })); // يدعم رفع صور الملف الشخصي (Base64)
+
+// خدمة Digital Asset Links الخاصة بـ TWA مع ترويسة JSON صريحة وبدون إعادة توجيه
+app.use(
+  '/.well-known',
+  express.static(path.join(__dirname, '.well-known'), {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('assetlinks.json')) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+    }
+  })
+);
+
 app.use(express.static(__dirname));
 
 // -------------------- قاعدة بيانات دائمة في ملف JSON --------------------
@@ -160,12 +173,9 @@ app.post('/api/auth/login', (req, res) => {
   res.json({ token, user: sanitizeUser(found) });
 });
 
-
-
 app.get('/api/auth/google/config', (_req, res) => {
   res.json({ clientId: process.env.GOOGLE_CLIENT_ID || '' });
 });
-
 
 function verifyGoogleIdToken(idToken) {
   return new Promise((resolve, reject) => {
@@ -358,7 +368,6 @@ app.get('/api/me', (req, res) => {
   res.json({ user: sanitizeUser(user) });
 });
 
-// تحديث صورة الملف الشخصي والاسم للولد أو البنت
 app.post('/api/profile/update', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
@@ -377,7 +386,6 @@ app.post('/api/profile/update', (req, res) => {
   saveDB(db);
   res.json({ user: sanitizeUser(user), message: 'تم تحديث الملف الشخصي بنجاح' });
 });
-
 
 // -------------------- نقاط API: جلب المستخدمين الحقيقيين (عكس الجنس) --------------------
 app.get('/api/rtc/config', (_req, res) => {
@@ -437,7 +445,6 @@ app.get('/api/users/directory', (req, res) => {
       };
     });
 
-  // المتصلون الآن أولاً، ثم الأحدث
   users.sort((a, b) => {
     if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
     return new Date(b.createdAt) - new Date(a.createdAt);
@@ -450,7 +457,6 @@ app.get('/api/packages', (_req, res) => {
   res.json({ packages: COIN_PACKAGES, rates: RATES, coinsPerUsd: COINS_PER_USD });
 });
 
-// إنشاء طلب دفع (Webhook-ready)
 app.post('/api/payments/create-order', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
@@ -476,7 +482,6 @@ app.post('/api/payments/create-order', (req, res) => {
   res.json({ order });
 });
 
-// تأكيد الدفع (يُستبدل لاحقاً بـ Webhook حقيقي من بوابة الدفع)
 app.post('/api/payments/confirm', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
@@ -499,7 +504,6 @@ app.post('/api/payments/confirm', (req, res) => {
   res.json({ order, user: sanitizeUser(user) });
 });
 
-// مكافأة الدعوة
 app.post('/api/rewards/invite', (req, res) => {
   const db = loadDB();
   const user = getUserByToken(req, db);
@@ -594,11 +598,11 @@ app.post('/api/withdraw/request', (req, res) => {
   res.json({ withdrawal, user: sanitizeUser(user) });
 });
 
-// -------------------- خادم WebSocket للاتصال الحقيقي (إشعارات المكالمات + WebRTC Signaling) --------------------
+// -------------------- خادم WebSocket --------------------
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
-const userSockets = new Map(); // userId -> Set of sockets
-const rooms = new Map(); // roomId -> Set of sockets
+const userSockets = new Map();
+const rooms = new Map();
 
 function sendToUser(targetUserId, payload) {
   const set = userSockets.get(String(targetUserId));
@@ -732,9 +736,7 @@ wss.on('connection', (ws) => {
   });
 });
 
-
-
-// -------------------- نقاط API: الرسائل والرسائل الترحيبية --------------------
+// -------------------- نقاط API: الرسائل --------------------
 const WELCOME_GREETINGS = [
   'أهلاً بك! نورت التطبيق ✨',
   'مرحباً، كيف حالك اليوم؟',
@@ -797,7 +799,7 @@ app.post('/api/messages/read', (req, res) => {
   res.json({ ok: true });
 });
 
-// -------------------- لوحة الإدارة (Admin API & Route) --------------------
+// -------------------- لوحة الإدارة --------------------
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASS = process.env.ADMIN_PASS || 'ruya123';
 const adminSessions = new Set();
