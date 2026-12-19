@@ -921,6 +921,9 @@ let pendingPackage = null;
 let selectedPayMethod = 'بطاقة بنكية';
 let callMode = 'private';
 let callSessionEarned = 0;
+let callSyncedSecs = 0;
+let callPaidSecs = 0;
+let callUsedFreeMatch = false;
 let selectedWithdrawAmount = 12000;
 let matchTimer = null;
 let matchSearchInterval = null;
@@ -2166,7 +2169,11 @@ function connectPresenceSocket() {
         navigateTo('home');
       } else if (msg.type === 'call-ended') {
         showToast('أنهى الطرف الآخر المكالمة', 'info');
-        endCallCleanupOnly();
+        if (typeof finalizeCallSyncAndCleanup === 'function') {
+          finalizeCallSyncAndCleanup();
+        } else {
+          endCallCleanupOnly();
+        }
         navigateTo('home');
       } else if (msg.type === 'call-accepted') {
         const avBoxAcc = document.getElementById('remote-partner-avatar-box');
@@ -2351,7 +2358,7 @@ function initiateCallWithUser(id, mode='private') {
     showToast(isFemale() ? 'لا يوجد شباب متاحين للاتصال حالياً' : 'لا توجد بنات متاحات للاتصال حالياً', 'warning');
     return;
   }
-  callMode = mode; callSessionEarned = 0; callElapsedSecs = 0; callPaidSecs = 0; callUsedFreeMatch = false; callStartTime = Date.now();
+  callMode = mode; callSessionEarned = 0; callSyncedSecs = 0; callElapsedSecs = 0; callPaidSecs = 0; callUsedFreeMatch = false; callStartTime = Date.now();
   startLiveCallSession(partner);
 }
 
@@ -2459,6 +2466,89 @@ function callTick() {
       }
     }
   }
+  if (isFemale() && backendOnline && authToken && (callElapsedSecs - callSyncedSecs) >= 10) {
+    const deltaSecs = callElapsedSecs - callSyncedSecs;
+    callSyncedSecs = callElapsedSecs;
+    apiFetch('/api/call/sync', {
+      method: 'POST',
+      body: JSON.stringify({
+        mode: callMode,
+        secondsElapsed: deltaSecs,
+        paidSeconds: 0,
+        usedFreeMatch: false
+      })
+    }).then((res) => {
+      if (res && res.user) {
+        const liveEarned = callSessionEarned;
+        currentUser = {
+          ...res.user,
+          earningsCoins: Math.max(Number(res.user.earningsCoins || 0), Number(currentUser.earningsCoins || 0)),
+          weekCoins: Math.max(Number(res.user.weekCoins || 0), Number(currentUser.weekCoins || 0))
+        };
+        callSessionEarned = liveEarned;
+        saveLocalFallback();
+      }
+    }).catch(() => {});
+  }
+  saveLocalFallback();
+}
+
+function flushCallSyncOnExit() {
+  if (!currentUser || !backendOnline || !authToken || !callInterval) return;
+  const deltaSecs = Math.max(0, callElapsedSecs - callSyncedSecs);
+  const deltaPaid = Math.max(0, callPaidSecs);
+  if (deltaSecs <= 0 && deltaPaid <= 0 && !callUsedFreeMatch) return;
+  callSyncedSecs = callElapsedSecs;
+  callPaidSecs = 0;
+  try {
+    fetch(`${API_BASE}/api/call/sync`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`
+      },
+      body: JSON.stringify({
+        mode: callMode,
+        secondsElapsed: deltaSecs,
+        paidSeconds: isFemale() ? 0 : deltaPaid,
+        usedFreeMatch: Boolean(callUsedFreeMatch)
+      })
+    }).catch(() => {});
+  } catch {}
+}
+
+window.addEventListener('pagehide', flushCallSyncOnExit);
+window.addEventListener('beforeunload', flushCallSyncOnExit);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushCallSyncOnExit();
+});
+
+async function finalizeCallSyncAndCleanup() {
+  const syncMode = callMode;
+  const syncSecs = Math.max(0, callElapsedSecs - callSyncedSecs);
+  const syncPaidSecs = typeof callPaidSecs === 'number' ? callPaidSecs : 0;
+  const syncUsedFree = Boolean(callUsedFreeMatch);
+  callSyncedSecs = callElapsedSecs;
+  callPaidSecs = 0;
+  callUsedFreeMatch = false;
+  endCallCleanupOnly();
+  if (backendOnline && authToken && (syncSecs > 0 || syncUsedFree || syncPaidSecs > 0)) {
+    try {
+      const res = await apiFetch('/api/call/sync', {
+        method: 'POST',
+        body: JSON.stringify({
+          mode: syncMode,
+          secondsElapsed: syncSecs,
+          paidSeconds: isFemale() ? 0 : syncPaidSecs,
+          usedFreeMatch: syncUsedFree
+        })
+      });
+      if (res && res.user) {
+        currentUser = res.user;
+      }
+    } catch {}
+  }
   saveLocalFallback();
 }
 
@@ -2470,28 +2560,7 @@ async function endCallManually(outOfCoins = false) {
       roomId: activeCallRoomId || ''
     }));
   }
-  const syncMode = callMode;
-  const syncSecs = callElapsedSecs;
-  const syncPaidSecs = typeof callPaidSecs === 'number' ? callPaidSecs : 0;
-  const syncUsedFree = Boolean(callUsedFreeMatch);
-  callPaidSecs = 0;
-  callUsedFreeMatch = false;
-  endCallCleanupOnly();
-  if (backendOnline && authToken && (syncSecs > 0 || syncUsedFree)) {
-    try {
-      const res = await apiFetch('/api/call/sync', {
-        method: 'POST',
-        body: JSON.stringify({
-          mode: syncMode,
-          secondsElapsed: syncSecs,
-          paidSeconds: isFemale() ? 0 : syncPaidSecs,
-          usedFreeMatch: syncUsedFree
-        })
-      });
-      currentUser = res.user;
-    } catch {}
-  }
-  saveLocalFallback();
+  await finalizeCallSyncAndCleanup();
   if (outOfCoins) {
     showToast('انتهى رصيد الكوينات! تم إنهاء المكالمة تلقائياً.', 'error');
     navigateTo('packages');
