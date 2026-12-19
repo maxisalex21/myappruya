@@ -329,7 +329,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <!-- ============ 3. شاشة المكالمة الحقيقية 480p ============ -->
 <section id="screen-call" class="hidden flex-1 flex flex-col bg-pink-950 text-white relative overflow-hidden">
 <div id="remote-partner-stage" class="absolute inset-0 flex flex-col items-center justify-center">
-<video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
+<video id="remote-video" autoplay playsinline webkit-playsinline class="hidden absolute inset-0 w-full h-full object-cover z-0"></video>
 <div class="call-wave absolute w-64 h-64 rounded-full bg-pink-500/20"></div>
 <div class="call-wave absolute w-48 h-48 rounded-full bg-rose-400/20" style="animation-delay:.7s"></div>
 <div id="remote-partner-avatar-box" class="relative z-10 w-36 h-36 rounded-full overflow-hidden border-4 border-pink-200/35 shadow-2xl"></div>
@@ -2220,11 +2220,53 @@ async function ensurePeerConnection(remoteUserId) {
   }
   peerConnection.ontrack = (event) => {
     const remoteVideo = document.getElementById('remote-video');
-    if (remoteVideo && event.streams && event.streams[0]) {
-      remoteVideo.srcObject = event.streams[0];
+    if (!remoteVideo) return;
+
+    let stream = (event.streams && event.streams[0]) ? event.streams[0] : null;
+    if (!stream && event.track) {
+      if (remoteVideo.srcObject instanceof MediaStream) {
+        stream = remoteVideo.srcObject;
+        if (!stream.getTracks().some(t => t.id === event.track.id)) {
+          stream.addTrack(event.track);
+        }
+      } else {
+        stream = new MediaStream([event.track]);
+      }
+    }
+
+    if (stream) {
+      if (remoteVideo.srcObject !== stream) {
+        remoteVideo.srcObject = stream;
+      }
       remoteVideo.classList.remove('hidden');
+      remoteVideo.style.display = 'block';
+      remoteVideo.playsInline = true;
+      remoteVideo.setAttribute('playsinline', '');
+      remoteVideo.setAttribute('webkit-playsinline', '');
       remoteVideo.muted = false;
-      remoteVideo.play().catch(() => {});
+
+      const tryPlay = () => {
+        const p = remoteVideo.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            remoteVideo.muted = true;
+            const p2 = remoteVideo.play();
+            if (p2 && typeof p2.then === 'function') {
+              p2.then(() => {
+                setTimeout(() => { remoteVideo.muted = false; }, 350);
+              }).catch(() => {});
+            }
+          });
+        }
+      };
+
+      tryPlay();
+      remoteVideo.onloadedmetadata = tryPlay;
+      remoteVideo.oncanplay = tryPlay;
+      if (event.track) {
+        event.track.onunmute = () => { tryPlay(); };
+      }
+
       const avBox = document.getElementById('remote-partner-avatar-box');
       const metaBox = document.getElementById('remote-partner-meta');
       if (avBox) avBox.classList.add('hidden');
@@ -2361,12 +2403,13 @@ function endCallCleanupOnly() {
   if (ws) { try { ws.close(); } catch {} ws = null; }
   activeCallPartnerId = null;
   activeCallRoomId = null;
+  isCallInitiator = false;
 }
 
 
 function initiateCallWithUser(id, mode='private') {
   if (!currentUser) return;
-  if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>=0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
+  if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
     showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
   const partner = BROADCASTERS.find(b => String(b.id)===String(id)) || BROADCASTERS[0];
