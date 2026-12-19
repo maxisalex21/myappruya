@@ -550,7 +550,6 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   <span class="text-[10px] font-bold text-pink-700 mb-1.5">اضغط على الصورة لتغييرها (للولد والبنت)</span>
   <div class="flex items-center gap-1.5">
     <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
-    <button type="button" onclick="openEditNameModal()" title="تعديل الاسم" class="w-6 h-6 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 text-[11px] flex items-center justify-center border border-pink-200 transition">✏️</button>
     <span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
   </div>
   <p id="profile-user-email" class="text-xs text-pink-600">user@example.com</p>
@@ -713,30 +712,9 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
     <div id="chat-thread-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-pink-50/70"></div>
 
-    <!-- لوحة الهدايا داخل المحادثة (صفحتان مطابقة تماماً) -->
-    <div id="chat-gift-panel" class="hidden bg-gradient-to-b from-blue-950 via-indigo-950 to-slate-950 border-t border-pink-400/40 p-3 text-white shrink-0">
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-black text-amber-300">🎁 أرسل هدية</span>
-          <span class="text-[10px] bg-white/10 px-2 py-0.5 rounded-full font-bold text-amber-200">رصيدك: <span id="gift-panel-balance">0</span> 🪙</span>
-        </div>
-        <button type="button" onclick="toggleGiftPanel(false)" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-xs font-black flex items-center justify-center">✕</button>
-      </div>
-      <div id="gift-panel-grid" class="grid grid-cols-4 gap-2"></div>
-      <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-white/10">
-        <button type="button" onclick="closeChatThread();navigateTo('packages');" class="text-[11px] font-extrabold text-amber-400 hover:text-amber-300">متجر كوينزاتي ←</button>
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="gift-page-dot-1" onclick="renderGiftPage(1)" class="w-2.5 h-2.5 rounded-full bg-white transition"></button>
-          <button type="button" id="gift-page-dot-2" onclick="renderGiftPage(2)" class="w-2.5 h-2.5 rounded-full bg-white/35 transition"></button>
-        </div>
-        <span class="text-[10px] text-amber-300 font-bold" id="gift-page-label">1 / 2</span>
-      </div>
-    </div>
-
     <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-pink-200 bg-pink-50 flex items-center gap-2 shrink-0">
-      <button type="button" onclick="toggleGiftPanel()" title="إرسال هدية" class="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-500 to-amber-400 text-white flex items-center justify-center text-base shadow shrink-0 active:scale-95 transition">🎁</button>
       <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-white border border-pink-200 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400">
-      <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full shrink-0">إرسال</button>
+      <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full">إرسال</button>
     </form>
   </div>
 
@@ -835,22 +813,6 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
     <p id="google-setup-warning" class="hidden text-[10px] bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-2.5 leading-relaxed text-right">
       لتفعيل قائمة حسابات Google الحقيقية من الجهاز، أضف متغير البيئة <b>GOOGLE_CLIENT_ID</b> في إعدادات الاستضافة (مثل Railway) أو ضعه مباشرة داخل متغير <b>GOOGLE_CLIENT_ID</b> في ملف <b>index.html</b>.
     </p>
-  </div>
-</div>
-
-
-<!-- نافذة تعديل الاسم للولد والبنت -->
-<div id="edit-name-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-  <div class="bg-white w-full max-w-[320px] rounded-3xl p-5 shadow-2xl border border-pink-200 space-y-3">
-    <div class="flex justify-between items-center border-b border-pink-100 pb-2">
-      <h3 class="font-black text-sm text-pink-950">✏️ تعديل الاسم</h3>
-      <button type="button" onclick="closeEditNameModal()" class="text-pink-400 hover:text-pink-800 font-black text-lg px-2">✕</button>
-    </div>
-    <input type="text" id="edit-name-input" placeholder="اكتب اسمك الجديد..." maxlength="24" class="w-full bg-pink-50/70 border border-pink-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-pink-500">
-    <div class="grid grid-cols-2 gap-2 pt-1">
-      <button type="button" onclick="closeEditNameModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">إلغاء</button>
-      <button type="button" onclick="saveEditedName()" class="py-2.5 rounded-xl bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black shadow">حفظ الاسم</button>
-    </div>
   </div>
 </div>
 
@@ -1107,15 +1069,23 @@ async function seedWelcomeMessages(isNewMaleSignup = false) {
     return;
   }
 
-  if (backendOnline && authToken && (isNewMaleSignup || currentUser.isNewMaleSignup)) {
+  if (backendOnline && authToken) {
     try {
       const res = await apiFetch('/api/messages');
-      girlThreads = buildWelcomeThreadsFromList(res.messages || []);
-    } catch {
-      girlThreads = [];
-    }
-  } else if (!isNewMaleSignup && !currentUser.isNewMaleSignup) {
-    girlThreads = [];
+      const serverThreads = buildWelcomeThreadsFromList(res.messages || []);
+      if (serverThreads.length > 0) {
+        const existingMap = new Map(girlThreads.map(t => [t.id, t]));
+        girlThreads = serverThreads.map(st => {
+          const prev = existingMap.get(st.id);
+          if (prev && Array.isArray(prev.messages) && prev.messages.length > 1) {
+            return { ...st, messages: prev.messages, unread: prev.unread };
+          }
+          return st;
+        });
+      } else if (isNewMaleSignup || currentUser.isNewMaleSignup) {
+        girlThreads = [];
+      }
+    } catch {}
   }
   updateUnreadBadges();
 }
@@ -1151,8 +1121,12 @@ function switchMessagesTab(tab) {
   }
 }
 
-async function renderMessagesList() {
-  await seedWelcomeMessages(false);
+async function renderMessagesList(syncFromServer = false) {
+  if (syncFromServer) {
+    await seedWelcomeMessages(false);
+  } else {
+    updateUnreadBadges();
+  }
   const container = document.getElementById('messages-list-container');
   if (!container) return;
 
@@ -1191,16 +1165,32 @@ async function renderMessagesList() {
 }
 
 function openChatThread(threadId) {
+  let thread = null;
   if (threadId === 'team_ruya') {
-    activeThreadId = girlThreads[0]?.id || null;
+    thread = girlThreads[0] || {
+      id: 'team_ruya_support',
+      name: 'فريق Ruya رؤيا',
+      time: new Date().toTimeString().slice(0, 5),
+      unread: 0,
+      svg: '<div class="w-full h-full bg-gradient-to-tr from-[#ec4899] to-rose-500 text-white flex items-center justify-center font-black">R</div>',
+      messages: [{ from: 'girl', text: 'أهلاً بك في Ruya رؤيا! يمكنك مراسلتنا هنا أو فتح أي محادثة من القائمة.', time: new Date().toTimeString().slice(0, 5) }]
+    };
+    if (!girlThreads.some(t => t.id === thread.id)) girlThreads.unshift(thread);
+    activeThreadId = thread.id;
   } else {
     activeThreadId = threadId;
+    thread = girlThreads.find(t => t.id === activeThreadId);
   }
-  const thread = girlThreads.find(t => t.id === activeThreadId);
-  if (!thread) return;
+  if (!thread) {
+    showToast('لا توجد محادثة متاحة حالياً', 'warning');
+    return;
+  }
   thread.unread = 0;
-  updateUnreadBadges();
-  renderMessagesList();
+  renderMessagesList(false);
+
+  if (backendOnline && authToken && !String(thread.id).startsWith('team_ruya')) {
+    apiFetch('/api/messages/read', { method: 'POST', body: JSON.stringify({ messageId: thread.id }) }).catch(() => {});
+  }
 
   document.getElementById('chat-thread-avatar').innerHTML = thread.svg;
   document.getElementById('chat-thread-name').textContent = thread.name;
@@ -1212,6 +1202,8 @@ function openChatThread(threadId) {
       </div>
     </div>
   `).join('');
+  const box = document.getElementById('chat-thread-messages');
+  if (box) box.scrollTop = box.scrollHeight;
   document.getElementById('chat-thread-drawer').classList.remove('hidden');
 }
 
@@ -1220,7 +1212,7 @@ function closeChatThread() {
   activeThreadId = null;
 }
 
-function sendChatMessage(e) {
+async function sendChatMessage(e) {
   e.preventDefault();
   const input = document.getElementById('chat-message-input');
   const txt = (input.value || '').trim();
@@ -1232,6 +1224,15 @@ function sendChatMessage(e) {
   thread.messages.push({ from: 'user', text: txt, time: nowStr });
   input.value = '';
   openChatThread(thread.id);
+
+  if (backendOnline && authToken) {
+    try {
+      await apiFetch('/api/messages/send', {
+        method: 'POST',
+        body: JSON.stringify({ threadId: thread.id, text: txt })
+      });
+    } catch {}
+  }
 
   setTimeout(() => {
     const replies = ['هلا بيك نورت 💖', 'متواجدة هسه تحب نتصل؟', 'أهلاً فيك يا غالي ✨'];
@@ -1268,7 +1269,7 @@ function navigateTo(screen) {
   } else if (screen === 'profile' || screen === 'earnings' || screen === 'withdraw') {
     updateBalanceDisplays();
     if (screen === 'withdraw') renderWithdrawAmounts();
-  } else if (screen === 'match') { updateBalanceDisplays(); fetchRealDirectoryUsers().then(() => renderMatchRadar()); } else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(); }
+  } else if (screen === 'match') { updateBalanceDisplays(); fetchRealDirectoryUsers().then(() => renderMatchRadar()); } else if (screen === 'messages') { updateBalanceDisplays(); renderMessagesList(true); }
 }
 
 // ==================== قراءة وتغيير صورة الملف الشخصي ====================
@@ -2053,47 +2054,36 @@ function openProfileModal(id) {
   profileModalPerson = p;
   document.getElementById('girl-profile-modal-content').innerHTML = `
     <div class="relative h-48 shrink-0"><div class="w-full h-full">${p.svg}</div><div class="absolute inset-0 card-gradient-overlay"></div><button onclick="closeProfileModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 text-white font-black">✕</button><div class="absolute bottom-3 right-3 text-white font-black text-lg">${p.name} • ${p.flag}</div></div>
-    <div class="p-4">
-      <div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center">
-        <span class="text-xs font-black text-pink-950">سعر الاتصال الخاص (480p)</span>
-        <span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="startChatFromProfile()" class="bg-white hover:bg-pink-100 border-2 border-pink-500 text-pink-700 font-black py-3.5 rounded-2xl text-sm flex items-center justify-center gap-1.5 transition">
-          <span>💬</span><span>مراسلة</span>
-        </button>
-        <button onclick="startCallFromProfile()" class="bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm flex items-center justify-center gap-1.5 shadow-md transition">
-          <span>📹</span><span>بدء اتصال</span>
-        </button>
-      </div>
-    </div>`;
+    <div class="p-4"><div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-pink-950">سعر الاتصال الخاص (480p)</span><span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span></div>
+    <div class="grid grid-cols-2 gap-2">
+  <button onclick="messageProfilePerson()" class="w-full bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300 font-black py-3.5 rounded-2xl text-sm">مراسلة 💬</button>
+  <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button>
+</div></div>`;
   document.getElementById('girl-profile-modal').classList.remove('hidden');
 }
+function closeProfileModal() { document.getElementById('girl-profile-modal').classList.add('hidden'); }
 
-function startChatFromProfile() {
+function messageProfilePerson() {
   const p = profileModalPerson;
   closeProfileModal();
   if (!p) return;
-  let existing = girlThreads.find(t => String(t.partnerId || t.id) === String(p.id));
-  if (!existing) {
-    existing = {
+  let thread = girlThreads.find(t => String(t.id) === String(p.id) || t.name === p.name);
+  if (!thread) {
+    thread = {
       id: String(p.id),
-      partnerId: String(p.id),
       name: p.name,
       level: p.isVerified ? 'موثقة' : null,
       time: new Date().toTimeString().slice(0, 5),
       unread: 0,
-      welcomeText: 'ابدأ المحادثة الآن',
-      avatarData: p.avatarData || null,
       svg: p.svg,
-      messages: []
+      messages: [{ from: 'girl', text: `أهلاً بك! يسعدني تواصلك ✨`, time: new Date().toTimeString().slice(0, 5) }]
     };
-    girlThreads.unshift(existing);
+    girlThreads.unshift(thread);
   }
   navigateTo('messages');
-  setTimeout(() => openChatThread(existing.id), 100);
+  setTimeout(() => openChatThread(thread.id), 90);
 }
-function closeProfileModal() { document.getElementById('girl-profile-modal').classList.add('hidden'); }
+
 function startCallFromProfile() { const id = profileModalPerson?.id; closeProfileModal(); if (id) initiateCallWithUser(id, 'private'); }
 
 function renderMatchRadar() {
@@ -2834,153 +2824,6 @@ async function submitWithdraw() {
   updateUnreadBadges();
   navigateTo('auth');
 })();
-
-// ==================== تعديل الاسم للولد والبنت ====================
-function openEditNameModal() {
-  if (!currentUser) return;
-  const input = document.getElementById('edit-name-input');
-  if (input) input.value = currentUser.name || '';
-  document.getElementById('edit-name-modal').classList.remove('hidden');
-}
-
-function closeEditNameModal() {
-  document.getElementById('edit-name-modal').classList.add('hidden');
-}
-
-async function saveEditedName() {
-  if (!currentUser) return;
-  const newName = (document.getElementById('edit-name-input').value || '').trim();
-  if (newName.length < 2) {
-    showToast('الاسم يجب أن لا يقل عن حرفين', 'warning');
-    return;
-  }
-  currentUser.name = newName;
-  saveLocalFallback();
-  if (backendOnline && authToken) {
-    try {
-      const res = await apiFetch('/api/profile/update', {
-        method: 'POST',
-        body: JSON.stringify({ name: newName })
-      });
-      if (res && res.user) {
-        currentUser = res.user;
-        saveLocalFallback();
-      }
-    } catch (err) {
-      showToast(err.message, 'error');
-      return;
-    }
-  }
-  closeEditNameModal();
-  showToast('تم تغيير الاسم بنجاح!', 'success');
-}
-
-// ==================== نظام الهدايا داخل الرسائل ====================
-const RUYA_GIFTS = [
-  // الصفحة 1
-  { id: 'bouquet', name: 'باقة الورد', icon: '💐', price: 499, page: 1 },
-  { id: 'teddy', name: 'الدب', icon: '🧸', price: 39, page: 1 },
-  { id: 'mic', name: 'المايك', icon: '🎤', price: 19, page: 1 },
-  { id: 'finger_heart', name: 'قلب اليد', icon: '🫰', price: 10, page: 1 },
-  { id: 'castle', name: 'القلعة', icon: '🏰', price: 4000, page: 1 },
-  { id: 'shoe', name: 'الحذاء', icon: '👠', price: 299, page: 1 },
-  { id: 'pink_heart', name: 'القلب الوردي', icon: '💗', price: 99, page: 1 },
-  { id: 'cake', name: 'الكيكة', icon: '🎂', price: 59, page: 1 },
-  // الصفحة 2
-  { id: 'bag', name: 'الحقيبة', icon: '👛', price: 599, page: 2 },
-  { id: 'ring', name: 'الخاتم', icon: '💍', price: 199, page: 2 },
-  { id: 'lipstick', name: 'أحمر الشفاه', icon: '💄', price: 139, page: 2 },
-  { id: 'white_flower', name: 'الوردة البيضاء', icon: '🌸', price: 29, page: 2 },
-  { id: 'yacht', name: 'اليخت', icon: '🛳️', price: 14000, page: 2 },
-  { id: 'necklace', name: 'العقد', icon: '📿', price: 2000, page: 2 },
-  { id: 'car', name: 'السيارة', icon: '🏎️', price: 600, page: 2 },
-  { id: 'rocket', name: 'الصاروخ', icon: '🚀', price: 399, page: 2 }
-];
-let currentGiftPage = 1;
-
-function toggleGiftPanel(forceState) {
-  const panel = document.getElementById('chat-gift-panel');
-  if (!panel) return;
-  const show = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !show);
-  if (show) {
-    const balEl = document.getElementById('gift-panel-balance');
-    if (balEl && currentUser) balEl.textContent = Math.floor(currentUser.coins || 0);
-    renderGiftPage(currentGiftPage);
-  }
-}
-
-function renderGiftPage(page) {
-  currentGiftPage = page === 2 ? 2 : 1;
-  const grid = document.getElementById('gift-panel-grid');
-  if (!grid) return;
-  const items = RUYA_GIFTS.filter(g => g.page === currentGiftPage);
-  grid.innerHTML = items.map(g => `
-    <button type="button" onclick="sendGiftInChat('${g.id}')" class="bg-white/10 hover:bg-white/20 border border-white/10 rounded-2xl p-2 flex flex-col items-center justify-center gap-1 transition active:scale-95">
-      <span class="text-2xl leading-none">${g.icon}</span>
-      <span class="text-[9px] font-bold text-pink-100 truncate w-full text-center">${g.name}</span>
-      <span class="text-[10px] font-black text-amber-300 flex items-center gap-0.5">🪙 ${g.price}</span>
-    </button>
-  `).join('');
-  document.getElementById('gift-page-dot-1').className = currentGiftPage === 1 ? 'w-2.5 h-2.5 rounded-full bg-white transition' : 'w-2.5 h-2.5 rounded-full bg-white/35 transition';
-  document.getElementById('gift-page-dot-2').className = currentGiftPage === 2 ? 'w-2.5 h-2.5 rounded-full bg-white transition' : 'w-2.5 h-2.5 rounded-full bg-white/35 transition';
-  const lbl = document.getElementById('gift-page-label');
-  if (lbl) lbl.textContent = `${currentGiftPage} / 2`;
-}
-
-async function sendGiftInChat(giftId) {
-  if (!currentUser || !activeThreadId) return;
-  const gift = RUYA_GIFTS.find(g => g.id === giftId);
-  if (!gift) return;
-  const thread = girlThreads.find(t => t.id === activeThreadId);
-  if (!thread) return;
-
-  if ((currentUser.coins || 0) < gift.price) {
-    showToast(`رصيدك غير كافٍ لإرسال ${gift.name} (${gift.price} كوين)`, 'warning');
-    return;
-  }
-
-  const recipientId = thread.partnerId || thread.id;
-  if (backendOnline && authToken) {
-    try {
-      const res = await apiFetch('/api/messages/send-gift', {
-        method: 'POST',
-        body: JSON.stringify({ recipientId, giftId })
-      });
-      if (res && res.user) {
-        currentUser = res.user;
-        saveLocalFallback();
-      }
-      const nowStr = new Date().toTimeString().slice(0, 5);
-      thread.messages.push({
-        from: 'user',
-        text: `🎁 أرسلت ${gift.icon} ${gift.name} (+${gift.price} حبة)`,
-        time: nowStr
-      });
-      toggleGiftPanel(false);
-      openChatThread(thread.id);
-      showToast(`تم إرسال ${gift.name} بنجاح!`, 'success');
-      return;
-    } catch (err) {
-      showToast(err.message, 'error');
-      return;
-    }
-  }
-
-  // Fallback offline
-  currentUser.coins = Math.max(0, (currentUser.coins || 0) - gift.price);
-  saveLocalFallback();
-  const nowStr = new Date().toTimeString().slice(0, 5);
-  thread.messages.push({
-    from: 'user',
-    text: `🎁 أرسلت ${gift.icon} ${gift.name} (+${gift.price} حبة)`,
-    time: nowStr
-  });
-  toggleGiftPanel(false);
-  openChatThread(thread.id);
-  showToast(`تم إرسال ${gift.name}`, 'success');
-}
-
 </script>
 <script>
   if ("serviceWorker" in navigator) {
