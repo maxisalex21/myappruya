@@ -2712,6 +2712,7 @@ async function acceptIncomingCall() {
   callElapsedSecs = 0;
   callStartTime = Date.now();
 
+  await startLiveCallSession(partner, { skipInvite: true });
   if (presenceWs && presenceWs.readyState === WebSocket.OPEN && activeCallPartnerId) {
     presenceWs.send(JSON.stringify({
       type: 'call-accept',
@@ -2719,7 +2720,6 @@ async function acceptIncomingCall() {
       roomId: activeCallRoomId
     }));
   }
-  await startLiveCallSession(partner, { skipInvite: true });
 }
 
 function rejectIncomingCall() {
@@ -3080,6 +3080,11 @@ async function flipCamera() {
 
     if (fxSourceVideo) {
       fxSourceVideo.srcObject = new MediaStream([newVideoTrack]);
+      await new Promise(resolve => {
+        const done = () => resolve();
+        fxSourceVideo.onloadedmetadata = done;
+        setTimeout(done, 250);
+      });
       try { await fxSourceVideo.play(); } catch {}
     }
 
@@ -3137,35 +3142,48 @@ let fxProcessedStream = null;
 let rawCameraStream = null;
 
 function getOutgoingVideoTrack() {
-  if (fxProcessedStream) {
+  if (activeCallEffect && activeCallEffect !== 'none' && fxProcessedStream) {
     const tracks = fxProcessedStream.getVideoTracks();
-    if (tracks && tracks.length) return tracks[0];
+    if (tracks && tracks.length && tracks[0].readyState === 'live') return tracks[0];
   }
   if (localStream) {
     const tracks = localStream.getVideoTracks();
     if (tracks && tracks.length) return tracks[0];
   }
+  if (fxProcessedStream) {
+    const tracks = fxProcessedStream.getVideoTracks();
+    if (tracks && tracks.length) return tracks[0];
+  }
   return null;
+}
+
+function getVideoSender(pc) {
+  if (!pc) return null;
+  const transceiver = pc.getTransceivers().find(
+    t => t.receiver && t.receiver.track && t.receiver.track.kind === 'video'
+  );
+  if (transceiver && transceiver.sender) return transceiver.sender;
+  return pc.getSenders().find(s => s.track && s.track.kind === 'video') || null;
 }
 
 async function replaceOutgoingVideoTrackInPeerConnection(newTrack) {
   if (!peerConnection || !newTrack) return;
   try {
-    let sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
-    if (!sender) {
-      const videoTransceiver = peerConnection.getTransceivers().find(
-        t => t.receiver && t.receiver.track && t.receiver.track.kind === 'video'
-      );
-      if (videoTransceiver && videoTransceiver.sender) {
-        sender = videoTransceiver.sender;
-      }
-    }
+    const sender = getVideoSender(peerConnection);
     if (sender && typeof sender.replaceTrack === 'function') {
       await sender.replaceTrack(newTrack);
+      // تأكيد تفعيل الإرسال وتحديث الترميز إن لزم
+      if (sender.track !== newTrack) {
+        try { await sender.replaceTrack(newTrack); } catch {}
+      }
       return;
     }
     peerConnection.addTrack(newTrack, fxProcessedStream || localStream || new MediaStream([newTrack]));
-  } catch {}
+  } catch (err) {
+    try {
+      peerConnection.addTrack(newTrack, fxProcessedStream || localStream || new MediaStream([newTrack]));
+    } catch {}
+  }
 }
 
 function stopCallEffectsPipeline() {
@@ -3511,6 +3529,11 @@ async function ensureEffectsCompositor() {
     fxSourceVideo.muted = true;
     fxSourceVideo.playsInline = true;
     fxSourceVideo.srcObject = new MediaStream([baseVideoTrack]);
+    await new Promise(resolve => {
+      const done = () => resolve();
+      fxSourceVideo.onloadedmetadata = done;
+      setTimeout(done, 250);
+    });
     try { await fxSourceVideo.play(); } catch {}
   } else {
     const curTracks = (fxSourceVideo.srcObject && fxSourceVideo.srcObject.getVideoTracks) ? fxSourceVideo.srcObject.getVideoTracks() : [];
@@ -3603,7 +3626,15 @@ async function selectCallEffect(fx) {
       if (fallbackEl) fallbackEl.classList.add('hidden');
     }
     const rawTrack = localStream && localStream.getVideoTracks()[0];
-    if (rawTrack) await replaceOutgoingVideoTrackInPeerConnection(rawTrack);
+    if (rawTrack) {
+      await replaceOutgoingVideoTrackInPeerConnection(rawTrack);
+      if (peerConnection && activeCallPartnerId && peerConnection.signalingState === 'stable') {
+        const s = getVideoSender(peerConnection);
+        if (s && s.track !== rawTrack) {
+          try { await s.replaceTrack(rawTrack); } catch {}
+        }
+      }
+    }
     showToast('تم إيقاف الفلاتر والسنابات', 'info');
     return;
   }
