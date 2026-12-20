@@ -2982,6 +2982,63 @@ function toggleMic() { isMicMuted = !isMicMuted; if (localStream) localStream.ge
 let currentCameraFacingMode = 'user';
 let isFlippingCamera = false;
 
+async function pickCameraStream(facingMode) {
+  const constraintsList = [
+    {
+      video: {
+        facingMode: { exact: facingMode },
+        width: { ideal: 640, max: 854 },
+        height: { ideal: 480, max: 480 },
+        frameRate: { ideal: 24, max: 30 }
+      },
+      audio: false
+    },
+    {
+      video: {
+        facingMode: { ideal: facingMode },
+        width: { ideal: 640, max: 854 },
+        height: { ideal: 480, max: 480 }
+      },
+      audio: false
+    },
+    {
+      video: { facingMode: facingMode },
+      audio: false
+    }
+  ];
+
+  let lastErr = null;
+  for (const c of constraintsList) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(c);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  // Fallback عبر enumerateDevices للأجهزة التي لا تستجيب لـ facingMode في WebView
+  if (navigator.mediaDevices && typeof navigator.mediaDevices.enumerateDevices === 'function') {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      if (cams.length > 1) {
+        const currentTrack = localStream && localStream.getVideoTracks()[0];
+        const currentId = currentTrack && currentTrack.getSettings ? currentTrack.getSettings().deviceId : '';
+        const targetCam = cams.find(d => d.deviceId && d.deviceId !== currentId) || cams[0];
+        if (targetCam && targetCam.deviceId) {
+          return await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: targetCam.deviceId } },
+            audio: false
+          });
+        }
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('Camera switch failed');
+}
+
 async function flipCamera() {
   if (isFlippingCamera) return;
   isFlippingCamera = true;
@@ -2992,19 +3049,19 @@ async function flipCamera() {
       document.getElementById('local-video').classList.toggle('mirror-video', isMirrored);
       return;
     }
-    const newCamStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: nextFacing },
-        width: { ideal: 640, max: 854 },
-        height: { ideal: 480, max: 480 },
-        frameRate: { ideal: 24, max: 30 }
-      },
-      audio: false
+
+    // إيقاف المسار القديم قبل فتح الكاميرا الأخرى لتفادي قفل الكاميرا على أندرويد/WebView
+    const oldTracks = localStream ? localStream.getVideoTracks() : [];
+    oldTracks.forEach(t => {
+      try { t.stop(); } catch {}
     });
+    await new Promise(r => setTimeout(r, 120));
+
+    const newCamStream = await pickCameraStream(nextFacing);
     const newVideoTrack = newCamStream.getVideoTracks()[0];
     if (!newVideoTrack) {
       newCamStream.getTracks().forEach(t => t.stop());
-      return;
+      throw new Error('No video track');
     }
 
     currentCameraFacingMode = nextFacing;
@@ -3015,11 +3072,7 @@ async function flipCamera() {
     }
 
     if (localStream) {
-      const oldVideoTracks = localStream.getVideoTracks();
-      oldVideoTracks.forEach(t => {
-        localStream.removeTrack(t);
-        try { t.stop(); } catch {}
-      });
+      oldTracks.forEach(t => localStream.removeTrack(t));
       localStream.addTrack(newVideoTrack);
     } else {
       localStream = new MediaStream([newVideoTrack]);
@@ -3048,11 +3101,29 @@ async function flipCamera() {
 
     showToast(nextFacing === 'environment' ? 'تم التبديل إلى الكاميرا الخلفية' : 'تم التبديل إلى الكاميرا الأمامية', 'success');
   } catch (err) {
-    // احتياط في حال تعذر فتح الكاميرا الخلفية على جهاز معين
+    // محاولة إعادة تشغيل الكاميرا السابقة حتى لا تنقطع عند الطرف المقابل
+    try {
+      const fallbackStream = await pickCameraStream(currentCameraFacingMode);
+      const fbTrack = fallbackStream.getVideoTracks()[0];
+      if (fbTrack && localStream) {
+        localStream.getVideoTracks().forEach(t => localStream.removeTrack(t));
+        localStream.addTrack(fbTrack);
+        if (fxSourceVideo) {
+          fxSourceVideo.srcObject = new MediaStream([fbTrack]);
+          try { await fxSourceVideo.play(); } catch {}
+        }
+        const outTrack = (activeCallEffect && activeCallEffect !== 'none' && fxProcessedStream)
+          ? fxProcessedStream.getVideoTracks()[0]
+          : fbTrack;
+        if (outTrack) await replaceOutgoingVideoTrackInPeerConnection(outTrack);
+      }
+    } catch {}
+
     isMirrored = !isMirrored;
     const localVideoEl = document.getElementById('local-video');
     if (localVideoEl) localVideoEl.classList.toggle('mirror-video', isMirrored);
-    showToast('تعذر التبديل إلى الكاميرا الأخرى على هذا الجهاز', 'warning');
+    const reason = (err && (err.name || err.message)) ? ` (${err.name || err.message})` : '';
+    showToast(`تعذر التبديل إلى الكاميرا الأخرى على هذا الجهاز${reason}`, 'warning');
   } finally {
     isFlippingCamera = false;
   }
@@ -3094,11 +3165,6 @@ async function replaceOutgoingVideoTrackInPeerConnection(newTrack) {
       return;
     }
     peerConnection.addTrack(newTrack, fxProcessedStream || localStream || new MediaStream([newTrack]));
-    if (activeCallPartnerId && isCallInitiator) {
-      const offer = await peerConnection.createOffer();
-      await peerConnection.setLocalDescription(offer);
-      sendSignal(activeCallPartnerId, { sdp: peerConnection.localDescription });
-    }
   } catch {}
 }
 
@@ -3555,13 +3621,7 @@ async function selectCallEffect(fx) {
   const procTrack = procStream.getVideoTracks()[0];
   if (procTrack) {
     await replaceOutgoingVideoTrackInPeerConnection(procTrack);
-    if (activeCallPartnerId && peerConnection && peerConnection.signalingState === 'stable' && isCallInitiator) {
-      try {
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-        sendSignal(activeCallPartnerId, { sdp: peerConnection.localDescription });
-      } catch {}
-    }
+
   }
   try {
     if (window.RuyaNativeCallFX && typeof window.RuyaNativeCallFX.setEffect === 'function') {
