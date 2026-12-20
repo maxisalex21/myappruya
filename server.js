@@ -1157,6 +1157,7 @@ app.get('/api/messages', (req, res) => {
       senderId: m.senderId,
       senderName: m.senderName,
       text: m.text,
+      imageData: m.imageData || null,
       gift: m.gift || null,
       createdAt: m.createdAt,
       unread: Boolean(m.unread)
@@ -1186,10 +1187,11 @@ app.post('/api/messages/send', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { threadId, recipientId, recipientEmail, text, giftId, giftName, giftEmoji, giftCoins } = req.body || {};
-  const cleanText = String(text || '').trim();
+  const { threadId, recipientId, recipientEmail, text, imageData, giftId, giftName, giftEmoji, giftCoins } = req.body || {};
+  const cleanImage = (typeof imageData === 'string' && imageData.startsWith('data:image/')) ? imageData : null;
+  const cleanText = String(text || (cleanImage ? '[صورة]' : '')).trim();
   const targetKey = String(recipientId || threadId || recipientEmail || '').trim();
-  if (!cleanText) return res.status(400).json({ error: 'النص مطلوب' });
+  if (!cleanText && !cleanImage) return res.status(400).json({ error: 'النص أو الصورة مطلوبة' });
 
   // Find recipient user in DB by id or email
   const recipient = (db.users || []).find(u =>
@@ -1234,6 +1236,7 @@ app.post('/api/messages/send', (req, res) => {
     recipientEmail: recipient ? recipient.email : (recipientEmail || targetKey),
     recipientName: recipient ? recipient.name : 'مستخدم',
     text: cleanText,
+    imageData: cleanImage,
     gift: giftObj,
     unread: true,
     createdAt: new Date().toISOString()
