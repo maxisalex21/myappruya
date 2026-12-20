@@ -788,6 +788,28 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   </div>
 </div>
 
+
+<!-- نافذة تعديل الاسم (بتصميم التطبيق) -->
+<div id="edit-name-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-pink-50 w-full max-w-[330px] rounded-3xl p-5 shadow-2xl border border-pink-200 space-y-3.5">
+    <div class="flex items-center justify-between border-b border-pink-200 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full bg-pink-100 text-pink-700 flex items-center justify-center text-sm">✏️</span>
+        <h3 class="text-sm font-black text-pink-950">تعديل الاسم</h3>
+      </div>
+      <button type="button" onclick="closeEditNameModal()" class="w-7 h-7 rounded-full bg-white border border-pink-200 text-pink-800 font-black text-xs flex items-center justify-center hover:bg-pink-100">✕</button>
+    </div>
+    <div>
+      <label class="block text-[11px] font-bold text-pink-800 mb-1.5">أدخل الاسم الجديد:</label>
+      <input type="text" id="input-edit-profile-name" maxlength="40" placeholder="اكتب اسمك هنا..." class="w-full bg-white border-2 border-pink-200 focus:border-pink-500 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-pink-950 focus:outline-none transition">
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 pt-1">
+      <button type="button" onclick="closeEditNameModal()" class="py-2.5 rounded-2xl bg-white border border-pink-200 text-pink-800 font-extrabold text-xs hover:bg-pink-100 transition">إلغاء</button>
+      <button type="button" onclick="saveProfileName()" class="py-2.5 rounded-2xl bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black text-xs shadow-md active:scale-[.98] transition">حفظ الاسم</button>
+    </div>
+  </div>
+</div>
+
 <!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div class="bg-pink-50 w-full rounded-3xl p-5 shadow-2xl border border-pink-200">
@@ -1089,7 +1111,7 @@ function buildWelcomeThreadsFromList(msgs) {
 }
 
 async function seedWelcomeMessages(isNewMaleSignup = false) {
-  if (!currentUser || isFemale()) {
+  if (!currentUser) {
     girlThreads = [];
     updateUnreadBadges();
     return;
@@ -1138,7 +1160,7 @@ async function seedWelcomeMessages(isNewMaleSignup = false) {
 }
 
 function updateUnreadBadges() {
-  const total = (currentUser && !isFemale()) ? girlThreads.reduce((acc, t) => acc + (t.unread || 0), 0) : 0;
+  const total = currentUser ? girlThreads.reduce((acc, t) => acc + (t.unread || 0), 0) : 0;
   const b1 = document.getElementById('nav-msg-badge-home');
   const b2 = document.getElementById('nav-msg-badge-messages');
   const b3 = document.getElementById('msg-total-unread-pill');
@@ -1354,17 +1376,35 @@ function handleSignupAvatarUpload(e) {
 }
 
 
-async function editProfileName() {
+function editProfileName() {
   if (!currentUser) return;
-  const nextName = prompt('أدخل الاسم الجديد:', currentUser.name || '');
-  if (!nextName) return;
-  const trimmed = nextName.trim();
+  const modal = document.getElementById('edit-name-modal');
+  const input = document.getElementById('input-edit-profile-name');
+  if (input) {
+    input.value = currentUser.name || '';
+  }
+  if (modal) {
+    modal.classList.remove('hidden');
+    setTimeout(() => { if (input) input.focus(); }, 80);
+  }
+}
+
+function closeEditNameModal() {
+  const modal = document.getElementById('edit-name-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function saveProfileName() {
+  if (!currentUser) return;
+  const input = document.getElementById('input-edit-profile-name');
+  const trimmed = (input ? input.value : '').trim();
   if (trimmed.length < 2) {
     showToast('الاسم يجب أن يكون حرفين على الأقل', 'warning');
     return;
   }
   currentUser.name = trimmed;
   saveLocalFallback();
+  closeEditNameModal();
   if (backendOnline && authToken) {
     try {
       const res = await apiFetch('/api/profile/update', {
@@ -2355,6 +2395,48 @@ function connectPresenceSocket() {
         document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.add('hidden'));
         document.getElementById('call-quality-label').textContent = 'متصل • جاري بث الفيديو 480p';
         await createAndSendOffer(msg.fromUserId, msg.roomId);
+      } else if (msg.type === 'new-message' && msg.message) {
+        const m = msg.message;
+        const senderId = String(m.senderId || m.senderEmail || '');
+        const nowStr = m.createdAt ? new Date(m.createdAt).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5);
+        let th = girlThreads.find(t => String(t.id) === senderId || String(t.partnerId || '') === senderId);
+        if (!th) {
+          th = {
+            id: senderId,
+            partnerId: senderId,
+            partnerEmail: m.senderEmail || '',
+            name: m.senderName || 'مستخدم',
+            level: m.senderVerified ? 'موثقة' : null,
+            time: nowStr,
+            unread: 0,
+            welcomeText: m.text || '',
+            avatarData: m.senderAvatar || null,
+            svg: m.senderAvatar
+              ? `<img src="${m.senderAvatar}" class="w-full h-full object-cover" alt="">`
+              : createUserAvatarHTML({ name: m.senderName, avatarData: m.senderAvatar, gender: isFemale() ? 'male' : 'female' }),
+            messages: []
+          };
+          girlThreads.unshift(th);
+        }
+        th.messages = th.messages || [];
+        th.messages.push({ from: 'other', text: m.text, gift: m.gift || null, time: nowStr });
+        th.time = nowStr;
+        th.welcomeText = m.text;
+        if (activeThreadId && String(activeThreadId) === String(th.id)) {
+          th.unread = 0;
+          openChatThread(th.id);
+        } else {
+          th.unread = (th.unread || 0) + 1;
+          showToast(`رسالة جديدة من ${th.name}`, 'info');
+        }
+        if (msg.recipientBalance && isFemale()) {
+          currentUser.earningsCoins = Number(msg.recipientBalance.earningsCoins || currentUser.earningsCoins || 0);
+          currentUser.weekCoins = Number(msg.recipientBalance.weekCoins || currentUser.weekCoins || 0);
+          currentUser.maxCoins = Number(msg.recipientBalance.maxCoins || currentUser.maxCoins || 0);
+          saveLocalFallback();
+        }
+        updateUnreadBadges();
+        renderMessagesList(false);
       } else if (msg.type === 'signal') {
         await handleSignalMessage(msg);
       }
@@ -3008,10 +3090,22 @@ async function confirmSendGift() {
     }
     if (backendOnline && authToken) {
       try {
-        await apiFetch('/api/messages/send', {
+        const sendRes = await apiFetch('/api/messages/send', {
           method: 'POST',
-          body: JSON.stringify({ threadId: activeThreadId, text: giftText, giftId: gift.id, giftCoins: gift.coins })
+          body: JSON.stringify({
+            threadId: activeThreadId,
+            recipientId: activeThreadId,
+            text: giftText,
+            giftId: gift.id,
+            giftName: gift.name,
+            giftEmoji: gift.emoji,
+            giftCoins: gift.coins
+          })
         });
+        if (sendRes && sendRes.user) {
+          currentUser = sendRes.user;
+          saveLocalFallback();
+        }
       } catch {}
     }
   } else if (giftsTargetContext === 'call' && presenceWs && presenceWs.readyState === WebSocket.OPEN && activeCallPartnerId) {
