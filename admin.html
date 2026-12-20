@@ -1,365 +1,92 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة إدارة Ruya رؤيا</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لوحة الأدمن - الشحن</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:16px}
+    .wrap{max-width:980px;margin:0 auto}
+    .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:14px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    input,button{padding:9px 12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff}
+    button{background:#2563eb;border:none;cursor:pointer;font-weight:600}
+    button.ok{background:#16a34a}button.no{background:#dc2626}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;border-bottom:1px solid #334155;text-align:right}
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
-
-<!-- شاشة دخول المدير -->
-<div id="admin-login-screen" class="min-h-screen flex items-center justify-center p-4">
-  <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl border border-slate-200 p-6 space-y-4">
-    <div class="text-center">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center text-2xl font-black shadow-lg mb-2">🛡️</div>
-      <h1 class="text-lg font-black text-slate-900">لوحة إدارة Ruya رؤيا</h1>
-      <p class="text-xs text-slate-500 mt-1">إدارة المستخدمين، التوثيق الأنثوي (سيلفي + مطابقة)، طلبات السحب، والباقات</p>
-    </div>
-
-    <div id="admin-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold p-3 rounded-xl"></div>
-
-    <form onsubmit="handleAdminLogin(event)" class="space-y-3">
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">اسم مستخدم الإدارة</label>
-        <input type="text" id="admin-username" value="admin" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-purple-600">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">كلمة مرور الإدارة</label>
-        <input type="password" id="admin-password" placeholder="أدخل كلمة المرور..." required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-purple-600">
-      </div>
-      <button type="submit" id="admin-login-btn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-3 rounded-xl text-xs shadow-lg transition">دخول لوحة الإدارة</button>
-    </form>
-
-    <div class="text-[11px] text-slate-400 text-center bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-      الافتراضي للتجربة المحلية: <b dir="ltr">admin</b> / <b dir="ltr">ruya123</b><br>
-      (يمكن تغييره عبر متغير البيئة <code dir="ltr">ADMIN_PASS</code> في Railway)
+<body>
+<div class="wrap">
+  <div class="card">
+    <h2 style="margin-top:0">إدارة طلبات الشحن وإعدادات USDT</h2>
+    <div class="row">
+      <input id="adminToken" type="password" placeholder="ADMIN_TOKEN" />
+      <button onclick="loadAdmin()">دخول</button>
     </div>
   </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">إعدادات محفظة USDT</h3>
+    <div class="row">
+      <input id="usdtAddress" placeholder="عنوان محفظة USDT" style="flex:1" />
+      <input id="usdtNetwork" placeholder="الشبكة (TRC20)" style="width:130px" />
+      <input id="usdtQrUrl" placeholder="رابط صورة الباركود (اختياري)" style="flex:1" />
+      <button onclick="saveSettings()">حفظ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">الطلبات</h3>
+    <table>
+      <thead><tr><th>الطلب</th><th>المستخدم</th><th>النوع</th><th>التفاصيل</th><th>الرصيد</th><th>الحالة</th><th>إجراء</th></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
 </div>
-
-<!-- لوحة الإدارة الرئيسية -->
-<div id="admin-dashboard" class="hidden min-h-screen flex flex-col">
-  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 shadow">
-    <div class="flex items-center gap-2.5">
-      <span class="w-8 h-8 rounded-xl bg-purple-600 flex items-center justify-center font-black">🛡️</span>
-      <div>
-        <div class="text-sm font-black">لوحة إدارة Ruya رؤيا</div>
-        <div class="text-[10px] text-slate-400">مرتبطة مباشرة بـ server.js و users-data.json</div>
-      </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <a href="/" target="_blank" class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">فتح التطبيق ↗</a>
-      <button onclick="refreshAllAdminData()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">تحديث</button>
-      <button onclick="logoutAdmin()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">خروج</button>
-    </div>
-  </header>
-
-  <main class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-5">
-    <!-- بطاقات الإحصائيات -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs text-slate-500 font-bold">إجمالي المستخدمين</div>
-        <div id="stat-users" class="text-2xl font-black text-slate-900 mt-1">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs text-slate-500 font-bold">الحسابات الأنثوية الموثقة</div>
-        <div id="stat-females-verified" class="text-2xl font-black text-pink-600 mt-1">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs text-slate-500 font-bold">طلبات السحب المعلقة</div>
-        <div id="stat-pending-wd" class="text-2xl font-black text-amber-600 mt-1">0</div>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="text-xs text-slate-500 font-bold">إجمالي الطلبات المدفوعة</div>
-        <div id="stat-paid-orders" class="text-2xl font-black text-emerald-600 mt-1">0</div>
-      </div>
-    </div>
-
-    <!-- تبويبات الإدارة -->
-    <div class="flex flex-wrap gap-2">
-      <button onclick="switchAdminTab('users')" id="tab-btn-users" class="px-4 py-2 rounded-xl text-xs font-black bg-purple-600 text-white">المستخدمون والتوثيق</button>
-      <button onclick="switchAdminTab('withdrawals')" id="tab-btn-withdrawals" class="px-4 py-2 rounded-xl text-xs font-black bg-white text-slate-700 border border-slate-200">طلبات السحب (USDT)</button>
-      <button onclick="switchAdminTab('orders')" id="tab-btn-orders" class="px-4 py-2 rounded-xl text-xs font-black bg-white text-slate-700 border border-slate-200">طلبات الشحن</button>
-    </div>
-
-    <!-- قسم المستخدمين والتوثيق -->
-    <section id="admin-section-users" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-sm font-black text-slate-900">قائمة المستخدمين وحالة التوثيق</h2>
-        <input type="text" id="admin-user-search" oninput="renderUsersTable()" placeholder="بحث بالاسم أو البريد أو الـ ID..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs w-64">
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-right text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
-            <tr>
-              <th class="p-3">المستخدم / ID</th>
-              <th class="p-3">النوع</th>
-              <th class="p-3">التوثيق</th>
-              <th class="p-3">الرصيد / الأرباح</th>
-              <th class="p-3">الحالة</th>
-              <th class="p-3">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody id="admin-users-tbody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- قسم طلبات السحب -->
-    <section id="admin-section-withdrawals" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-4 border-b border-slate-100">
-        <h2 class="text-sm font-black text-slate-900">طلبات سحب الأرباح (USDT)</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-right text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
-            <tr>
-              <th class="p-3">رقم الطلب</th>
-              <th class="p-3">الحساب</th>
-              <th class="p-3">المبلغ</th>
-              <th class="p-3">الشبكة والعنوان</th>
-              <th class="p-3">الحالة</th>
-              <th class="p-3">قرار الإدارة</th>
-            </tr>
-          </thead>
-          <tbody id="admin-withdrawals-tbody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- قسم طلبات الشحن -->
-    <section id="admin-section-orders" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-4 border-b border-slate-100">
-        <h2 class="text-sm font-black text-slate-900">سجل طلبات شحن العُملات</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-right text-xs">
-          <thead class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
-            <tr>
-              <th class="p-3">رقم الطلب</th>
-              <th class="p-3">المستخدم</th>
-              <th class="p-3">العُملات</th>
-              <th class="p-3">السعر</th>
-              <th class="p-3">الحالة</th>
-            </tr>
-          </thead>
-          <tbody id="admin-orders-tbody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-</div>
-
 <script>
-const ADMIN_TOKEN_KEY = 'ruya_admin_token';
-const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:3000';
-let adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || null;
-let adminState = { users: [], withdrawals: [], orders: [] };
-
-function isFemale(user) {
-  const g = String(user.gender || '').trim();
-  return g === 'أنثى' || g === 'female';
+function headers() {
+  return { "Content-Type": "application/json", "x-admin-token": document.getElementById("adminToken").value };
 }
-
-async function adminApi(path, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-  if (adminToken) headers['Authorization'] = `Bearer ${adminToken}`;
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'خطأ في الاتصال بالخادم');
-  return data;
-}
-
-function showAdminError(msg) {
-  const box = document.getElementById('admin-error-box');
-  box.textContent = msg;
-  box.classList.remove('hidden');
-}
-
-async function handleAdminLogin(e) {
-  e.preventDefault();
-  document.getElementById('admin-error-box').classList.add('hidden');
-  const username = document.getElementById('admin-username').value.trim();
-  const password = document.getElementById('admin-password').value;
-  try {
-    const res = await fetch(`${API_BASE}/api/admin/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return showAdminError(data.error || 'بيانات الدخول غير صحيحة');
-    adminToken = data.token;
-    localStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
-    showDashboard();
-    await refreshAllAdminData();
-  } catch {
-    showAdminError('تعذر الاتصال بالخادم. تأكد أن server.js يعمل.');
-  }
-}
-
-function showDashboard() {
-  document.getElementById('admin-login-screen').classList.add('hidden');
-  document.getElementById('admin-dashboard').classList.remove('hidden');
-}
-
-function logoutAdmin() {
-  adminToken = null;
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
-  document.getElementById('admin-dashboard').classList.add('hidden');
-  document.getElementById('admin-login-screen').classList.remove('hidden');
-}
-
-function switchAdminTab(tab) {
-  ['users', 'withdrawals', 'orders'].forEach(t => {
-    document.getElementById(`admin-section-${t}`).classList.toggle('hidden', t !== tab);
-    document.getElementById(`tab-btn-${t}`).className = t === tab
-      ? 'px-4 py-2 rounded-xl text-xs font-black bg-purple-600 text-white'
-      : 'px-4 py-2 rounded-xl text-xs font-black bg-white text-slate-700 border border-slate-200';
+async function loadAdmin() {
+  const res = await fetch("/api/admin/orders", { headers: headers() });
+  if (!res.ok) return alert("تأكد من ADMIN_TOKEN");
+  const data = await res.json();
+  document.getElementById("usdtAddress").value = data.settings.usdtAddress || "";
+  document.getElementById("usdtNetwork").value = data.settings.usdtNetwork || "TRC20";
+  document.getElementById("usdtQrUrl").value = data.settings.usdtQrUrl || "";
+  const tbody = document.getElementById("body");
+  tbody.innerHTML = "";
+  (data.orders || []).forEach(o => {
+    const details = o.method === "card" ? `${o.carrier} ${o.cardCodeMasked} (${o.amountIqD})` : `${o.network} ${o.amountUsd} | ${o.txHash}`;
+    const actions = o.status === "pending"
+      ? `<button class="ok" onclick="approve('${o.id}')">موافقة</button> <button class="no" onclick="rejectOrder('${o.id}')">رفض</button>`
+      : "-";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${o.id}</td><td>${o.userId}</td><td>${o.method}</td><td>${details}</td><td>${o.credits}</td><td>${o.status}</td><td>${actions}</td>`;
+    tbody.appendChild(tr);
   });
 }
-
-async function refreshAllAdminData() {
-  try {
-    const data = await adminApi('/api/admin/overview');
-    adminState = data;
-    updateStats();
-    renderUsersTable();
-    renderWithdrawalsTable();
-    renderOrdersTable();
-  } catch (err) {
-    if (String(err.message).includes('غير مصرح')) logoutAdmin();
-    else alert(err.message);
-  }
+async function saveSettings() {
+  await fetch("/api/admin/settings", {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({
+      usdtAddress: document.getElementById("usdtAddress").value,
+      usdtNetwork: document.getElementById("usdtNetwork").value,
+      usdtQrUrl: document.getElementById("usdtQrUrl").value
+    })
+  });
+  alert("تم الحفظ");
 }
-
-function updateStats() {
-  const users = adminState.users || [];
-  const withdrawals = adminState.withdrawals || [];
-  const orders = adminState.orders || [];
-  document.getElementById('stat-users').textContent = users.length;
-  document.getElementById('stat-females-verified').textContent = users.filter(u => isFemale(u) && (u.verified || u.isVerified)).length;
-  document.getElementById('stat-pending-wd').textContent = withdrawals.filter(w => w.status === 'pending_review').length;
-  document.getElementById('stat-paid-orders').textContent = orders.filter(o => o.status === 'paid').length;
+async function approve(id) {
+  await fetch(`/api/admin/orders/${id}/approve`, { method: "POST", headers: headers(), body: "{}" });
+  loadAdmin();
 }
-
-function renderUsersTable() {
-  const q = (document.getElementById('admin-user-search')?.value || '').trim().toLowerCase();
-  const users = (adminState.users || []).filter(u =>
-    !q ||
-    (u.name || '').toLowerCase().includes(q) ||
-    (u.email || '').toLowerCase().includes(q) ||
-    (u.userId || '').toLowerCase().includes(q)
-  );
-  const tbody = document.getElementById('admin-users-tbody');
-  if (!users.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">لا يوجد مستخدمون بعد</td></tr>';
-    return;
-  }
-  tbody.innerHTML = users.map(u => {
-    const uid = u.userId || u.id;
-    const female = isFemale(u);
-    const verified = !!(u.verified || u.isVerified);
-    const coins = female ? Math.floor(u.earningsCoins || 0) : Math.floor(u.coins || 0);
-    const banned = !!u.isBanned;
-    const vf = u.verificationFiles || null;
-    const photosHtml = vf
-      ? `<div class="mt-1 flex gap-1">
-           <a href="${vf.selfieUrl || ('/uploads/verifications/' + vf.selfieFile)}" target="_blank" class="text-[10px] underline text-purple-700 font-bold">سيلفي</a>
-           <a href="${vf.matchUrl || ('/uploads/verifications/' + vf.matchFile)}" target="_blank" class="text-[10px] underline text-pink-700 font-bold">المطابقة</a>
-         </div>`
-      : '';
-    return `
-      <tr class="hover:bg-slate-50">
-        <td class="p-3">
-          <div class="font-black text-slate-900">${u.name}</div>
-          <div class="text-[11px] font-bold text-purple-700" dir="ltr">${uid || ''}</div>
-          <div class="text-[11px] text-slate-400" dir="ltr">${u.email}</div>
-        </td>
-        <td class="p-3">${female ? '♀️ أنثى' : (u.gender === 'غير محدد' ? 'غير محدد' : '♂️ ذكر')}</td>
-        <td class="p-3">
-          ${verified
-            ? '<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">موثقة ✓</span>'
-            : (u.verificationStatus === 'pending'
-                ? '<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">قيد المراجعة</span>'
-                : (u.verificationStatus === 'rejected'
-                    ? '<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">مرفوضة</span>'
-                    : '<span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">غير موثقة</span>'))}
-          ${photosHtml}
-        </td>
-        <td class="p-3 font-black">${coins.toLocaleString()} 🪙</td>
-        <td class="p-3">${banned ? '<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">محظور</span>' : '<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold">نشط</span>'}</td>
-        <td class="p-3 flex flex-wrap gap-1.5">
-          ${female || vf ? `<button onclick="toggleVerifyUser('${uid}', ${!verified})" class="bg-purple-100 hover:bg-purple-200 text-purple-800 px-2.5 py-1 rounded-lg font-bold">${verified ? 'إلغاء التوثيق' : 'توثيق'}</button>` : ''}
-          <button onclick="toggleBanUser('${uid}', ${!banned})" class="${banned ? 'bg-emerald-600 text-white' : 'bg-rose-100 hover:bg-rose-200 text-rose-700'} px-2.5 py-1 rounded-lg font-bold">${banned ? 'فك الحظر' : 'حظر'}</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-async function toggleVerifyUser(userId, isVerified) {
-  await adminApi('/api/admin/users/update', { method: 'POST', body: JSON.stringify({ userId, isVerified }) });
-  await refreshAllAdminData();
-}
-
-async function toggleBanUser(userId, isBanned) {
-  await adminApi('/api/admin/users/update', { method: 'POST', body: JSON.stringify({ userId, isBanned }) });
-  await refreshAllAdminData();
-}
-
-function renderWithdrawalsTable() {
-  const list = adminState.withdrawals || [];
-  const tbody = document.getElementById('admin-withdrawals-tbody');
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد طلبات سحب</td></tr>';
-    return;
-  }
-  tbody.innerHTML = list.map(w => `
-    <tr class="hover:bg-slate-50">
-      <td class="p-3 font-mono font-bold">${w.id}</td>
-      <td class="p-3" dir="ltr">${w.userEmail}</td>
-      <td class="p-3 font-black">${Number(w.amountCoins || 0).toLocaleString()} 🪙 ($${w.netUsd || w.amountUsd})</td>
-      <td class="p-3 text-[11px]"><span class="font-bold">${w.network}</span> — <span dir="ltr">${w.walletAddress}</span></td>
-      <td class="p-3 font-bold">${w.status}</td>
-      <td class="p-3 flex gap-1.5">
-        <button onclick="decideWithdrawal('${w.id}', 'approved')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold">اعتماد</button>
-        <button onclick="decideWithdrawal('${w.id}', 'rejected')" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1 rounded-lg font-bold">رفض وإرجاع الرصيد</button>
-      </td>
-    </tr>
-  `).join('');
-}
-
-async function decideWithdrawal(withdrawalId, decision) {
-  await adminApi('/api/admin/withdrawals/decision', { method: 'POST', body: JSON.stringify({ withdrawalId, decision }) });
-  await refreshAllAdminData();
-}
-
-function renderOrdersTable() {
-  const list = adminState.orders || [];
-  const tbody = document.getElementById('admin-orders-tbody');
-  if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد طلبات شحن</td></tr>';
-    return;
-  }
-  tbody.innerHTML = list.map(o => `
-    <tr class="hover:bg-slate-50">
-      <td class="p-3 font-mono font-bold">${o.orderId}</td>
-      <td class="p-3" dir="ltr">${o.userEmail}</td>
-      <td class="p-3 font-black">${o.totalCoins} 🪙</td>
-      <td class="p-3 font-bold">$${o.amountUsd}</td>
-      <td class="p-3 font-bold">${o.status}</td>
-    </tr>
-  `).join('');
-}
-
-if (adminToken) {
-  showDashboard();
-  refreshAllAdminData();
+async function rejectOrder(id) {
+  const reason = prompt("سبب الرفض:") || "الكارت غير صحيح";
+  await fetch(`/api/admin/orders/${id}/reject`, { method: "POST", headers: headers(), body: JSON.stringify({ reason }) });
+  loadAdmin();
 }
 </script>
 </body>
