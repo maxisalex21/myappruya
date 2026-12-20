@@ -779,8 +779,78 @@ app.get('/api/messages', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const inbox = (db.messages || []).filter(m => m.recipientEmail === user.email);
-  res.json({ messages: inbox });
+  const myId = String(user.id || '');
+  const myEmail = String(user.email || '').toLowerCase();
+  const allMsgs = db.messages || [];
+
+  // Two-way filter: messages sent TO me or BY me
+  const relevant = allMsgs.filter(m => {
+    const rId = String(m.recipientId || '');
+    const rEmail = String(m.recipientEmail || '').toLowerCase();
+    const sId = String(m.senderId || '');
+    const sEmail = String(m.senderEmail || '').toLowerCase();
+    return (rId && rId === myId) || (rEmail && rEmail === myEmail) ||
+           (sId && sId === myId) || (sEmail && sEmail === myEmail);
+  });
+
+  // Group into conversation threads by the OTHER participant
+  const threadMap = new Map();
+  relevant.forEach(m => {
+    const sId = String(m.senderId || '');
+    const sEmail = String(m.senderEmail || '').toLowerCase();
+    const isFromMe = (sId && sId === myId) || (sEmail && sEmail === myEmail);
+    const otherId = isFromMe ? String(m.recipientId || m.threadId || '') : String(m.senderId || m.senderEmail || '');
+    const otherEmail = isFromMe ? String(m.recipientEmail || '').toLowerCase() : String(m.senderEmail || '').toLowerCase();
+    const key = otherId || otherEmail || 'support';
+
+    if (!threadMap.has(key)) {
+      const otherUser = (db.users || []).find(u =>
+        (otherId && String(u.id) === otherId) ||
+        (otherEmail && String(u.email).toLowerCase() === otherEmail)
+      );
+      threadMap.set(key, {
+        id: otherUser ? String(otherUser.id) : key,
+        partnerId: otherUser ? String(otherUser.id) : key,
+        partnerEmail: otherUser ? otherUser.email : (otherEmail || key),
+        partnerName: otherUser ? otherUser.name : (isFromMe ? (m.recipientName || 'مستخدم') : (m.senderName || 'مستخدم')),
+        partnerAvatar: otherUser ? (otherUser.avatarData || null) : (isFromMe ? null : (m.senderAvatar || null)),
+        partnerGender: otherUser ? otherUser.gender : null,
+        partnerVerified: otherUser ? Boolean(otherUser.isVerified) : Boolean(m.senderVerified),
+        unread: 0,
+        lastTime: m.createdAt || new Date().toISOString(),
+        lastText: m.text || '',
+        messages: []
+      });
+    }
+    const th = threadMap.get(key);
+    th.messages.push({
+      id: m.id,
+      from: isFromMe ? 'user' : 'other',
+      senderId: m.senderId,
+      senderName: m.senderName,
+      text: m.text,
+      gift: m.gift || null,
+      createdAt: m.createdAt,
+      unread: Boolean(m.unread)
+    });
+    if (!isFromMe && m.unread) th.unread += 1;
+    if (!th.lastTime || new Date(m.createdAt) >= new Date(th.lastTime)) {
+      th.lastTime = m.createdAt;
+      th.lastText = m.text;
+    }
+  });
+
+  // Sort messages inside each thread chronologically, and threads by latest activity
+  const threads = Array.from(threadMap.values()).map(th => {
+    th.messages.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+    return th;
+  }).sort((a, b) => new Date(b.lastTime || 0) - new Date(a.lastTime || 0));
+
+  res.json({
+    messages: relevant.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0)),
+    threads,
+    user: sanitizeUser(user)
+  });
 });
 
 app.post('/api/messages/send', (req, res) => {
@@ -788,29 +858,81 @@ app.post('/api/messages/send', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { threadId, text, giftCoins } = req.body || {};
+  const { threadId, recipientId, recipientEmail, text, giftId, giftName, giftEmoji, giftCoins } = req.body || {};
   const cleanText = String(text || '').trim();
+  const targetKey = String(recipientId || threadId || recipientEmail || '').trim();
   if (!cleanText) return res.status(400).json({ error: 'النص مطلوب' });
-  const gCoins = Math.max(0, Number(giftCoins) || 0);
-  if (gCoins > 0 && user.gender !== 'female') {
-    if ((user.coins || 0) < gCoins) return res.status(400).json({ error: 'رصيد الكوينات غير كافٍ' });
-    user.coins = Math.max(0, (user.coins || 0) - gCoins);
+
+  // Find recipient user in DB by id or email
+  const recipient = (db.users || []).find(u =>
+    String(u.id) === targetKey ||
+    String(u.email).toLowerCase() === targetKey.toLowerCase() ||
+    (recipientEmail && String(u.email).toLowerCase() === String(recipientEmail).toLowerCase())
+  );
+
+  // Handle gift coin deduction from sender & EXACT value crediting to female recipient
+  const gCoins = Math.max(0, Math.floor(Number(giftCoins) || 0));
+  let giftObj = null;
+  if (gCoins > 0) {
+    if (user.gender !== 'female') {
+      if ((Number(user.coins) || 0) < gCoins) {
+        return res.status(400).json({ error: 'رصيد الكوينات غير كافٍ' });
+      }
+      user.coins = Math.max(0, (Number(user.coins) || 0) - gCoins);
+    }
+    if (recipient && recipient.gender === 'female') {
+      recipient.earningsCoins = (Number(recipient.earningsCoins) || 0) + gCoins;
+      recipient.weekCoins = (Number(recipient.weekCoins) || 0) + gCoins;
+      recipient.maxCoins = Math.max(Number(recipient.maxCoins) || 0, Number(recipient.weekCoins) || 0);
+    }
+    giftObj = {
+      id: giftId || 'gift',
+      name: giftName || 'هدية',
+      emoji: giftEmoji || '🎁',
+      coins: gCoins
+    };
   }
 
   db.messages = db.messages || [];
   const msg = {
     id: 'MSG-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
-    threadId: String(threadId || ''),
+    threadId: recipient ? String(recipient.id) : targetKey,
+    senderId: String(user.id),
     senderEmail: user.email,
     senderName: user.name,
-    recipientEmail: threadId || 'support',
+    senderAvatar: user.avatarData || null,
+    senderVerified: Boolean(user.isVerified),
+    recipientId: recipient ? String(recipient.id) : targetKey,
+    recipientEmail: recipient ? recipient.email : (recipientEmail || targetKey),
+    recipientName: recipient ? recipient.name : 'مستخدم',
     text: cleanText,
-    unread: false,
+    gift: giftObj,
+    unread: true,
     createdAt: new Date().toISOString()
   };
   db.messages.push(msg);
   saveDB(db);
-  res.json({ ok: true, message: msg });
+
+  // Real-time WebSocket push to recipient if online using sendToUser (userSockets)
+  try {
+    if (recipient && typeof sendToUser === 'function') {
+      sendToUser(String(recipient.id), {
+        type: 'new-message',
+        message: msg,
+        recipientBalance: recipient.gender === 'female' ? {
+          earningsCoins: recipient.earningsCoins || 0,
+          weekCoins: recipient.weekCoins || 0,
+          maxCoins: recipient.maxCoins || 0
+        } : null
+      });
+    }
+  } catch (e) {}
+
+  res.json({
+    ok: true,
+    message: msg,
+    user: sanitizeUser(user)
+  });
 });
 
 app.post('/api/messages/read', (req, res) => {
@@ -818,10 +940,19 @@ app.post('/api/messages/read', (req, res) => {
   const user = getUserByToken(req, db);
   if (!user) return res.status(401).json({ error: 'غير مصرح' });
 
-  const { messageId } = req.body || {};
+  const { messageId, partnerId, threadId } = req.body || {};
+  const myId = String(user.id || '');
+  const myEmail = String(user.email || '').toLowerCase();
+  const targetPartner = String(partnerId || threadId || '').trim();
+
   db.messages = db.messages || [];
   db.messages.forEach(m => {
-    if (m.recipientEmail === user.email && (!messageId || m.id === messageId)) {
+    const isToMe = String(m.recipientId || '') === myId || String(m.recipientEmail || '').toLowerCase() === myEmail;
+    if (!isToMe) return;
+    if (messageId && m.id === messageId) m.unread = false;
+    else if (targetPartner && (String(m.senderId || '') === targetPartner || String(m.senderEmail || '').toLowerCase() === targetPartner.toLowerCase())) {
+      m.unread = false;
+    } else if (!messageId && !targetPartner) {
       m.unread = false;
     }
   });
