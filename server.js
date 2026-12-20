@@ -87,10 +87,26 @@ function hashPassword(password) {
   return crypto.createHash('sha256').update(String(password) + '_ruya_salt').digest('hex');
 }
 
+function ensureSocialFields(u) {
+  if (!u) return;
+  if (!Array.isArray(u.followers)) u.followers = [];
+  if (!Array.isArray(u.following)) u.following = [];
+  if (!Array.isArray(u.friends)) u.friends = [];
+  if (!Array.isArray(u.friendRequestsIncoming)) u.friendRequestsIncoming = [];
+  if (!Array.isArray(u.friendRequestsOutgoing)) u.friendRequestsOutgoing = [];
+}
+
 function sanitizeUser(u) {
   if (!u) return null;
+  ensureSocialFields(u);
   const { passwordHash, ...safe } = u;
-  return safe;
+  return {
+    ...safe,
+    followersCount: u.followers.length,
+    followingCount: u.following.length,
+    friendsCount: u.friends.length,
+    incomingRequestsCount: u.friendRequestsIncoming.length
+  };
 }
 
 function getUserByToken(req, db) {
@@ -432,6 +448,15 @@ app.get('/api/users/directory', (req, res) => {
     .map(u => {
       const sockSet = userSockets.get(String(u.id));
       const isOnline = Boolean(sockSet && [...sockSet].some(c => c.readyState === 1));
+      ensureSocialFields(user);
+      ensureSocialFields(u);
+      const uid = String(u.id);
+      const isFollowing = user.following.includes(uid);
+      let friendStatus = 'none';
+      if (user.friends.includes(uid)) friendStatus = 'friends';
+      else if (user.friendRequestsOutgoing.includes(uid)) friendStatus = 'sent';
+      else if (user.friendRequestsIncoming.includes(uid)) friendStatus = 'incoming';
+
       return {
         id: u.id,
         name: u.name,
@@ -441,7 +466,12 @@ app.get('/api/users/directory', (req, res) => {
         isOnline,
         country: u.country || 'العراق',
         flag: u.flag || '🇮🇶',
-        createdAt: u.createdAt || new Date().toISOString()
+        createdAt: u.createdAt || new Date().toISOString(),
+        followersCount: u.followers.length,
+        followingCount: u.following.length,
+        friendsCount: u.friends.length,
+        isFollowing,
+        friendStatus
       };
     });
 
@@ -600,6 +630,180 @@ app.post('/api/withdraw/request', (req, res) => {
 
 // -------------------- خادم WebSocket --------------------
 const server = http.createServer(app);
+// -------------------- نقاط API: المتابعة والأصدقاء والإشعارات --------------------
+function formatSocialUser(u, me) {
+  ensureSocialFields(u);
+  ensureSocialFields(me);
+  const uid = String(u.id);
+  const sockSet = userSockets.get(uid);
+  const isOnline = Boolean(sockSet && [...sockSet].some(c => c.readyState === 1));
+  let friendStatus = 'none';
+  if (me.friends.includes(uid)) friendStatus = 'friends';
+  else if (me.friendRequestsOutgoing.includes(uid)) friendStatus = 'sent';
+  else if (me.friendRequestsIncoming.includes(uid)) friendStatus = 'incoming';
+
+  return {
+    id: u.id,
+    name: u.name,
+    gender: u.gender,
+    avatarData: u.avatarData || null,
+    isVerified: Boolean(u.isVerified),
+    isOnline,
+    country: u.country || 'العراق',
+    flag: u.flag || '🇮🇶',
+    isFollowing: me.following.includes(uid),
+    friendStatus
+  };
+}
+
+app.post('/api/social/follow', (req, res) => {
+  const db = loadDB();
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+  const targetId = String((req.body || {}).targetUserId || '');
+  const target = db.users.find(u => String(u.id) === targetId);
+  if (!target || String(target.id) === String(me.id)) {
+    return res.status(400).json({ error: 'مستخدم غير صالح' });
+  }
+  ensureSocialFields(me);
+  ensureSocialFields(target);
+
+  const already = me.following.includes(targetId);
+  if (already) {
+    me.following = me.following.filter(id => id !== targetId);
+    target.followers = target.followers.filter(id => id !== String(me.id));
+  } else {
+    me.following.push(targetId);
+    if (!target.followers.includes(String(me.id))) target.followers.push(String(me.id));
+    sendToUser(target.id, {
+      type: 'social-notification',
+      kind: 'follow',
+      fromUser: { id: me.id, name: me.name, avatarData: me.avatarData || null },
+      text: `${me.name} بدأ بمتابعتك الآن`
+    });
+  }
+  saveDB(db);
+  res.json({
+    isFollowing: !already,
+    followersCount: target.followers.length,
+    me: sanitizeUser(me)
+  });
+});
+
+app.post('/api/social/friend-request', (req, res) => {
+  const db = loadDB();
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+  const targetId = String((req.body || {}).targetUserId || '');
+  const target = db.users.find(u => String(u.id) === targetId);
+  if (!target || String(target.id) === String(me.id)) {
+    return res.status(400).json({ error: 'مستخدم غير صالح' });
+  }
+  ensureSocialFields(me);
+  ensureSocialFields(target);
+
+  const myId = String(me.id);
+  let status = 'none';
+
+  if (me.friends.includes(targetId)) {
+    status = 'friends';
+  } else if (me.friendRequestsOutgoing.includes(targetId)) {
+    me.friendRequestsOutgoing = me.friendRequestsOutgoing.filter(id => id !== targetId);
+    target.friendRequestsIncoming = target.friendRequestsIncoming.filter(id => id !== myId);
+    status = 'none';
+  } else if (me.friendRequestsIncoming.includes(targetId)) {
+    me.friendRequestsIncoming = me.friendRequestsIncoming.filter(id => id !== targetId);
+    target.friendRequestsOutgoing = target.friendRequestsOutgoing.filter(id => id !== myId);
+    if (!me.friends.includes(targetId)) me.friends.push(targetId);
+    if (!target.friends.includes(myId)) target.friends.push(myId);
+    status = 'friends';
+    sendToUser(target.id, {
+      type: 'social-notification',
+      kind: 'friend-accept',
+      fromUser: { id: me.id, name: me.name, avatarData: me.avatarData || null },
+      text: `${me.name} قبل طلب الصداقة! أصبحتما أصدقاء`
+    });
+  } else {
+    me.friendRequestsOutgoing.push(targetId);
+    if (!target.friendRequestsIncoming.includes(myId)) target.friendRequestsIncoming.push(myId);
+    status = 'sent';
+    sendToUser(target.id, {
+      type: 'social-notification',
+      kind: 'friend-request',
+      fromUser: { id: me.id, name: me.name, avatarData: me.avatarData || null },
+      text: `${me.name} أرسل لك طلب صداقة`
+    });
+  }
+
+  saveDB(db);
+  res.json({ friendStatus: status, me: sanitizeUser(me) });
+});
+
+app.post('/api/social/friend-respond', (req, res) => {
+  const db = loadDB();
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+  const { targetUserId, action } = req.body || {};
+  const targetId = String(targetUserId || '');
+  const target = db.users.find(u => String(u.id) === targetId);
+  if (!target) return res.status(404).json({ error: 'المستخدم غير موجود' });
+
+  ensureSocialFields(me);
+  ensureSocialFields(target);
+  const myId = String(me.id);
+
+  me.friendRequestsIncoming = me.friendRequestsIncoming.filter(id => id !== targetId);
+  target.friendRequestsOutgoing = target.friendRequestsOutgoing.filter(id => id !== myId);
+
+  if (action === 'accept') {
+    if (!me.friends.includes(targetId)) me.friends.push(targetId);
+    if (!target.friends.includes(myId)) target.friends.push(myId);
+    sendToUser(target.id, {
+      type: 'social-notification',
+      kind: 'friend-accept',
+      fromUser: { id: me.id, name: me.name, avatarData: me.avatarData || null },
+      text: `${me.name} قبل طلب الصداقة!`
+    });
+  }
+
+  saveDB(db);
+  res.json({ ok: true, me: sanitizeUser(me) });
+});
+
+app.post('/api/social/unfriend', (req, res) => {
+  const db = loadDB();
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+  const targetId = String((req.body || {}).targetUserId || '');
+  const target = db.users.find(u => String(u.id) === targetId);
+  ensureSocialFields(me);
+  me.friends = me.friends.filter(id => id !== targetId);
+  if (target) {
+    ensureSocialFields(target);
+    target.friends = target.friends.filter(id => id !== String(me.id));
+  }
+  saveDB(db);
+  res.json({ ok: true, friendStatus: 'none', me: sanitizeUser(me) });
+});
+
+app.get('/api/social/lists', (req, res) => {
+  const db = loadDB();
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+  ensureSocialFields(me);
+  const byIds = (ids) => (ids || [])
+    .map(id => db.users.find(u => String(u.id) === String(id)))
+    .filter(Boolean)
+    .map(u => formatSocialUser(u, me));
+
+  res.json({
+    followers: byIds(me.followers),
+    following: byIds(me.following),
+    friends: byIds(me.friends),
+    requests: byIds(me.friendRequestsIncoming)
+  });
+});
+
 const wss = new WebSocketServer({ server, path: '/ws' });
 const userSockets = new Map();
 const rooms = new Map();
