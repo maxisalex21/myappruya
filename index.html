@@ -2558,10 +2558,13 @@ async function ensurePeerConnection(remoteUserId) {
   peerConnection = new RTCPeerConnection(RTC_CONFIG);
   if (localStream) {
     const outVid = getOutgoingVideoTrack();
-    localStream.getTracks().forEach(track => {
-      const t = (track.kind === 'video' && outVid) ? outVid : track;
-      peerConnection.addTrack(t, localStream);
-    });
+    const audioTracks = localStream.getAudioTracks();
+    audioTracks.forEach(track => peerConnection.addTrack(track, localStream));
+    if (outVid) {
+      peerConnection.addTrack(outVid, fxProcessedStream || localStream);
+    } else {
+      localStream.getVideoTracks().forEach(track => peerConnection.addTrack(track, localStream));
+    }
   }
   peerConnection.ontrack = (event) => {
     const remoteVideo = document.getElementById('remote-video');
@@ -2811,6 +2814,7 @@ async function startLiveCallSession(partner, opts = {}) {
   activeCallRoomId = activeCallRoomId || `room_${currentUser.id}_${partner.id}_${Date.now()}`;
 
   if (!opts.skipInvite) {
+    isCallInitiator = true;
     sendCallInviteWhenReady({
       type: 'call-invite',
       toUserId: activeCallPartnerId,
@@ -2975,7 +2979,84 @@ async function endCallManually(outOfCoins = false) {
 }
 
 function toggleMic() { isMicMuted = !isMicMuted; if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted); document.getElementById('icon-mic-on').classList.toggle('hidden', isMicMuted); document.getElementById('icon-mic-off').classList.toggle('hidden', !isMicMuted); }
-function flipCamera() { isMirrored = !isMirrored; document.getElementById('local-video').classList.toggle('mirror-video', isMirrored); }
+let currentCameraFacingMode = 'user';
+let isFlippingCamera = false;
+
+async function flipCamera() {
+  if (isFlippingCamera) return;
+  isFlippingCamera = true;
+  const nextFacing = currentCameraFacingMode === 'user' ? 'environment' : 'user';
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      isMirrored = !isMirrored;
+      document.getElementById('local-video').classList.toggle('mirror-video', isMirrored);
+      return;
+    }
+    const newCamStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: nextFacing },
+        width: { ideal: 640, max: 854 },
+        height: { ideal: 480, max: 480 },
+        frameRate: { ideal: 24, max: 30 }
+      },
+      audio: false
+    });
+    const newVideoTrack = newCamStream.getVideoTracks()[0];
+    if (!newVideoTrack) {
+      newCamStream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    currentCameraFacingMode = nextFacing;
+    isMirrored = (nextFacing === 'user');
+    const localVideoEl = document.getElementById('local-video');
+    if (localVideoEl) {
+      localVideoEl.classList.toggle('mirror-video', isMirrored);
+    }
+
+    if (localStream) {
+      const oldVideoTracks = localStream.getVideoTracks();
+      oldVideoTracks.forEach(t => {
+        localStream.removeTrack(t);
+        try { t.stop(); } catch {}
+      });
+      localStream.addTrack(newVideoTrack);
+    } else {
+      localStream = new MediaStream([newVideoTrack]);
+    }
+
+    if (fxSourceVideo) {
+      fxSourceVideo.srcObject = new MediaStream([newVideoTrack]);
+      try { await fxSourceVideo.play(); } catch {}
+    }
+
+    if (activeCallEffect && activeCallEffect !== 'none') {
+      const procStream = await ensureEffectsCompositor();
+      const procTrack = procStream && procStream.getVideoTracks()[0];
+      if (localVideoEl && procStream) {
+        localVideoEl.srcObject = procStream;
+        localVideoEl.classList.remove('hidden');
+      }
+      if (procTrack) await replaceOutgoingVideoTrackInPeerConnection(procTrack);
+    } else {
+      if (localVideoEl) {
+        localVideoEl.srcObject = localStream;
+        localVideoEl.classList.remove('hidden');
+      }
+      await replaceOutgoingVideoTrackInPeerConnection(newVideoTrack);
+    }
+
+    showToast(nextFacing === 'environment' ? 'تم التبديل إلى الكاميرا الخلفية' : 'تم التبديل إلى الكاميرا الأمامية', 'success');
+  } catch (err) {
+    // احتياط في حال تعذر فتح الكاميرا الخلفية على جهاز معين
+    isMirrored = !isMirrored;
+    const localVideoEl = document.getElementById('local-video');
+    if (localVideoEl) localVideoEl.classList.toggle('mirror-video', isMirrored);
+    showToast('تعذر التبديل إلى الكاميرا الأخرى على هذا الجهاز', 'warning');
+  } finally {
+    isFlippingCamera = false;
+  }
+}
 let activeCallEffect = 'none';
 let fxCanvas = null;
 let fxCtx = null;
@@ -2999,9 +3080,24 @@ function getOutgoingVideoTrack() {
 async function replaceOutgoingVideoTrackInPeerConnection(newTrack) {
   if (!peerConnection || !newTrack) return;
   try {
-    const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+    let sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+    if (!sender) {
+      const videoTransceiver = peerConnection.getTransceivers().find(
+        t => t.receiver && t.receiver.track && t.receiver.track.kind === 'video'
+      );
+      if (videoTransceiver && videoTransceiver.sender) {
+        sender = videoTransceiver.sender;
+      }
+    }
     if (sender && typeof sender.replaceTrack === 'function') {
       await sender.replaceTrack(newTrack);
+      return;
+    }
+    peerConnection.addTrack(newTrack, fxProcessedStream || localStream || new MediaStream([newTrack]));
+    if (activeCallPartnerId && isCallInitiator) {
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      sendSignal(activeCallPartnerId, { sdp: peerConnection.localDescription });
     }
   } catch {}
 }
@@ -3022,6 +3118,7 @@ function stopCallEffectsPipeline() {
   fxCanvas = null;
   fxCtx = null;
   activeCallEffect = 'none';
+  currentCameraFacingMode = 'user';
   const drawer = document.getElementById('call-effects-drawer');
   if (drawer) drawer.classList.add('hidden');
   document.querySelectorAll('.call-fx-chip').forEach(btn => {
@@ -3349,6 +3446,12 @@ async function ensureEffectsCompositor() {
     fxSourceVideo.playsInline = true;
     fxSourceVideo.srcObject = new MediaStream([baseVideoTrack]);
     try { await fxSourceVideo.play(); } catch {}
+  } else {
+    const curTracks = (fxSourceVideo.srcObject && fxSourceVideo.srcObject.getVideoTracks) ? fxSourceVideo.srcObject.getVideoTracks() : [];
+    if (!curTracks.length || curTracks[0].id !== baseVideoTrack.id || curTracks[0].readyState === 'ended') {
+      fxSourceVideo.srcObject = new MediaStream([baseVideoTrack]);
+      try { await fxSourceVideo.play(); } catch {}
+    }
   }
   if (!fxProcessedStream && typeof fxCanvas.captureStream === 'function') {
     const cap = fxCanvas.captureStream(24);
@@ -3450,7 +3553,16 @@ async function selectCallEffect(fx) {
     if (fallbackEl) fallbackEl.classList.add('hidden');
   }
   const procTrack = procStream.getVideoTracks()[0];
-  if (procTrack) await replaceOutgoingVideoTrackInPeerConnection(procTrack);
+  if (procTrack) {
+    await replaceOutgoingVideoTrackInPeerConnection(procTrack);
+    if (activeCallPartnerId && peerConnection && peerConnection.signalingState === 'stable' && isCallInitiator) {
+      try {
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        sendSignal(activeCallPartnerId, { sdp: peerConnection.localDescription });
+      } catch {}
+    }
+  }
   try {
     if (window.RuyaNativeCallFX && typeof window.RuyaNativeCallFX.setEffect === 'function') {
       window.RuyaNativeCallFX.setEffect(activeCallEffect);
