@@ -1090,12 +1090,18 @@ function updateBalanceDisplays() {
   const maleCoinsEl = document.getElementById('male-coins-count');
   if (maleCoinsEl) maleCoinsEl.textContent = Math.floor(currentUser.coins || 0);
 
-  const followersEl = document.getElementById('male-followers-count');
-  const followingEl = document.getElementById('male-following-count');
-  const friendsEl = document.getElementById('male-friends-count');
-  if (followersEl) followersEl.textContent = currentUser.followersCount || 0;
-  if (followingEl) followingEl.textContent = currentUser.followingCount || 0;
-  if (friendsEl) friendsEl.textContent = currentUser.friendsCount || 0;
+  const fCount = currentUser.followersCount ?? (Array.isArray(currentUser.followers) ? currentUser.followers.length : 0);
+  const gCount = currentUser.followingCount ?? (Array.isArray(currentUser.following) ? currentUser.following.length : 0);
+  const rCount = currentUser.friendsCount ?? (Array.isArray(currentUser.friends) ? currentUser.friends.length : 0);
+
+  ['male', 'female'].forEach(prefix => {
+    const followersEl = document.getElementById(`${prefix}-followers-count`);
+    const followingEl = document.getElementById(`${prefix}-following-count`);
+    const friendsEl = document.getElementById(`${prefix}-friends-count`);
+    if (followersEl) followersEl.textContent = fCount;
+    if (followingEl) followingEl.textContent = gCount;
+    if (friendsEl) friendsEl.textContent = rCount;
+  });
 
   document.getElementById('profile-user-name').textContent = currentUser.name;
   document.getElementById('profile-user-email').textContent = currentUser.email;
@@ -3834,6 +3840,7 @@ async function submitWithdraw() {
           currentUser = me.user;
           saveLocalFallback();
           connectPresenceSocket();
+          if (typeof fetchSocialLists === 'function') fetchSocialLists().then(() => updateSocialCountersFromUser(currentUser));
           await seedWelcomeMessages(false);
           navigateTo('home');
           return;
@@ -4005,26 +4012,54 @@ function startRingtone() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     ringAudioCtx = new AudioCtx();
-    const playBeep = () => {
+    // نغمة Marimba / Opening بأسلوب iPhone (تعمل أوفلاين بدون روابط خارجية)
+    const pattern = [
+      { f: 659.25, t: 0.00, d: 0.14 }, // E5
+      { f: 880.00, t: 0.15, d: 0.14 }, // A5
+      { f: 1318.51, t: 0.30, d: 0.18 }, // E6
+      { f: 1174.66, t: 0.50, d: 0.14 }, // D6
+      { f: 880.00, t: 0.68, d: 0.16 }, // A5
+      { f: 987.77, t: 0.88, d: 0.14 }, // B5
+      { f: 1318.51, t: 1.06, d: 0.24 }, // E6
+      { f: 1046.50, t: 1.38, d: 0.20 }  // C6
+    ];
+    const playMarimbaPhrase = () => {
       if (!ringAudioCtx) return;
       if (ringAudioCtx.state === 'suspended') ringAudioCtx.resume().catch(() => {});
       const now = ringAudioCtx.currentTime;
-      [880, 1174].forEach((freq, i) => {
+      pattern.forEach(note => {
         const osc = ringAudioCtx.createOscillator();
+        const overtone = ringAudioCtx.createOscillator();
         const gain = ringAudioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.001, now + i * 0.22);
-        gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.22 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.2);
+        const overGain = ringAudioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(note.f, now + note.t);
+
+        overtone.type = 'sine';
+        overtone.frequency.setValueAtTime(note.f * 2, now + note.t);
+
+        gain.gain.setValueAtTime(0.0001, now + note.t);
+        gain.gain.exponentialRampToValueAtTime(0.28, now + note.t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + note.t + note.d);
+
+        overGain.gain.setValueAtTime(0.0001, now + note.t);
+        overGain.gain.exponentialRampToValueAtTime(0.07, now + note.t + 0.01);
+        overGain.gain.exponentialRampToValueAtTime(0.0001, now + note.t + note.d * 0.65);
+
         osc.connect(gain);
+        overtone.connect(overGain);
         gain.connect(ringAudioCtx.destination);
-        osc.start(now + i * 0.22);
-        osc.stop(now + i * 0.22 + 0.22);
+        overGain.connect(ringAudioCtx.destination);
+
+        osc.start(now + note.t);
+        overtone.start(now + note.t);
+        osc.stop(now + note.t + note.d + 0.03);
+        overtone.stop(now + note.t + note.d + 0.03);
       });
     };
-    playBeep();
-    ringtoneTimer = setInterval(playBeep, 1800);
+    playMarimbaPhrase();
+    ringtoneTimer = setInterval(playMarimbaPhrase, 2400);
   } catch {}
 }
 function stopRingtone() {
