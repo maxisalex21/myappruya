@@ -2542,6 +2542,7 @@ let pendingIncomingCall = null;
 let activeCallPartnerId = null;
 let activeCallRoomId = null;
 let isCallInitiator = false;
+let isCallConnected = false;
 let pendingIceCandidates = [];
 let pendingCallInvite = null;
 
@@ -2654,6 +2655,14 @@ function connectPresenceSocket() {
         }
         navigateTo('home');
       } else if (msg.type === 'call-accepted') {
+        isCallConnected = true;
+        callElapsedSecs = 0;
+        callSyncedSecs = 0;
+        callPaidSecs = 0;
+        callSessionEarned = 0;
+        callStartTime = Date.now();
+        clearInterval(callInterval);
+        callInterval = setInterval(callTick, 1000);
         const avBoxAcc = document.getElementById('remote-partner-avatar-box');
         const metaBoxAcc = document.getElementById('remote-partner-meta');
         if (avBoxAcc) avBoxAcc.classList.add('hidden');
@@ -2973,6 +2982,7 @@ function endCallCleanupOnly() {
   activeCallPartnerId = null;
   activeCallRoomId = null;
   isCallInitiator = false;
+  isCallConnected = false;
 }
 
 function initiateCallWithUser(id, mode='private') {
@@ -3054,11 +3064,16 @@ async function startLiveCallSession(partner, opts = {}) {
   }
 
   clearInterval(callInterval);
-  callInterval = setInterval(callTick, 1000);
+  if (opts.skipInvite) {
+    isCallConnected = true;
+    callInterval = setInterval(callTick, 1000);
+  } else {
+    isCallConnected = false;
+  }
 }
 
 function callTick() {
-  if (!currentUser) return;
+  if (!currentUser || !isCallConnected) return;
   callElapsedSecs++;
   const rates = RATES[callMode];
   if (isFemale()) {
