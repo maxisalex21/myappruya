@@ -39,7 +39,7 @@ const COIN_PACKAGES = [
 ];
 
 app.use(cors());
-app.use(express.json({ limit: '6mb' })); // يدعم رفع صور الملف الشخصي (Base64)
+app.use(express.json({ limit: '15mb' })); // يدعم رفع صور الملف الشخصي (Base64)
 
 // خدمة Digital Asset Links الخاصة بـ TWA مع ترويسة JSON صريحة وبدون إعادة توجيه
 app.use(
