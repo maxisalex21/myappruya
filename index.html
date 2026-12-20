@@ -629,6 +629,19 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
       <span class="text-sm font-bold text-pink-950">مركز خدمة العملاء</span>
       <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
     </div>
+    <div onclick="openLedgerModal('tx')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
+      <span class="text-sm font-bold text-pink-950">سجل المعاملات والمحظورين</span>
+      <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+    <div class="flex items-center justify-between p-3 rounded-xl bg-pink-50/70">
+      <span class="text-xs font-bold text-pink-950">🔔 نغمة الرنين</span>
+      <select id="ringtone-mode-select" onchange="setRingtoneMode(this.value)" class="bg-white border border-pink-200 rounded-xl px-2 py-1 text-[11px] font-bold text-pink-900">
+        <option value="iphone">آيفون (Marimba)</option>
+        <option value="soft">هادئة</option>
+        <option value="vibrate">اهتزاز فقط</option>
+        <option value="silent">صامت</option>
+      </select>
+    </div>
     <div onclick="navigateTo('match')" class="flex items-center justify-between p-3 rounded-xl hover:bg-pink-50 cursor-pointer">
       <span class="text-sm font-bold text-pink-950">المطابقة العشوائية</span>
       <svg class="w-4 h-4 text-pink-400 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -758,6 +771,8 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
     <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-pink-200 bg-pink-50 flex items-center gap-1.5 shrink-0">
       <button type="button" onclick="openGiftsModal('chat')" title="إرسال هدية" class="w-9 h-9 rounded-full bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center text-base shrink-0 active:scale-95">🎁</button>
+      <button type="button" id="btn-voice-note" onclick="toggleVoiceNoteRecording()" title="رسالة صوتية" class="w-9 h-9 rounded-full bg-pink-100 border border-pink-300 text-pink-900 flex items-center justify-center text-sm shrink-0 active:scale-95">🎤</button>
+      <label title="إرسال صورة" class="w-9 h-9 rounded-full bg-pink-100 border border-pink-300 text-pink-900 flex items-center justify-center text-sm shrink-0 cursor-pointer active:scale-95">📷<input type="file" accept="image/*" onchange="handleChatImageAttach(event)" class="hidden"></label>
       <input id="chat-message-input" type="text" placeholder="اكتب رسالتك..." class="flex-1 bg-white border border-pink-200 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pink-400">
       <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full shrink-0">إرسال</button>
     </form>
@@ -920,6 +935,22 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
       <button id="soc-tab-requests" onclick="switchSocialTab('requests')" class="py-2 rounded-xl bg-pink-100 text-pink-800">الطلبات</button>
     </div>
     <div id="social-lists-body" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+  </div>
+</div>
+
+
+<!-- نافذة سجل المعاملات والمحظورين (v16) -->
+<div id="ledger-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+  <div class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[82vh] flex flex-col border border-pink-200">
+    <div class="p-4 bg-white border-b border-pink-100 flex items-center justify-between">
+      <h3 class="font-black text-pink-950 text-sm">📜 سجل المعاملات والمحظورين</h3>
+      <button type="button" onclick="closeLedgerModal()" class="w-8 h-8 rounded-full bg-pink-100 text-pink-900 font-black">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-1.5 p-2 bg-white border-b border-pink-100 text-[11px] font-black">
+      <button type="button" id="led-tab-tx" onclick="switchLedgerTab('tx')" class="py-2 rounded-xl bg-pink-600 text-white">المعاملات</button>
+      <button type="button" id="led-tab-blocked" onclick="switchLedgerTab('blocked')" class="py-2 rounded-xl bg-pink-100 text-pink-800">المحظورون</button>
+    </div>
+    <div id="ledger-modal-body" class="p-3 overflow-y-auto space-y-2 flex-1 text-xs"></div>
   </div>
 </div>
 
@@ -2291,7 +2322,11 @@ function openProfileModal(id) {
     <div class="grid grid-cols-2 gap-2">
   <button onclick="messageProfilePerson()" class="w-full bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300 font-black py-3.5 rounded-2xl text-sm">مراسلة 💬</button>
   <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button>
-</div></div>`;
+</div>
+    <div class="grid grid-cols-2 gap-2 mt-2">
+      <button type="button" onclick="reportProfilePerson('${p.id}')" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold py-2 rounded-2xl text-xs">إبلاغ ⚠️</button>
+      <button type="button" onclick="blockProfilePerson('${p.id}')" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-extrabold py-2 rounded-2xl text-xs">حظر 🚫</button>
+    </div></div>`;
   document.getElementById('girl-profile-modal').classList.remove('hidden');
 }
 function closeProfileModal() { document.getElementById('girl-profile-modal').classList.add('hidden'); }
@@ -4165,5 +4200,243 @@ async function respondFriend(targetUserId, action) {
   switchSocialTab(currentSocialTab);
 }
 </script>
+
+<script>
+// ==================== Ruya v16 All-in-One Features ====================
+let ringtoneMode = localStorage.getItem('ruya_ringtone_mode') || 'iphone';
+let voiceRecorder = null;
+let voiceChunks = [];
+let isRecordingVoice = false;
+let typingDebounceTimer = null;
+let lowBalanceWarned = false;
+
+function setRingtoneMode(mode) {
+  ringtoneMode = mode || 'iphone';
+  localStorage.setItem('ruya_ringtone_mode', ringtoneMode);
+  showToast('تم تحديث إعداد نغمة الرنين', 'success');
+}
+
+const _origStartRingtone = window.startRingtone;
+window.startRingtone = function() {
+  if (navigator.vibrate) {
+    try { navigator.vibrate([350, 200, 350, 200, 500]); } catch {}
+  }
+  if (ringtoneMode === 'silent' || ringtoneMode === 'vibrate') {
+    stopRingtone();
+    return;
+  }
+  if (ringtoneMode === 'soft') {
+    stopRingtone();
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      ringAudioCtx = new AudioCtx();
+      const playSoft = () => {
+        if (!ringAudioCtx) return;
+        const now = ringAudioCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const osc = ringAudioCtx.createOscillator();
+          const gain = ringAudioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.25);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.25 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.25 + 0.24);
+          osc.connect(gain); gain.connect(ringAudioCtx.destination);
+          osc.start(now + idx * 0.25); osc.stop(now + idx * 0.25 + 0.26);
+        });
+      };
+      playSoft();
+      ringtoneTimer = setInterval(playSoft, 2600);
+    } catch {}
+    return;
+  }
+  if (typeof _origStartRingtone === 'function') _origStartRingtone();
+};
+
+// Ledger & Blocked Users Modal
+let currentLedgerTab = 'tx';
+let cachedLedgerItems = [];
+let cachedBlockedUsers = [];
+
+async function openLedgerModal(tab = 'tx') {
+  currentLedgerTab = tab;
+  document.getElementById('ledger-modal').classList.remove('hidden');
+  if (backendOnline && authToken) {
+    try {
+      const [ledRes, safRes] = await Promise.all([
+        apiFetch('/api/ledger').catch(() => ({ items: [] })),
+        apiFetch('/api/safety/state').catch(() => ({ blockedUsers: [] }))
+      ]);
+      cachedLedgerItems = ledRes.items || [];
+      cachedBlockedUsers = safRes.blockedUsers || [];
+    } catch {}
+  }
+  switchLedgerTab(tab);
+}
+
+function closeLedgerModal() {
+  document.getElementById('ledger-modal').classList.add('hidden');
+}
+
+function switchLedgerTab(tab) {
+  currentLedgerTab = tab;
+  document.getElementById('led-tab-tx').className = tab === 'tx' ? 'py-2 rounded-xl bg-pink-600 text-white' : 'py-2 rounded-xl bg-pink-100 text-pink-800';
+  document.getElementById('led-tab-blocked').className = tab === 'blocked' ? 'py-2 rounded-xl bg-pink-600 text-white' : 'py-2 rounded-xl bg-pink-100 text-pink-800';
+  const body = document.getElementById('ledger-modal-body');
+  if (tab === 'tx') {
+    if (!cachedLedgerItems.length) {
+      body.innerHTML = '<div class="text-center text-pink-600 font-bold py-8">لا توجد معاملات مسجلة بعد</div>';
+      return;
+    }
+    body.innerHTML = cachedLedgerItems.map(it => `
+      <div class="bg-white rounded-2xl p-3 border border-pink-100 flex items-center justify-between">
+        <div>
+          <div class="font-black text-pink-950">${it.title}</div>
+          <div class="text-[10px] text-pink-500">${new Date(it.createdAt).toLocaleString('ar')}</div>
+        </div>
+        <div class="text-left">
+          <div class="font-black ${Number(it.coins) >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${Number(it.coins) >= 0 ? '+' : ''}${it.coins} 🪙</div>
+          <div class="text-[9px] font-bold text-slate-400">${it.status || 'completed'}</div>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    if (!cachedBlockedUsers.length) {
+      body.innerHTML = '<div class="text-center text-pink-600 font-bold py-8">لا يوجد حسابات محظورة</div>';
+      return;
+    }
+    body.innerHTML = cachedBlockedUsers.map(u => `
+      <div class="bg-white rounded-2xl p-3 border border-pink-100 flex items-center justify-between">
+        <div class="font-black text-pink-950">${u.name}</div>
+        <button type="button" onclick="unblockUser('${u.id}')" class="px-3 py-1 rounded-xl bg-pink-100 text-pink-900 font-black text-[11px]">إلغاء الحظر</button>
+      </div>
+    `).join('');
+  }
+}
+
+async function blockProfilePerson(targetUserId) {
+  if (!backendOnline || !authToken) return showToast('يتطلب اتصال الخادم', 'warning');
+  try {
+    await apiFetch('/api/safety/block', { method: 'POST', body: JSON.stringify({ targetUserId, reason: 'حظر من البروفايل' }) });
+    BROADCASTERS = BROADCASTERS.filter(b => String(b.id) !== String(targetUserId));
+    girlThreads = girlThreads.filter(t => String(t.id) !== String(targetUserId));
+    closeProfileModal();
+    renderUsersGrid();
+    renderMessagesList(false);
+    showToast('تم حظر الحساب وإخفاؤه من القائمة', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function unblockUser(targetUserId) {
+  if (!backendOnline || !authToken) return;
+  try {
+    await apiFetch('/api/safety/block', { method: 'POST', body: JSON.stringify({ targetUserId, unblock: true }) });
+    await openLedgerModal('blocked');
+    await fetchRealDirectoryUsers();
+    renderUsersGrid();
+    showToast('تم إلغاء الحظر', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function reportProfilePerson(targetUserId) {
+  if (!backendOnline || !authToken) return showToast('يتطلب اتصال الخادم', 'warning');
+  try {
+    await apiFetch('/api/safety/report', { method: 'POST', body: JSON.stringify({ targetUserId, reason: 'إبلاغ عن محتوى أو سلوك غير لائق', blockAlso: false }) });
+    showToast('تم إرسال البلاغ للإدارة بنجاح ✓', 'success');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+// Typing & Seen over WS + Voice Notes & Images
+const chatInputEl = document.getElementById('chat-message-input');
+if (chatInputEl) {
+  chatInputEl.addEventListener('input', () => {
+    if (!activeThreadId || !presenceWs || presenceWs.readyState !== WebSocket.OPEN) return;
+    presenceWs.send(JSON.stringify({ type: 'chat-typing', toUserId: String(activeThreadId), typing: true }));
+    clearTimeout(typingDebounceTimer);
+    typingDebounceTimer = setTimeout(() => {
+      if (presenceWs && presenceWs.readyState === WebSocket.OPEN && activeThreadId) {
+        presenceWs.send(JSON.stringify({ type: 'chat-typing', toUserId: String(activeThreadId), typing: false }));
+      }
+    }, 1400);
+  });
+}
+
+function handleChatImageAttach(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !activeThreadId) return;
+  readImageAsDataURL(file, async (dataUrl) => {
+    const thread = girlThreads.find(t => t.id === activeThreadId);
+    if (!thread) return;
+    const nowStr = new Date().toTimeString().slice(0, 5);
+    const imgMsg = `<img src="${dataUrl}" class="max-w-[180px] rounded-xl border border-pink-200" alt="صورة">`;
+    thread.messages.push({ from: 'user', text: imgMsg, time: nowStr });
+    openChatThread(thread.id);
+    if (backendOnline && authToken) {
+      apiFetch('/api/messages/send', {
+        method: 'POST',
+        body: JSON.stringify({ threadId: thread.id, recipientId: thread.partnerId || thread.id, text: '[صورة]' })
+      }).catch(() => {});
+    }
+  });
+}
+
+async function toggleVoiceNoteRecording() {
+  if (!activeThreadId) return showToast('افتح محادثة أولاً', 'warning');
+  const btn = document.getElementById('btn-voice-note');
+  if (!isRecordingVoice) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      return showToast('التسجيل الصوتي غير مدعوم في هذا المتصفح', 'warning');
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceChunks = [];
+      voiceRecorder = new MediaRecorder(stream);
+      voiceRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) voiceChunks.push(ev.data); };
+      voiceRecorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const thread = girlThreads.find(t => t.id === activeThreadId);
+        if (thread) {
+          thread.messages.push({
+            from: 'user',
+            text: `<audio controls src="${url}" class="h-8 w-44"></audio>`,
+            time: new Date().toTimeString().slice(0, 5)
+          });
+          openChatThread(thread.id);
+        }
+      };
+      voiceRecorder.start();
+      isRecordingVoice = true;
+      if (btn) btn.classList.add('bg-rose-600', 'text-white');
+      showToast('جاري تسجيل رسالة صوتية... اضغط مجدداً للإرسال', 'info');
+    } catch { showToast('تعذر الوصول للمايكروفون', 'error'); }
+  } else {
+    isRecordingVoice = false;
+    if (btn) btn.classList.remove('bg-rose-600', 'text-white');
+    try { voiceRecorder.stop(); } catch {}
+  }
+}
+
+// Low balance warning & ICE restart hook
+const _origCallTick = window.callTick;
+window.callTick = function() {
+  if (typeof _origCallTick === 'function') _origCallTick();
+  if (currentUser && !isFemale() && (currentUser.remainingSeconds || 0) === 15 && !lowBalanceWarned) {
+    lowBalanceWarned = true;
+    showToast('⚠️ تبقّت 15 ثانية على انتهاء الرصيد!', 'warning');
+  }
+};
+
+// Native FCM registration hook (if Android/Kotlin injects RuyaNativeFCM.getToken())
+setTimeout(() => {
+  if (backendOnline && authToken && window.RuyaNativeFCM && typeof window.RuyaNativeFCM.getToken === 'function') {
+    const t = window.RuyaNativeFCM.getToken();
+    if (t) apiFetch('/api/device/fcm-token', { method: 'POST', body: JSON.stringify({ fcmToken: t, platform: 'android' }) }).catch(() => {});
+  }
+}, 2500);
+</script>
+
 </body>
 </html>
