@@ -40,6 +40,10 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 .gift-card-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;border-radius:14px;background:#fff;border:1.5px solid #fbcfe8;cursor:pointer;transition:transform .12s,border-color .12s}
 .gift-card-btn:hover{transform:translateY(-2px);border-color:#db2777}
 .gift-card-btn.selected{border-color:#db2777;background:#fdf2f8;box-shadow:0 0 0 2px rgba(219,39,119,.18)}
+.call-fx-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer;transition:all .15s}
+.call-fx-chip:hover{background:rgba(236,72,153,.35)}
+.call-fx-chip.active{background:linear-gradient(90deg,#ec4899,#f59e0b);border-color:#fde68a;color:#1f0714;box-shadow:0 4px 12px rgba(236,72,153,.35)}
+
 
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -408,12 +412,30 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </div>
 
+<div id="call-effects-drawer" class="hidden relative z-20 mx-3 mb-2 rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 p-2.5">
+  <div class="flex items-center justify-between mb-2 px-1">
+    <span class="text-[11px] font-black text-pink-200">✨ فلاتر الجمال والسنابات والإخفاء (تُبث للطرف الآخر)</span>
+    <button type="button" onclick="selectCallEffect('none')" class="text-[10px] font-extrabold text-amber-300 hover:underline">إيقاف</button>
+  </div>
+  <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+    <button type="button" data-fx="none" onclick="selectCallEffect('none')" class="call-fx-chip active">طبيعي</button>
+    <button type="button" data-fx="beauty" onclick="selectCallEffect('beauty')" class="call-fx-chip">🌸 جمال</button>
+    <button type="button" data-fx="snap_ears" onclick="selectCallEffect('snap_ears')" class="call-fx-chip">🐱 أذنان</button>
+    <button type="button" data-fx="snap_crown" onclick="selectCallEffect('snap_crown')" class="call-fx-chip">👑 تاج</button>
+    <button type="button" data-fx="snap_hearts" onclick="selectCallEffect('snap_hearts')" class="call-fx-chip">💖 قلوب</button>
+    <button type="button" data-fx="snap_glasses" onclick="selectCallEffect('snap_glasses')" class="call-fx-chip">🕶️ نظارة</button>
+    <button type="button" data-fx="hide_blur" onclick="selectCallEffect('hide_blur')" class="call-fx-chip">🌫️ تغبيش</button>
+    <button type="button" data-fx="hide_mask" onclick="selectCallEffect('hide_mask')" class="call-fx-chip">🎭 قناع إخفاء</button>
+    <button type="button" data-fx="hide_cam" onclick="selectCallEffect('hide_cam')" class="call-fx-chip">🙈 إخفاء كلي</button>
+  </div>
+</div>
 <div class="mt-auto relative z-20 p-6 pb-8 flex items-center justify-center gap-5 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
 <button id="btn-toggle-mic" onclick="toggleMic()" class="p-3.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md flex items-center justify-center transition">
 <svg id="icon-mic-on" class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.998.998 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08a6.993 6.993 0 0 0 5.91-5.78c.1-.6-.39-1.14-1-1.14z"/></svg>
 <svg id="icon-mic-off" class="w-6 h-6 text-rose-400 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
 </button>
 <button type="button" onclick="openGiftsModal('call')" title="إرسال هدية" class="p-3.5 rounded-full bg-amber-400/90 hover:bg-amber-400 text-slate-950 flex items-center justify-center text-lg shadow-lg transition">🎁</button>
+<button type="button" id="btn-call-fx" onclick="toggleCallEffectsBar()" title="فلاتر وسنابات وإخفاء" class="p-3.5 rounded-full bg-pink-500/85 hover:bg-pink-500 text-white flex items-center justify-center text-lg shadow-lg transition">✨</button>
 <button onclick="endCallManually()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-xl shadow-red-600/40 transition transform active:scale-95">
 <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
 </button>
@@ -2463,7 +2485,45 @@ function connectPresenceSocket() {
         }
         updateUnreadBadges();
         renderMessagesList(false);
-      } else if (msg.type === 'signal') {
+      } else if (msg.type === 'gift-received' && msg.gift) {
+        const g = msg.gift;
+        showToast(`🎁 استلمت هدية ${g.emoji || ''} ${g.name || ''} (+${g.coins || 0} 🪙)`, 'success');
+        if (msg.recipientBalance && isFemale()) {
+          currentUser.earningsCoins = Number(msg.recipientBalance.earningsCoins || currentUser.earningsCoins || 0);
+          currentUser.weekCoins = Number(msg.recipientBalance.weekCoins || currentUser.weekCoins || 0);
+          currentUser.maxCoins = Number(msg.recipientBalance.maxCoins || currentUser.maxCoins || 0);
+          saveLocalFallback();
+        }
+        if (msg.message) {
+          const m = msg.message;
+          const senderId = String(m.senderId || '');
+          const nowStr = m.createdAt ? new Date(m.createdAt).toTimeString().slice(0, 5) : new Date().toTimeString().slice(0, 5);
+          let th = girlThreads.find(t => String(t.id) === senderId || String(t.partnerId || '') === senderId);
+          if (!th) {
+            th = {
+              id: senderId,
+              partnerId: senderId,
+              partnerEmail: m.senderEmail || '',
+              name: m.senderName || 'مستخدم',
+              time: nowStr,
+              unread: 0,
+              welcomeText: m.text || '',
+              avatarData: m.senderAvatar || null,
+              svg: createUserAvatarHTML({ name: m.senderName, avatarData: m.senderAvatar, gender: 'male' }),
+              messages: []
+            };
+            girlThreads.unshift(th);
+          }
+          th.messages = th.messages || [];
+          th.messages.push({ from: 'other', text: m.text, gift: g, time: nowStr });
+          th.unread = (activeThreadId && String(activeThreadId) === String(th.id)) ? 0 : ((th.unread || 0) + 1);
+          updateUnreadBadges();
+          renderMessagesList(false);
+        }
+      } else if (msg.type === 'balance-updated' && msg.user) {
+        currentUser = { ...currentUser, ...msg.user };
+        saveLocalFallback();
+} else if (msg.type === 'signal') {
         await handleSignalMessage(msg);
       }
     };
@@ -2495,7 +2555,11 @@ async function ensurePeerConnection(remoteUserId) {
   await loadRtcConfig();
   peerConnection = new RTCPeerConnection(RTC_CONFIG);
   if (localStream) {
-    localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+    const outVid = getOutgoingVideoTrack();
+    localStream.getTracks().forEach(track => {
+      const t = (track.kind === 'video' && outVid) ? outVid : track;
+      peerConnection.addTrack(t, localStream);
+    });
   }
   peerConnection.ontrack = (event) => {
     const remoteVideo = document.getElementById('remote-video');
@@ -2678,6 +2742,7 @@ function endCallCleanupOnly() {
   if (avBox) avBox.classList.remove('hidden');
   if (metaBox) metaBox.classList.remove('hidden');
   document.querySelectorAll('#remote-partner-stage .call-wave').forEach(el => el.classList.remove('hidden'));
+  stopCallEffectsPipeline();
   if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
   if (ws) { try { ws.close(); } catch {} ws = null; }
   activeCallPartnerId = null;
@@ -2909,6 +2974,221 @@ async function endCallManually(outOfCoins = false) {
 
 function toggleMic() { isMicMuted = !isMicMuted; if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted); document.getElementById('icon-mic-on').classList.toggle('hidden', isMicMuted); document.getElementById('icon-mic-off').classList.toggle('hidden', !isMicMuted); }
 function flipCamera() { isMirrored = !isMirrored; document.getElementById('local-video').classList.toggle('mirror-video', isMirrored); }
+let activeCallEffect = 'none';
+let fxCanvas = null;
+let fxCtx = null;
+let fxAnimId = null;
+let fxSourceVideo = null;
+let fxProcessedStream = null;
+let rawCameraStream = null;
+
+function getOutgoingVideoTrack() {
+  if (fxProcessedStream) {
+    const tracks = fxProcessedStream.getVideoTracks();
+    if (tracks && tracks.length) return tracks[0];
+  }
+  if (localStream) {
+    const tracks = localStream.getVideoTracks();
+    if (tracks && tracks.length) return tracks[0];
+  }
+  return null;
+}
+
+async function replaceOutgoingVideoTrackInPeerConnection(newTrack) {
+  if (!peerConnection || !newTrack) return;
+  try {
+    const sender = peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+    if (sender && typeof sender.replaceTrack === 'function') {
+      await sender.replaceTrack(newTrack);
+    }
+  } catch {}
+}
+
+function stopCallEffectsPipeline() {
+  if (fxAnimId) {
+    cancelAnimationFrame(fxAnimId);
+    fxAnimId = null;
+  }
+  if (fxProcessedStream) {
+    fxProcessedStream.getTracks().forEach(t => t.stop());
+    fxProcessedStream = null;
+  }
+  if (fxSourceVideo) {
+    try { fxSourceVideo.pause(); fxSourceVideo.srcObject = null; } catch {}
+    fxSourceVideo = null;
+  }
+  fxCanvas = null;
+  fxCtx = null;
+  activeCallEffect = 'none';
+  const drawer = document.getElementById('call-effects-drawer');
+  if (drawer) drawer.classList.add('hidden');
+  document.querySelectorAll('.call-fx-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.fx === 'none');
+  });
+}
+
+function toggleCallEffectsBar() {
+  const drawer = document.getElementById('call-effects-drawer');
+  if (!drawer) return;
+  drawer.classList.toggle('hidden');
+}
+
+function drawSnapOverlays(ctx, w, h, fx) {
+  const cx = w * 0.5;
+  const cy = h * 0.44;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (fx === 'snap_ears') {
+    ctx.font = `${Math.round(w * 0.2)}px serif`;
+    ctx.fillText('🐱', cx, h * 0.22);
+    ctx.font = `${Math.round(w * 0.11)}px serif`;
+    ctx.fillText('🐾', w * 0.2, h * 0.84);
+    ctx.fillText('🐾', w * 0.8, h * 0.84);
+  } else if (fx === 'snap_crown') {
+    ctx.font = `${Math.round(w * 0.22)}px serif`;
+    ctx.fillText('👑', cx, h * 0.16);
+    ctx.font = `${Math.round(w * 0.09)}px serif`;
+    ctx.fillText('✨', w * 0.25, h * 0.24);
+    ctx.fillText('✨', w * 0.75, h * 0.24);
+  } else if (fx === 'snap_hearts') {
+    const t = Date.now() * 0.004;
+    const bob = Math.sin(t) * 10;
+    ctx.font = `${Math.round(w * 0.14)}px serif`;
+    ctx.fillText('💖', w * 0.22, h * 0.28 + bob);
+    ctx.fillText('💕', w * 0.78, h * 0.32 - bob);
+    ctx.fillText('💗', cx, h * 0.18 + bob * 0.6);
+  } else if (fx === 'snap_glasses') {
+    ctx.font = `${Math.round(w * 0.24)}px serif`;
+    ctx.fillText('🕶️', cx, cy - h * 0.04);
+  } else if (fx === 'hide_mask') {
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#4c0519');
+    grad.addColorStop(0.5, '#9d174d');
+    grad.addColorStop(1, '#31102f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = `${Math.round(w * 0.32)}px serif`;
+    ctx.fillText('🎭', cx, cy);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('الوجه مخفي بقناع', cx, h * 0.74);
+  } else if (fx === 'hide_cam') {
+    ctx.fillStyle = '#140510';
+    ctx.fillRect(0, 0, w, h);
+    ctx.font = `${Math.round(w * 0.28)}px serif`;
+    ctx.fillText('🙈', cx, cy);
+    ctx.fillStyle = '#fbcfe8';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('إخفاء الكاميرا مؤقتاً', cx, h * 0.74);
+  }
+  ctx.restore();
+}
+
+async function ensureEffectsCompositor() {
+  if (!localStream) return null;
+  const baseVideoTrack = localStream.getVideoTracks()[0];
+  if (!baseVideoTrack) return null;
+
+  if (!fxCanvas) {
+    fxCanvas = document.createElement('canvas');
+    fxCanvas.width = 640;
+    fxCanvas.height = 480;
+    fxCtx = fxCanvas.getContext('2d');
+  }
+  if (!fxSourceVideo) {
+    fxSourceVideo = document.createElement('video');
+    fxSourceVideo.muted = true;
+    fxSourceVideo.playsInline = true;
+    fxSourceVideo.srcObject = new MediaStream([baseVideoTrack]);
+    try { await fxSourceVideo.play(); } catch {}
+  }
+  if (!fxProcessedStream && typeof fxCanvas.captureStream === 'function') {
+    const cap = fxCanvas.captureStream(24);
+    const audioTracks = localStream.getAudioTracks();
+    fxProcessedStream = new MediaStream([...cap.getVideoTracks(), ...audioTracks]);
+  }
+  if (!fxAnimId) {
+    const renderFrame = () => {
+      if (!fxCtx || !fxCanvas || !fxSourceVideo) return;
+      const w = fxCanvas.width;
+      const h = fxCanvas.height;
+      fxCtx.save();
+      if (activeCallEffect === 'hide_blur') {
+        fxCtx.filter = 'blur(26px) brightness(0.92)';
+      } else if (activeCallEffect === 'beauty') {
+        fxCtx.filter = 'brightness(1.12) contrast(1.04) saturate(1.22) blur(0.6px)';
+      } else {
+        fxCtx.filter = 'none';
+      }
+
+      if (isMirrored) {
+        fxCtx.translate(w, 0);
+        fxCtx.scale(-1, 1);
+      }
+      if (fxSourceVideo.readyState >= 2) {
+        fxCtx.drawImage(fxSourceVideo, 0, 0, w, h);
+      } else {
+        fxCtx.fillStyle = '#3b0722';
+        fxCtx.fillRect(0, 0, w, h);
+      }
+      fxCtx.restore();
+
+      if (activeCallEffect === 'beauty') {
+        const glow = fxCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.1, w * 0.5, h * 0.5, w * 0.65);
+        glow.addColorStop(0, 'rgba(255,228,240,0.08)');
+        glow.addColorStop(1, 'rgba(219,39,119,0.14)');
+        fxCtx.fillStyle = glow;
+        fxCtx.fillRect(0, 0, w, h);
+      }
+
+      if (activeCallEffect.startsWith('snap_') || activeCallEffect.startsWith('hide_')) {
+        drawSnapOverlays(fxCtx, w, h, activeCallEffect);
+      }
+      fxAnimId = requestAnimationFrame(renderFrame);
+    };
+    fxAnimId = requestAnimationFrame(renderFrame);
+  }
+  return fxProcessedStream;
+}
+
+async function selectCallEffect(fx) {
+  activeCallEffect = fx || 'none';
+  document.querySelectorAll('.call-fx-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.fx === activeCallEffect);
+  });
+
+  const localVideoEl = document.getElementById('local-video');
+  const fallbackEl = document.getElementById('camera-fallback');
+
+  if (activeCallEffect === 'none') {
+    if (localStream && localVideoEl) {
+      localVideoEl.srcObject = localStream;
+      localVideoEl.classList.remove('hidden');
+      if (fallbackEl) fallbackEl.classList.add('hidden');
+    }
+    const rawTrack = localStream && localStream.getVideoTracks()[0];
+    if (rawTrack) await replaceOutgoingVideoTrackInPeerConnection(rawTrack);
+    showToast('تم إيقاف الفلاتر والسنابات', 'info');
+    return;
+  }
+
+  const procStream = await ensureEffectsCompositor();
+  if (!procStream) {
+    showToast('الكاميرا غير مفعلة حالياً لتطبيق الفلتر', 'warning');
+    return;
+  }
+  if (localVideoEl) {
+    localVideoEl.srcObject = procStream;
+    localVideoEl.classList.remove('hidden');
+    if (fallbackEl) fallbackEl.classList.add('hidden');
+  }
+  const procTrack = procStream.getVideoTracks()[0];
+  if (procTrack) await replaceOutgoingVideoTrackInPeerConnection(procTrack);
+  showToast('تم تفعيل التأثير على الكاميرا والبث', 'success');
+}
+
 
 // ==================== الدفع والشحن عبر الخادم ====================
 function renderCoinPackages() {
@@ -3134,13 +3414,33 @@ async function confirmSendGift() {
         }
       } catch {}
     }
-  } else if (giftsTargetContext === 'call' && presenceWs && presenceWs.readyState === WebSocket.OPEN && activeCallPartnerId) {
-    presenceWs.send(JSON.stringify({
-      type: 'gift-sent',
-      toUserId: activeCallPartnerId,
-      roomId: activeCallRoomId || '',
-      gift
-    }));
+  } else if (giftsTargetContext === 'call' && activeCallPartnerId) {
+    if (backendOnline && authToken) {
+      try {
+        const gRes = await apiFetch('/api/gifts/send', {
+          method: 'POST',
+          body: JSON.stringify({
+            recipientId: activeCallPartnerId,
+            roomId: activeCallRoomId || '',
+            gift
+          })
+        });
+        if (gRes && gRes.user) {
+          currentUser = gRes.user;
+          saveLocalFallback();
+        }
+      } catch (err) {
+        showToast(err.message || 'تعذر خصم رصيد الهدية من الخادم', 'error');
+        return;
+      }
+    } else if (presenceWs && presenceWs.readyState === WebSocket.OPEN) {
+      presenceWs.send(JSON.stringify({
+        type: 'gift-sent',
+        toUserId: activeCallPartnerId,
+        roomId: activeCallRoomId || '',
+        gift
+      }));
+    }
   }
 
   closeGiftsModal();
