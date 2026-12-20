@@ -1228,10 +1228,12 @@ async function seedWelcomeMessages(isNewMaleSignup = false) {
         const lastTimeStr = isNaN(lastDt.getTime()) ? 'الآن' : lastDt.toTimeString().slice(0, 5);
         const mappedMsgs = (st.messages || []).map(m => {
           const dt = m.createdAt ? new Date(m.createdAt) : new Date();
+          const imgHtml = buildChatImageHTML(m.imageData);
           return {
             id: m.id,
             from: m.from === 'user' ? 'user' : 'other',
-            text: m.text || '',
+            text: imgHtml || (m.text || ''),
+            imageData: m.imageData || null,
             gift: m.gift || null,
             time: isNaN(dt.getTime()) ? 'الآن' : dt.toTimeString().slice(0, 5)
           };
@@ -1398,7 +1400,7 @@ function openChatThread(threadId) {
     return `
       <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
         <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
-          <div>${m.text}</div>
+          <div>${buildChatImageHTML(m.imageData) || m.text}</div>
           <div class="text-[9px] opacity-70 mt-1 text-left">${m.time || ''}</div>
         </div>
       </div>
@@ -2548,7 +2550,8 @@ function connectPresenceSocket() {
           girlThreads.unshift(th);
         }
         th.messages = th.messages || [];
-        th.messages.push({ from: 'other', text: m.text, gift: m.gift || null, time: nowStr });
+        const wsImgHtml = buildChatImageHTML(m.imageData);
+        th.messages.push({ from: 'other', text: wsImgHtml || m.text, imageData: m.imageData || null, gift: m.gift || null, time: nowStr });
         th.time = nowStr;
         th.welcomeText = m.text;
         if (activeThreadId && String(activeThreadId) === String(th.id)) {
@@ -4362,6 +4365,23 @@ if (chatInputEl) {
   });
 }
 
+function buildChatImageHTML(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return '';
+  const safeSrc = dataUrl.replace(/"/g, '&quot;');
+  return `<img src="${safeSrc}" onclick="previewChatImage(this.src)" class="max-w-[210px] rounded-xl border border-pink-200 cursor-pointer block" alt="صورة">`;
+}
+
+function previewChatImage(src) {
+  const old = document.getElementById('chat-img-lightbox');
+  if (old) old.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'chat-img-lightbox';
+  overlay.className = 'fixed inset-0 z-[999] bg-black/90 flex items-center justify-center p-4';
+  overlay.onclick = () => overlay.remove();
+  overlay.innerHTML = `<img src="${src}" class="max-w-full max-h-full rounded-2xl shadow-2xl object-contain" alt="معاينة الصورة">`;
+  document.body.appendChild(overlay);
+}
+
 function handleChatImageAttach(e) {
   const file = e.target.files && e.target.files[0];
   if (!file || !activeThreadId) return;
@@ -4369,7 +4389,7 @@ function handleChatImageAttach(e) {
     const thread = girlThreads.find(t => t.id === activeThreadId);
     if (!thread) return;
     const nowStr = new Date().toTimeString().slice(0, 5);
-    const imgMsg = `<img src="${dataUrl}" onclick="window.open(this.src,'_blank')" class="max-w-[210px] rounded-xl border border-pink-200 cursor-pointer" alt="صورة">`;
+    const imgMsg = buildChatImageHTML(dataUrl);
     thread.messages.push({ from: 'user', text: imgMsg, imageData: dataUrl, time: nowStr });
     openChatThread(thread.id);
     if (backendOnline && authToken) {
