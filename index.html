@@ -589,18 +589,18 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <!-- واجهة بروفايل الشاب (ذكر) -->
 <div id="male-profile-view" class="hidden space-y-3">
   <div class="grid grid-cols-3 gap-2 text-center bg-white/80 rounded-2xl p-3 border border-pink-100">
-    <div>
+    <button onclick="openSocialModal('followers')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
       <div id="male-followers-count" class="text-base font-black text-pink-950">0</div>
       <div class="text-[11px] font-bold text-pink-700">المتابعون</div>
-    </div>
-    <div>
+    </button>
+    <button onclick="openSocialModal('following')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
       <div id="male-following-count" class="text-base font-black text-pink-950">0</div>
       <div class="text-[11px] font-bold text-pink-700">المتابعين</div>
-    </div>
-    <div>
+    </button>
+    <button onclick="openSocialModal('friends')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
       <div id="male-friends-count" class="text-base font-black text-pink-950">0</div>
       <div class="text-[11px] font-bold text-pink-700">الأصدقاء</div>
-    </div>
+    </button>
   </div>
 
   <div class="grid grid-cols-2 gap-2.5">
@@ -638,6 +638,20 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <!-- واجهة بروفايل البنت (أنثى) -->
 <div id="female-profile-view" class="hidden space-y-3">
+  <div class="grid grid-cols-3 gap-2 text-center bg-white/80 rounded-2xl p-3 border border-pink-100">
+    <button onclick="openSocialModal('followers')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
+      <div id="female-followers-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">المتابعون</div>
+    </button>
+    <button onclick="openSocialModal('following')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
+      <div id="female-following-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">المتابعين</div>
+    </button>
+    <button onclick="openSocialModal('friends')" class="cursor-pointer hover:bg-pink-50 rounded-xl py-1">
+      <div id="female-friends-count" class="text-base font-black text-pink-950">0</div>
+      <div class="text-[11px] font-bold text-pink-700">الأصدقاء</div>
+    </button>
+  </div>
   <div class="grid grid-cols-2 gap-2.5">
     <div onclick="navigateTo('earnings')" class="cursor-pointer bg-gradient-to-br from-pink-200/80 to-pink-100 border border-pink-300 rounded-2xl p-3 text-center">
       <div class="text-[10px] font-bold text-pink-800 mb-1">المهمة</div>
@@ -891,6 +905,22 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <div id="girl-profile-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
 <div id="girl-profile-modal-content" class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[85vh] flex flex-col"></div>
+</div>
+
+<div id="social-lists-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+  <div class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[82vh] flex flex-col">
+    <div class="p-4 bg-white border-b border-pink-100 flex items-center justify-between">
+      <h3 class="font-black text-pink-950 text-base">العلاقات والأصدقاء</h3>
+      <button onclick="closeSocialModal()" class="w-8 h-8 rounded-full bg-pink-100 text-pink-900 font-black">✕</button>
+    </div>
+    <div class="grid grid-cols-4 gap-1 p-2 bg-white border-b border-pink-100 text-[11px] font-black">
+      <button id="soc-tab-followers" onclick="switchSocialTab('followers')" class="py-2 rounded-xl bg-pink-600 text-white">المتابعون</button>
+      <button id="soc-tab-following" onclick="switchSocialTab('following')" class="py-2 rounded-xl bg-pink-100 text-pink-800">أتابعهم</button>
+      <button id="soc-tab-friends" onclick="switchSocialTab('friends')" class="py-2 rounded-xl bg-pink-100 text-pink-800">الأصدقاء</button>
+      <button id="soc-tab-requests" onclick="switchSocialTab('requests')" class="py-2 rounded-xl bg-pink-100 text-pink-800">الطلبات</button>
+    </div>
+    <div id="social-lists-body" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+  </div>
 </div>
 
 </div>
@@ -2248,6 +2278,10 @@ function openProfileModal(id) {
   document.getElementById('girl-profile-modal-content').innerHTML = `
     <div class="relative h-48 shrink-0"><div class="w-full h-full">${p.svg}</div><div class="absolute inset-0 card-gradient-overlay"></div><button onclick="closeProfileModal()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 text-white font-black">✕</button><div class="absolute bottom-3 right-3 text-white font-black text-lg">${p.name} • ${p.flag}</div></div>
     <div class="p-4"><div class="bg-pink-100 border border-pink-200 rounded-2xl p-3 mb-3 flex justify-between items-center"><span class="text-xs font-black text-pink-950">سعر الاتصال الخاص (480p)</span><span class="text-lg font-black text-pink-950">${PRIVATE_CALL_COST} 🪙/د</span></div>
+    <div class="grid grid-cols-2 gap-2 mb-2">
+      <button onclick="toggleFollowUser('${p.id}')" class="w-full ${p.isFollowing ? 'bg-pink-100 text-pink-950 border border-pink-300' : 'bg-pink-600 text-white'} font-black py-2.5 rounded-2xl text-xs">${p.isFollowing ? 'متابَع ✓' : 'متابعة +'}</button>
+      <button onclick="toggleFriendRequest('${p.id}')" class="w-full bg-white text-pink-900 border border-pink-300 font-black py-2.5 rounded-2xl text-xs">${p.friendStatus === 'friends' ? 'أصدقاء ✓' : p.friendStatus === 'sent' ? 'طلب مرسل (إلغاء)' : p.friendStatus === 'incoming' ? 'قبول الصداقة' : 'إضافة صديق'}</button>
+    </div>
     <div class="grid grid-cols-2 gap-2">
   <button onclick="messageProfilePerson()" class="w-full bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300 font-black py-3.5 rounded-2xl text-sm">مراسلة 💬</button>
   <button onclick="startCallFromProfile()" class="w-full bg-gradient-to-l from-pink-600 to-rose-500 text-white font-black py-3.5 rounded-2xl text-sm">بدء اتصال خاص</button>
@@ -2411,6 +2445,7 @@ function connectPresenceSocket() {
       try { msg = JSON.parse(ev.data); } catch { return; }
       if (msg.type === 'incoming-call') {
         pendingIncomingCall = msg;
+        startRingtone();
         const caller = msg.caller || {};
         const av = document.getElementById('incoming-caller-avatar');
         if (av) {
@@ -2429,6 +2464,9 @@ function connectPresenceSocket() {
         showToast('تم رفض المكالمة', 'warning');
         endCallCleanupOnly();
         navigateTo('home');
+      } else if (msg.type === 'social-notification') {
+        showToast(msg.text || 'إشعار جديد', 'success');
+        if (typeof fetchSocialLists === 'function') fetchSocialLists();
       } else if (msg.type === 'call-ended') {
         showToast('أنهى الطرف الآخر المكالمة', 'info');
         if (typeof finalizeCallSyncAndCleanup === 'function') {
@@ -2692,6 +2730,7 @@ async function handleSignalMessage(msg) {
 }
 
 async function acceptIncomingCall() {
+  stopRingtone();
   if (!pendingIncomingCall) return;
   const inv = pendingIncomingCall;
   pendingIncomingCall = null;
@@ -2723,6 +2762,7 @@ async function acceptIncomingCall() {
 }
 
 function rejectIncomingCall() {
+  stopRingtone();
   if (!pendingIncomingCall) return;
   const inv = pendingIncomingCall;
   pendingIncomingCall = null;
@@ -2737,6 +2777,7 @@ function rejectIncomingCall() {
 }
 
 function endCallCleanupOnly() {
+  stopRingtone();
   clearInterval(callInterval); callInterval = null;
   if (peerConnection) { try { peerConnection.close(); } catch {} peerConnection = null; }
   pendingIceCandidates = [];
@@ -3955,6 +3996,139 @@ async function confirmSendGift() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }
+
+let ringtoneTimer = null;
+let ringAudioCtx = null;
+function startRingtone() {
+  stopRingtone();
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    ringAudioCtx = new AudioCtx();
+    const playBeep = () => {
+      if (!ringAudioCtx) return;
+      if (ringAudioCtx.state === 'suspended') ringAudioCtx.resume().catch(() => {});
+      const now = ringAudioCtx.currentTime;
+      [880, 1174].forEach((freq, i) => {
+        const osc = ringAudioCtx.createOscillator();
+        const gain = ringAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + i * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.22 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.2);
+        osc.connect(gain);
+        gain.connect(ringAudioCtx.destination);
+        osc.start(now + i * 0.22);
+        osc.stop(now + i * 0.22 + 0.22);
+      });
+    };
+    playBeep();
+    ringtoneTimer = setInterval(playBeep, 1800);
+  } catch {}
+}
+function stopRingtone() {
+  if (ringtoneTimer) { clearInterval(ringtoneTimer); ringtoneTimer = null; }
+  if (ringAudioCtx) { try { ringAudioCtx.close(); } catch {} ringAudioCtx = null; }
+}
+
+let socialListsCache = { followers: [], following: [], friends: [], requests: [] };
+let currentSocialTab = 'followers';
+function updateSocialCountersFromUser(u) {
+  if (!u) return;
+  ['male', 'female'].forEach(p => {
+    const f1 = document.getElementById(`${p}-followers-count`);
+    const f2 = document.getElementById(`${p}-following-count`);
+    const f3 = document.getElementById(`${p}-friends-count`);
+    if (f1) f1.textContent = u.followersCount ?? (u.followers ? u.followers.length : 0);
+    if (f2) f2.textContent = u.followingCount ?? (u.following ? u.following.length : 0);
+    if (f3) f3.textContent = u.friendsCount ?? (u.friends ? u.friends.length : 0);
+  });
+}
+async function openSocialModal(tab = 'followers') {
+  currentSocialTab = tab;
+  document.getElementById('social-lists-modal').classList.remove('hidden');
+  await fetchSocialLists();
+  switchSocialTab(tab);
+}
+function closeSocialModal() {
+  document.getElementById('social-lists-modal').classList.add('hidden');
+}
+async function fetchSocialLists() {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  if (!token) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/social/lists`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.ok) socialListsCache = await res.json();
+  } catch {}
+}
+function switchSocialTab(tab) {
+  currentSocialTab = tab;
+  ['followers', 'following', 'friends', 'requests'].forEach(t => {
+    const el = document.getElementById(`soc-tab-${t}`);
+    if (!el) return;
+    el.className = t === tab ? 'py-2 rounded-xl bg-pink-600 text-white' : 'py-2 rounded-xl bg-pink-100 text-pink-800';
+  });
+  const body = document.getElementById('social-lists-body');
+  const list = socialListsCache[tab] || [];
+  if (!list.length) {
+    body.innerHTML = `<div class="text-center text-pink-700 font-bold text-xs py-10">لا يوجد أشخاص في هذه القائمة حالياً</div>`;
+    return;
+  }
+  body.innerHTML = list.map(u => {
+    const avatar = u.avatarData
+      ? `<img src="${u.avatarData}" class="w-11 h-11 rounded-full object-cover">`
+      : `<div class="w-11 h-11 rounded-full bg-pink-200 text-pink-900 font-black flex items-center justify-center">${(u.name || 'م').charAt(0)}</div>`;
+    const actionBtn = tab === 'requests'
+      ? `<div class="flex gap-1.5"><button onclick="respondFriend('${u.id}','accept')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-black">قبول</button><button onclick="respondFriend('${u.id}','reject')" class="px-3 py-1.5 rounded-xl bg-pink-100 text-pink-800 text-[11px] font-black">رفض</button></div>`
+      : `<button onclick="toggleFollowUser('${u.id}').then(() => fetchSocialLists().then(() => switchSocialTab('${tab}')))" class="px-3 py-1.5 rounded-xl ${u.isFollowing ? 'bg-pink-100 text-pink-900' : 'bg-pink-600 text-white'} text-[11px] font-black">${u.isFollowing ? 'متابَع ✓' : 'متابعة'}</button>`;
+    return `<div class="bg-white rounded-2xl p-2.5 flex items-center justify-between border border-pink-100"><div class="flex items-center gap-2.5">${avatar}<div><div class="font-black text-pink-950 text-xs">${u.name}</div><div class="text-[10px] text-pink-600 font-bold">${u.isOnline ? '🟢 متصل' : '⚪ غير متصل'} • ${u.country || 'العراق'}</div></div></div>${actionBtn}</div>`;
+  }).join('');
+}
+async function toggleFollowUser(targetUserId) {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  const res = await fetch(`${API_BASE}/api/social/follow`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ targetUserId })
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || 'تعذر تنفيذ المتابعة', 'warning');
+  if (data.me) { currentUser = data.me; updateSocialCountersFromUser(currentUser); }
+  const b = BROADCASTERS.find(x => String(x.id) === String(targetUserId));
+  if (b) { b.isFollowing = data.isFollowing; b.followersCount = data.followersCount; }
+  showToast(data.isFollowing ? 'تمت المتابعة بنجاح ✓' : 'تم إلغاء المتابعة', 'success');
+  if (profileModalPerson && String(profileModalPerson.id) === String(targetUserId)) openProfileModal(targetUserId);
+}
+async function toggleFriendRequest(targetUserId) {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  const res = await fetch(`${API_BASE}/api/social/friend-request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ targetUserId })
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.error || 'تعذر تنفيذ الطلب', 'warning');
+  if (data.me) { currentUser = data.me; updateSocialCountersFromUser(currentUser); }
+  const b = BROADCASTERS.find(x => String(x.id) === String(targetUserId));
+  if (b) b.friendStatus = data.friendStatus;
+  const msgMap = { sent: 'تم إرسال طلب الصداقة', friends: 'أصبحتما أصدقاء! 🎉', none: 'تم إلغاء طلب الصداقة' };
+  showToast(msgMap[data.friendStatus] || 'تم التحديث', 'success');
+  if (profileModalPerson && String(profileModalPerson.id) === String(targetUserId)) openProfileModal(targetUserId);
+}
+async function respondFriend(targetUserId, action) {
+  const token = localStorage.getItem(STORAGE_TOKEN_KEY);
+  const res = await fetch(`${API_BASE}/api/social/friend-respond`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ targetUserId, action })
+  });
+  const data = await res.json();
+  if (data.me) { currentUser = data.me; updateSocialCountersFromUser(currentUser); }
+  showToast(action === 'accept' ? 'تم قبول الصداقة 🎉' : 'تم رفض الطلب', 'success');
+  await fetchSocialLists();
+  switchSocialTab(currentSocialTab);
+}
 </script>
 </body>
 </html>
