@@ -697,6 +697,42 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'gift-sent' && msg.toUserId && msg.gift) {
+      const db = loadDB();
+      const sender = (db.users || []).find(u => String(u.id) === String(currentUserId));
+      const recipient = (db.users || []).find(u => String(u.id) === String(msg.toUserId));
+      const gCoins = Math.max(0, Math.floor(Number(msg.gift.coins) || 0));
+      let senderSafe = null;
+      if (sender && gCoins > 0) {
+        if (sender.gender !== 'female') {
+          sender.coins = Math.max(0, (Number(sender.coins) || 0) - gCoins);
+        }
+        if (recipient && recipient.gender === 'female') {
+          recipient.earningsCoins = (Number(recipient.earningsCoins) || 0) + gCoins;
+          recipient.weekCoins = (Number(recipient.weekCoins) || 0) + gCoins;
+          recipient.maxCoins = Math.max(Number(recipient.maxCoins) || 0, Number(recipient.weekCoins) || 0);
+        }
+        saveDB(db);
+        senderSafe = sanitizeUser(sender);
+      }
+      sendToUser(msg.toUserId, {
+        type: 'gift-received',
+        roomId: String(msg.roomId || ''),
+        fromUserId: currentUserId,
+        senderName: sender ? sender.name : 'مستخدم',
+        gift: msg.gift,
+        recipientBalance: recipient && recipient.gender === 'female' ? {
+          earningsCoins: recipient.earningsCoins || 0,
+          weekCoins: recipient.weekCoins || 0,
+          maxCoins: recipient.maxCoins || 0
+        } : null
+      });
+      if (senderSafe && currentUserId) {
+        sendToUser(currentUserId, { type: 'balance-updated', user: senderSafe });
+      }
+      return;
+    }
+
     if (msg.type === 'signal' && msg.toUserId) {
       sendToUser(msg.toUserId, {
         type: 'signal',
@@ -733,6 +769,94 @@ wss.on('connection', (ws) => {
       });
       if (peers.size === 0) rooms.delete(currentRoom);
     }
+  });
+});
+
+
+// -------------------- نقاط API: إرسال الهدايا أثناء المكالمة أو الدردشة --------------------
+app.post('/api/gifts/send', (req, res) => {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
+
+  const { recipientId, recipientEmail, roomId, gift } = req.body || {};
+  const gCoins = Math.max(0, Math.floor(Number(gift && gift.coins) || 0));
+  if (!gift || gCoins <= 0) {
+    return res.status(400).json({ error: 'بيانات الهدية غير صالحة' });
+  }
+
+  const targetKey = String(recipientId || recipientEmail || '').trim();
+  const recipient = (db.users || []).find(u =>
+    String(u.id) === targetKey ||
+    (recipientEmail && String(u.email).toLowerCase() === String(recipientEmail).toLowerCase())
+  );
+
+  if (user.gender !== 'female') {
+    if ((Number(user.coins) || 0) < gCoins) {
+      return res.status(400).json({ error: 'رصيد الكوينات غير كافٍ' });
+    }
+    user.coins = Math.max(0, (Number(user.coins) || 0) - gCoins);
+  }
+
+  if (recipient && recipient.gender === 'female') {
+    recipient.earningsCoins = (Number(recipient.earningsCoins) || 0) + gCoins;
+    recipient.weekCoins = (Number(recipient.weekCoins) || 0) + gCoins;
+    recipient.maxCoins = Math.max(Number(recipient.maxCoins) || 0, Number(recipient.weekCoins) || 0);
+  }
+
+  const giftPayload = {
+    id: gift.id || 'gift',
+    name: gift.name || 'هدية',
+    emoji: gift.emoji || '🎁',
+    coins: gCoins
+  };
+
+  db.messages = db.messages || [];
+  const msg = {
+    id: 'GIFT-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+    threadId: recipient ? String(recipient.id) : targetKey,
+    senderId: String(user.id),
+    senderEmail: user.email,
+    senderName: user.name,
+    senderAvatar: user.avatarData || null,
+    senderVerified: Boolean(user.isVerified),
+    recipientId: recipient ? String(recipient.id) : targetKey,
+    recipientEmail: recipient ? recipient.email : (recipientEmail || targetKey),
+    recipientName: recipient ? recipient.name : 'مستخدم',
+    text: `أرسل هدية ${giftPayload.emoji} ${giftPayload.name} (${gCoins} 🪙)`,
+    gift: giftPayload,
+    unread: true,
+    createdAt: new Date().toISOString()
+  };
+  db.messages.push(msg);
+  saveDB(db);
+
+  if (recipient) {
+    sendToUser(String(recipient.id), {
+      type: 'gift-received',
+      roomId: String(roomId || ''),
+      fromUserId: String(user.id),
+      senderName: user.name,
+      gift: giftPayload,
+      message: msg,
+      recipientBalance: recipient.gender === 'female' ? {
+        earningsCoins: recipient.earningsCoins || 0,
+        weekCoins: recipient.weekCoins || 0,
+        maxCoins: recipient.maxCoins || 0
+      } : null
+    });
+  }
+
+  res.json({
+    ok: true,
+    gift: giftPayload,
+    message: msg,
+    user: sanitizeUser(user),
+    recipientBalance: recipient && recipient.gender === 'female' ? {
+      earningsCoins: recipient.earningsCoins || 0,
+      weekCoins: recipient.weekCoins || 0,
+      maxCoins: recipient.maxCoins || 0
+    } : null
   });
 });
 
