@@ -912,22 +912,110 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <!-- نافذة تأكيد الدفع -->
 <div id="checkout-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-<div class="bg-pink-50 w-full rounded-3xl p-5 shadow-2xl border border-pink-200">
-<div class="flex justify-between items-center border-b border-pink-200 pb-3 mb-4">
-<h3 class="font-black text-base text-pink-950">تأكيد شحن العُملات</h3>
-<button onclick="closeCheckoutModal()" class="text-pink-400 hover:text-pink-800 font-black text-lg px-2">✕</button>
-</div>
-<div class="bg-pink-100 border border-pink-200 rounded-2xl p-3.5 mb-4 flex justify-between items-center">
-<div><span class="text-[11px] text-pink-700 font-bold">الكمية المضافة لرصيدك:</span><h4 id="modal-plan-name" class="font-black text-base text-pink-950 mt-0.5">1750 عُملة</h4></div>
-<span id="modal-plan-price" class="text-xl font-black text-pink-950">$8.79</span>
-</div>
-<label class="block text-xs font-bold text-pink-900 mb-2">وسيلة الدفع:</label>
-<div class="grid grid-cols-2 gap-2.5 mb-5">
-<button type="button" onclick="selectPaymentMethod(this,'بطاقة بنكية')" class="pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">💳</span><span class="block text-xs font-bold text-pink-950">بطاقة بنكية</span></button>
-<button type="button" onclick="selectPaymentMethod(this,'محفظة إلكترونية')" class="pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center transition"><span class="block text-lg mb-0.5">📱</span><span class="block text-xs font-bold text-pink-950">محفظة إلكترونية</span></button>
-</div>
-<button onclick="confirmPayment()" id="btn-confirm-payment" class="w-full bg-[#db2777] hover:bg-pink-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">تأكيد الدفع عبر الخادم</button>
-</div>
+  <div class="bg-pink-50 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-pink-200 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center border-b border-pink-200 pb-3 mb-4">
+      <h3 id="checkout-modal-title" class="font-black text-base text-pink-950">تأكيد شحن العُملات</h3>
+      <button onclick="closeCheckoutModal()" class="text-pink-400 hover:text-pink-800 font-black text-lg px-2">✕</button>
+    </div>
+
+    <!-- ملخص الباقة -->
+    <div class="bg-pink-100 border border-pink-200 rounded-2xl p-3.5 mb-4 flex justify-between items-center">
+      <div>
+        <span class="text-[11px] text-pink-700 font-bold">الكمية المضافة لرصيدك:</span>
+        <h4 id="modal-plan-name" class="font-black text-base text-pink-950 mt-0.5">1750 عُملة</h4>
+      </div>
+      <span id="modal-plan-price" class="text-xl font-black text-pink-950">$8.79</span>
+    </div>
+
+    <!-- الخطوة 1: اختيار وسيلة الدفع -->
+    <div id="checkout-step-select">
+      <label class="block text-xs font-bold text-pink-900 mb-2">وسيلة الدفع:</label>
+      <div class="grid grid-cols-2 gap-2.5 mb-5">
+        <button type="button" onclick="selectPaymentMethod(this,'phone')" class="pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center transition">
+          <span class="block text-2xl mb-1">📱</span>
+          <span class="block text-xs font-black text-pink-950">رصيد الهاتف</span>
+          <span class="block text-[10px] text-pink-700 font-bold mt-0.5">آسيا / زين</span>
+        </button>
+        <button type="button" onclick="selectPaymentMethod(this,'crypto')" class="pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center transition">
+          <span class="block text-2xl mb-1">🪙</span>
+          <span class="block text-xs font-black text-pink-950">العملات المشفرة</span>
+          <span class="block text-[10px] text-emerald-700 font-bold mt-0.5">USDT (TRC20)</span>
+        </button>
+      </div>
+      <button type="button" onclick="goToCheckoutNextStep()" id="btn-confirm-payment" class="w-full bg-[#db2777] hover:bg-pink-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">متابعة الشحن</button>
+    </div>
+
+    <!-- الخطوة 2أ: صفحة رصيد الهاتف (آسيا أو زين) -->
+    <div id="checkout-step-phone" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-pink-950">📱 شحن عن طريق رصيد الهاتف</span>
+        <button type="button" onclick="backToCheckoutSelect()" class="text-[11px] font-bold text-pink-700 hover:text-pink-950 underline">رجوع</button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-pink-900 mb-1.5">اختر الشبكة:</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="modal-carrier-asia" onclick="selectModalCarrier('asiacell')" class="border-2 border-[#db2777] bg-pink-100 text-pink-950 font-black py-2.5 rounded-xl text-xs transition">آسيا سيل</button>
+          <button type="button" id="modal-carrier-zain" onclick="selectModalCarrier('zain')" class="border-2 border-pink-200 bg-white text-pink-800 font-black py-2.5 rounded-xl text-xs transition">زين العراق</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-pink-900 mb-1.5">تحديد الفئة:</label>
+        <select id="modal-card-amount" class="w-full bg-white border-2 border-pink-200 rounded-xl px-3 py-2.5 text-xs font-bold text-pink-950 focus:outline-none focus:border-[#db2777]">
+          <option value="5000">5,000 د.ع</option>
+          <option value="10000">10,000 د.ع</option>
+          <option value="15000">15,000 د.ع</option>
+          <option value="25000">25,000 د.ع</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-pink-900 mb-1.5">رقم الكارت السري:</label>
+        <input type="text" id="modal-card-code" placeholder="أدخل رقم الكارت السري (بدون مسافات)..." dir="ltr" class="w-full bg-white border-2 border-pink-200 rounded-xl px-3 py-2.5 text-xs font-bold text-pink-950 focus:outline-none focus:border-[#db2777]">
+      </div>
+
+      <button type="button" id="btn-modal-submit-card" onclick="submitModalCardTopup()" class="w-full bg-[#db2777] hover:bg-pink-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">إرسال طلب الشحن</button>
+    </div>
+
+    <!-- الخطوة 2ب: صفحة العملات المشفرة (USDT) -->
+    <div id="checkout-step-crypto" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black text-emerald-900">🪙 شحن عن طريق العملات المشفرة</span>
+        <button type="button" onclick="backToCheckoutSelect()" class="text-[11px] font-bold text-pink-700 hover:text-pink-950 underline">رجوع</button>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-[11px] space-y-1.5">
+        <div class="font-bold text-emerald-900">الشبكة: <span id="modal-usdt-network">TRC20</span></div>
+        <div class="flex items-center justify-between gap-2">
+          <code id="modal-usdt-address" dir="ltr" class="text-[10px] font-black text-emerald-800 break-all">جارٍ التحميل...</code>
+          <button type="button" onclick="copyModalUsdtAddress()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0">نسخ</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-pink-900 mb-1">المبلغ بالدولار (USDT):</label>
+        <input type="number" id="modal-usdt-amount" min="1" step="0.01" placeholder="مثال: 10" class="w-full bg-white border-2 border-pink-200 rounded-xl px-3 py-2.5 text-xs font-bold text-pink-950 focus:outline-none focus:border-emerald-600">
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-pink-900 mb-1">رقم العملية (TxID / Hash):</label>
+        <input type="text" id="modal-usdt-txid" dir="ltr" placeholder="أدخل رقم العملية TxID..." class="w-full bg-white border-2 border-pink-200 rounded-xl px-3 py-2.5 text-xs font-bold text-pink-950 focus:outline-none focus:border-emerald-600">
+      </div>
+
+      <button type="button" id="btn-modal-submit-usdt" onclick="submitModalUsdtTopup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition text-xs">إرسال طلب شحن USDT</button>
+    </div>
+
+    <!-- الخطوة 3: إشعار الانتظار 10 دقائق -->
+    <div id="checkout-step-wait" class="hidden text-center space-y-3 py-2">
+      <div class="w-16 h-16 mx-auto rounded-full bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-3xl">⏳</div>
+      <h4 class="font-black text-base text-pink-950">تم إرسال طلبك بنجاح!</h4>
+      <p class="text-xs font-bold text-pink-800 leading-relaxed">يرجى الانتظار 10 دقائق لتتم الموافقة على الطلب وإضافة العُملات لحسابك تلقائياً.</p>
+      <div id="checkout-wait-timer" class="text-2xl font-black text-[#db2777] tracking-widest bg-white border border-pink-200 rounded-2xl py-2.5" dir="ltr">10:00</div>
+      <p id="checkout-wait-ref" class="text-[11px] font-bold text-pink-600"></p>
+      <button type="button" onclick="closeCheckoutModal()" class="w-full bg-pink-900 hover:bg-pink-950 text-white font-extrabold py-3 rounded-2xl text-xs transition">حسناً</button>
+    </div>
+  </div>
 </div>
 
 <!-- نافذة اختيار حساب Google من الجهاز -->
@@ -3835,55 +3923,170 @@ function renderCoinPackages() {
     </div>`).join('');
 }
 
+let selectedModalCarrier = 'asiacell';
+let checkoutWaitInterval = null;
+
 function openCheckoutModal(id) {
   pendingPackage = COIN_PACKAGES.find(p => p.id===id); if (!pendingPackage) return;
   document.getElementById('modal-plan-name').textContent = `${pendingPackage.baseCoins + pendingPackage.bonusCoins} عُملة`;
   document.getElementById('modal-plan-price').textContent = `$${pendingPackage.price}`;
+  selectedPayMethod = 'phone';
+  const usdtAmt = document.getElementById('modal-usdt-amount');
+  if (usdtAmt) usdtAmt.value = pendingPackage.price;
+  backToCheckoutSelect();
   document.getElementById('checkout-modal').classList.remove('hidden');
 }
-function closeCheckoutModal() { document.getElementById('checkout-modal').classList.add('hidden'); pendingPackage = null; }
+
+function closeCheckoutModal() {
+  document.getElementById('checkout-modal').classList.add('hidden');
+  pendingPackage = null;
+  if (checkoutWaitInterval) { clearInterval(checkoutWaitInterval); checkoutWaitInterval = null; }
+}
+
 function selectPaymentMethod(btn, name) {
   selectedPayMethod = name;
-  document.querySelectorAll('.pay-method').forEach(el => el.className = 'pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center');
-  btn.className = 'pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center';
+  document.querySelectorAll('.pay-method').forEach(el => {
+    el.className = 'pay-method border-2 border-pink-200 bg-white p-3 rounded-2xl text-center transition';
+  });
+  btn.className = 'pay-method border-2 border-[#db2777] bg-pink-100 p-3 rounded-2xl text-center transition';
+}
+
+function showCheckoutStep(stepId) {
+  ['checkout-step-select', 'checkout-step-phone', 'checkout-step-crypto', 'checkout-step-wait'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', id !== stepId);
+  });
+}
+
+function backToCheckoutSelect() {
+  showCheckoutStep('checkout-step-select');
+  const title = document.getElementById('checkout-modal-title');
+  if (title) title.textContent = 'تأكيد شحن العُملات';
+}
+
+function goToCheckoutNextStep() {
+  if (selectedPayMethod === 'phone') {
+    showCheckoutStep('checkout-step-phone');
+    const title = document.getElementById('checkout-modal-title');
+    if (title) title.textContent = 'شحن رصيد الهاتف';
+  } else {
+    showCheckoutStep('checkout-step-crypto');
+    const title = document.getElementById('checkout-modal-title');
+    if (title) title.textContent = 'شحن العملات المشفرة';
+    loadModalTopupConfig();
+  }
+}
+
+function selectModalCarrier(carrier) {
+  selectedModalCarrier = carrier;
+  const asiaBtn = document.getElementById('modal-carrier-asia');
+  const zainBtn = document.getElementById('modal-carrier-zain');
+  if (asiaBtn && zainBtn) {
+    const isAsia = carrier === 'asiacell';
+    asiaBtn.className = isAsia
+      ? 'border-2 border-[#db2777] bg-pink-100 text-pink-950 font-black py-2.5 rounded-xl text-xs transition'
+      : 'border-2 border-pink-200 bg-white text-pink-800 font-black py-2.5 rounded-xl text-xs transition';
+    zainBtn.className = !isAsia
+      ? 'border-2 border-[#db2777] bg-pink-100 text-pink-950 font-black py-2.5 rounded-xl text-xs transition'
+      : 'border-2 border-pink-200 bg-white text-pink-800 font-black py-2.5 rounded-xl text-xs transition';
+  }
+}
+
+async function loadModalTopupConfig() {
+  const addrEl = document.getElementById('modal-usdt-address');
+  const netEl = document.getElementById('modal-usdt-network');
+  if (!backendOnline) {
+    if (addrEl) addrEl.textContent = document.getElementById('topup-usdt-address')?.textContent || 'TY5kZuVJL8v4SkusJErTEoRV3H6vxFtb3R';
+    if (netEl) netEl.textContent = 'TRC20';
+    return;
+  }
+  try {
+    const cfg = await apiFetch('/api/topup/config');
+    if (addrEl) addrEl.textContent = cfg.usdtAddress || 'غير محدد';
+    if (netEl) netEl.textContent = cfg.usdtNetwork || 'TRC20';
+  } catch {}
+}
+
+function copyModalUsdtAddress() {
+  const addr = document.getElementById('modal-usdt-address')?.textContent || '';
+  if (!addr || addr === 'جارٍ التحميل...') return;
+  navigator.clipboard?.writeText(addr).then(() => showToast('تم نسخ عنوان USDT', 'success')).catch(() => showToast('انسخ العنوان يدوياً', 'warning'));
+}
+
+function startCheckoutWaitTimer(reqId) {
+  showCheckoutStep('checkout-step-wait');
+  const title = document.getElementById('checkout-modal-title');
+  if (title) title.textContent = 'قيد المراجعة';
+  const refEl = document.getElementById('checkout-wait-ref');
+  if (refEl) refEl.textContent = reqId ? `رقم الطلب: ${reqId}` : '';
+  const timerEl = document.getElementById('checkout-wait-timer');
+  let remaining = 600;
+  if (checkoutWaitInterval) clearInterval(checkoutWaitInterval);
+  const update = () => {
+    const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const s = String(remaining % 60).padStart(2, '0');
+    if (timerEl) timerEl.textContent = `${m}:${s}`;
+    if (remaining <= 0) { clearInterval(checkoutWaitInterval); checkoutWaitInterval = null; }
+    remaining--;
+  };
+  update();
+  checkoutWaitInterval = setInterval(update, 1000);
+}
+
+async function submitModalCardTopup() {
+  const cardCode = (document.getElementById('modal-card-code')?.value || '').trim();
+  const amountIqd = Number(document.getElementById('modal-card-amount')?.value || 5000);
+  if (!cardCode) return showToast('أدخل رقم الكارت أولاً', 'warning');
+
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/topup/submit-card', {
+        method: 'POST',
+        body: JSON.stringify({ carrier: selectedModalCarrier, amountIqd, cardCode })
+      });
+      document.getElementById('modal-card-code').value = '';
+      showToast('انتظر 10 دقائق لتتم الموافقة على الطلب', 'success');
+      if (typeof loadMyTopupRequests === 'function') loadMyTopupRequests();
+      startCheckoutWaitTimer(res?.request?.id || '');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    return;
+  }
+  document.getElementById('modal-card-code').value = '';
+  showToast('انتظر 10 دقائق لتتم الموافقة على الطلب', 'success');
+  startCheckoutWaitTimer('LOCAL-' + Date.now().toString().slice(-5));
+}
+
+async function submitModalUsdtTopup() {
+  const amountUsd = Number(document.getElementById('modal-usdt-amount')?.value || 0);
+  const txId = (document.getElementById('modal-usdt-txid')?.value || '').trim();
+  if (amountUsd <= 0 || !txId) return showToast('أدخل المبلغ ورقم العملية (TxID)', 'warning');
+
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/topup/submit-usdt', {
+        method: 'POST',
+        body: JSON.stringify({ amountUsd, txId })
+      });
+      document.getElementById('modal-usdt-txid').value = '';
+      showToast('انتظر 10 دقائق لتتم الموافقة على الطلب', 'success');
+      if (typeof loadMyTopupRequests === 'function') loadMyTopupRequests();
+      startCheckoutWaitTimer(res?.request?.id || '');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    return;
+  }
+  document.getElementById('modal-usdt-txid').value = '';
+  showToast('انتظر 10 دقائق لتتم الموافقة على الطلب', 'success');
+  startCheckoutWaitTimer('LOCAL-' + Date.now().toString().slice(-5));
 }
 
 async function confirmPayment() {
-  if (!pendingPackage || !currentUser) return;
-  if (backendOnline && authToken) {
-    try {
-      const ordRes = await apiFetch('/api/payments/create-order', { method:'POST', body: JSON.stringify({ packageId: pendingPackage.id, method: selectedPayMethod }) });
-      const cnfRes = await apiFetch('/api/payments/confirm', { method:'POST', body: JSON.stringify({ orderId: ordRes.order.orderId }) });
-      currentUser = cnfRes.user;
-      saveLocalFallback();
-      closeCheckoutModal();
-      showToast(`تم تأكيد الطلب ${ordRes.order.orderId} وشحن العُملات!`, 'success');
-      navigateTo('home');
-      return;
-    } catch (err) {
-      showToast(err.message, 'error'); return;
-    }
-  }
-  const total = pendingPackage.baseCoins + pendingPackage.bonusCoins;
-  currentUser.coins = (currentUser.coins||0) + total;
-  currentUser.remainingSeconds = (currentUser.remainingSeconds||0) + total;
-  saveLocalFallback(); closeCheckoutModal();
-  showToast(`تم شحن ${total} عُملة بنجاح!`, 'success'); navigateTo('home');
+  goToCheckoutNextStep();
 }
 
-async function claimInviteBonus() {
-  if (!currentUser) return;
-  if (backendOnline && authToken) {
-    try {
-      const res = await apiFetch('/api/rewards/invite', { method:'POST' });
-      currentUser = res.user; saveLocalFallback(); connectPresenceSocket();
-      showToast('تمت إضافة 110 عملات من الخادم!', 'success'); return;
-    } catch (err) { showToast(err.message, 'warning'); return; }
-  }
-  showToast('مكافأة الدعوة تتطلب اتصال الخادم', 'info');
-}
-
-// ==================== السحب عبر الخادم ====================
 function renderWithdrawAmounts() {
   const coins = getWalletCoins();
   document.getElementById('withdraw-amounts').innerHTML = WITHDRAW_AMOUNTS.map(amt => `
@@ -4570,7 +4773,7 @@ async function submitCardTopup() {
   try {
     const res = await apiFetch('/api/topup/submit-card', { method: 'POST', body: JSON.stringify({ carrier, amountIqd, cardCode }) });
     document.getElementById('topup-card-code').value = '';
-    showToast(`تم إرسال طلب الشحن ${res.request.id} للمراجعة`, 'success');
+    showToast(`تم إرسال طلبك (${res.request.id}) — انتظر 10 دقائق لتتم الموافقة`, 'success');
     loadMyTopupRequests();
   } catch (err) { showToast(err.message, 'error'); }
 }
