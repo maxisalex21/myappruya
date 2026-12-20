@@ -1359,6 +1359,111 @@ app.post('/api/admin/withdrawals/decision', requireAdmin, (req, res) => {
   res.json({ withdrawal: w });
 });
 
+
+// ==================== Ruya v16 Safety, Ledger, Backup & FCM ====================
+function recordLedgerEntry(db, userId, entry) {
+  db.ledger = db.ledger || [];
+  db.ledger.unshift({
+    id: 'led_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    userId: String(userId),
+    type: entry.type || 'info',
+    title: entry.title || 'عملية',
+    coins: Number(entry.coins || 0),
+    status: entry.status || 'completed',
+    createdAt: new Date().toISOString()
+  });
+  if (db.ledger.length > 5000) db.ledger = db.ledger.slice(0, 5000);
+}
+
+app.get('/api/safety/state', requireAuth, (req, res) => {
+  const db = loadDB();
+  const me = (db.users || []).find(u => u.id === req.user.id);
+  const blockedIds = Array.isArray(me && me.blockedUsers) ? me.blockedUsers.map(String) : [];
+  const blockedUsers = (db.users || [])
+    .filter(u => blockedIds.includes(String(u.id)))
+    .map(u => ({ id: u.id, name: u.name, gender: u.gender, avatarData: u.avatarData || null }));
+  res.json({ blockedIds, blockedUsers });
+});
+
+app.post('/api/safety/block', requireAuth, (req, res) => {
+  const { targetUserId, reason, unblock } = req.body || {};
+  if (!targetUserId) return res.status(400).json({ error: 'معرف المستخدم مطلوب' });
+  const db = loadDB();
+  const me = (db.users || []).find(u => u.id === req.user.id);
+  if (!me) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  me.blockedUsers = Array.isArray(me.blockedUsers) ? me.blockedUsers.map(String) : [];
+  const tid = String(targetUserId);
+  if (unblock) {
+    me.blockedUsers = me.blockedUsers.filter(id => id !== tid);
+  } else {
+    if (!me.blockedUsers.includes(tid)) me.blockedUsers.push(tid);
+    db.reports = db.reports || [];
+    db.reports.unshift({
+      id: 'rep_' + Date.now(),
+      reporterId: String(me.id),
+      targetUserId: tid,
+      reason: String(reason || 'حظر المستخدم').slice(0, 300),
+      createdAt: new Date().toISOString()
+    });
+  }
+  saveDB(db);
+  res.json({ ok: true, blockedIds: me.blockedUsers });
+});
+
+app.post('/api/safety/report', requireAuth, (req, res) => {
+  const { targetUserId, reason, blockAlso } = req.body || {};
+  if (!targetUserId) return res.status(400).json({ error: 'معرف المستخدم مطلوب' });
+  const db = loadDB();
+  const me = (db.users || []).find(u => u.id === req.user.id);
+  if (!me) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  const tid = String(targetUserId);
+  db.reports = db.reports || [];
+  db.reports.unshift({
+    id: 'rep_' + Date.now(),
+    reporterId: String(me.id),
+    targetUserId: tid,
+    reason: String(reason || 'بلاغ إساءة').slice(0, 300),
+    createdAt: new Date().toISOString()
+  });
+  if (blockAlso) {
+    me.blockedUsers = Array.isArray(me.blockedUsers) ? me.blockedUsers.map(String) : [];
+    if (!me.blockedUsers.includes(tid)) me.blockedUsers.push(tid);
+  }
+  saveDB(db);
+  res.json({ ok: true, blockedIds: me.blockedUsers || [] });
+});
+
+app.get('/api/ledger', requireAuth, (req, res) => {
+  const db = loadDB();
+  const uid = String(req.user.id);
+  const items = (db.ledger || []).filter(item => String(item.userId) === uid).slice(0, 80);
+  res.json({ items });
+});
+
+app.post('/api/device/fcm-token', requireAuth, (req, res) => {
+  const { fcmToken, platform } = req.body || {};
+  if (!fcmToken) return res.status(400).json({ error: 'FCM token مطلوب' });
+  const db = loadDB();
+  const me = (db.users || []).find(u => u.id === req.user.id);
+  if (!me) return res.status(404).json({ error: 'المستخدم غير موجود' });
+  me.fcmTokens = Array.isArray(me.fcmTokens) ? me.fcmTokens : [];
+  const entry = { token: String(fcmToken).slice(0, 500), platform: String(platform || 'android'), updatedAt: new Date().toISOString() };
+  me.fcmTokens = [entry, ...me.fcmTokens.filter(x => x.token !== entry.token)].slice(0, 5);
+  saveDB(db);
+  res.json({ ok: true, count: me.fcmTokens.length });
+});
+
+app.get('/api/admin/backup-snapshot', requireAdmin, (_req, res) => {
+  const db = loadDB();
+  res.json({
+    exportedAt: new Date().toISOString(),
+    usersCount: (db.users || []).length,
+    messagesCount: (db.messages || []).length,
+    withdrawalsCount: (db.withdrawals || []).length,
+    reportsCount: (db.reports || []).length
+  });
+});
+
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
