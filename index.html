@@ -555,7 +555,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   </label>
   <span class="text-[10px] font-bold text-pink-700 mb-1.5">اضغط على الصورة لتغييرها (للولد والبنت)</span>
   <div class="flex items-center gap-1.5">
-    <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3>
+    <h3 id="profile-user-name" class="text-lg font-extrabold text-pink-950">مستخدم</h3><button type="button" onclick="editProfileName()" title="تعديل الاسم" class="text-xs bg-pink-100 hover:bg-pink-200 text-pink-800 px-2 py-0.5 rounded-full border border-pink-300 font-bold">✏️</button>
     <span id="profile-verified-badge" class="hidden bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-300">✓ موثق</span>
   </div>
   <p id="profile-user-email" class="text-xs text-pink-600">user@example.com</p>
@@ -1097,20 +1097,41 @@ async function seedWelcomeMessages(isNewMaleSignup = false) {
 
   if (backendOnline && authToken) {
     try {
-      const res = await apiFetch('/api/messages');
-      const serverThreads = buildWelcomeThreadsFromList(res.messages || []);
-      if (serverThreads.length > 0) {
-        const existingMap = new Map(girlThreads.map(t => [t.id, t]));
-        girlThreads = serverThreads.map(st => {
-          const prev = existingMap.get(st.id);
-          if (prev && Array.isArray(prev.messages) && prev.messages.length > 1) {
-            return { ...st, messages: prev.messages, unread: prev.unread };
-          }
-          return st;
-        });
-      } else if (isNewMaleSignup || currentUser.isNewMaleSignup) {
-        girlThreads = [];
-      }
+      const [msgRes, dirUsers] = await Promise.all([
+        apiFetch('/api/messages').catch(() => ({ messages: [] })),
+        fetchRealDirectoryUsers().catch(() => [])
+      ]);
+      const existingMap = new Map(girlThreads.map(t => [String(t.id), t]));
+      const serverThreads = buildWelcomeThreadsFromList(msgRes.messages || []);
+      const merged = [];
+
+      serverThreads.forEach(st => {
+        const prev = existingMap.get(String(st.id));
+        merged.push(prev && Array.isArray(prev.messages) && prev.messages.length > 0 ? { ...st, messages: prev.messages, unread: prev.unread } : st);
+      });
+
+      (dirUsers || []).forEach(u => {
+        const uid = String(u.id);
+        if (merged.some(t => String(t.id) === uid)) return;
+        const prev = existingMap.get(uid);
+        if (prev) {
+          merged.push(prev);
+        } else {
+          merged.push({
+            id: uid,
+            name: u.name || 'مستخدم',
+            level: u.isVerified ? 'موثقة' : null,
+            time: 'الآن',
+            unread: 0,
+            welcomeText: 'ابدأ المراسلة الآن',
+            avatarData: u.avatarData || null,
+            svg: u.svg || createUserAvatarHTML(u),
+            messages: []
+          });
+        }
+      });
+
+      girlThreads = merged;
     } catch {}
   }
   updateUnreadBadges();
@@ -1220,14 +1241,30 @@ function openChatThread(threadId) {
 
   document.getElementById('chat-thread-avatar').innerHTML = thread.svg;
   document.getElementById('chat-thread-name').textContent = thread.name;
-  document.getElementById('chat-thread-messages').innerHTML = (thread.messages || []).map(m => `
-    <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
-      <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
-        <div>${m.text}</div>
-        <div class="text-[9px] opacity-70 mt-1 text-left">${m.time || ''}</div>
+  document.getElementById('chat-thread-messages').innerHTML = (thread.messages || []).map(m => {
+    if (m.gift) {
+      return `
+        <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
+          <div class="rounded-3xl px-4 py-3 bg-gradient-to-br from-pink-600 via-rose-500 to-amber-500 text-white shadow-md border border-amber-200/60 flex items-center gap-3 max-w-[82%]">
+            <div class="text-3xl leading-none">${m.gift.emoji}</div>
+            <div>
+              <div class="text-xs font-black">هدية: ${m.gift.name}</div>
+              <div class="text-[10px] font-bold text-amber-100">${m.gift.coins} 🪙</div>
+              <div class="text-[9px] opacity-80 mt-0.5">${m.time || ''}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
+        <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
+          <div>${m.text}</div>
+          <div class="text-[9px] opacity-70 mt-1 text-left">${m.time || ''}</div>
+        </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
   const box = document.getElementById('chat-thread-messages');
   if (box) box.scrollTop = box.scrollHeight;
   document.getElementById('chat-thread-drawer').classList.remove('hidden');
@@ -1260,11 +1297,7 @@ async function sendChatMessage(e) {
     } catch {}
   }
 
-  setTimeout(() => {
-    const replies = ['هلا بيك نورت 💖', 'متواجدة هسه تحب نتصل؟', 'أهلاً فيك يا غالي ✨'];
-    thread.messages.push({ from: 'girl', text: replies[Math.floor(Math.random() * replies.length)], time: nowStr });
-    if (activeThreadId === thread.id) openChatThread(thread.id);
-  }, 700);
+
 }
 
 function callCurrentChatPartner() {
@@ -1318,6 +1351,36 @@ function handleSignupAvatarUpload(e) {
     document.getElementById('signup-avatar-preview').innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover">`;
     showToast('تم اختيار الصورة الشخصية', 'success');
   });
+}
+
+
+async function editProfileName() {
+  if (!currentUser) return;
+  const nextName = prompt('أدخل الاسم الجديد:', currentUser.name || '');
+  if (!nextName) return;
+  const trimmed = nextName.trim();
+  if (trimmed.length < 2) {
+    showToast('الاسم يجب أن يكون حرفين على الأقل', 'warning');
+    return;
+  }
+  currentUser.name = trimmed;
+  saveLocalFallback();
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/profile/update', {
+        method: 'POST',
+        body: JSON.stringify({ name: trimmed })
+      });
+      if (res && res.user) {
+        currentUser = res.user;
+        saveLocalFallback();
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+      return;
+    }
+  }
+  showToast('تم تحديث الاسم بنجاح!', 'success');
 }
 
 function handleProfileAvatarChange(e) {
@@ -2866,14 +2929,22 @@ async function submitWithdraw() {
 })();
 
 const GIFTS_CATALOG = [
-  { id: 'rose', name: 'وردة', emoji: '🌹', coins: 20 },
-  { id: 'heart', name: 'قلب', emoji: '💖', coins: 50 },
-  { id: 'ring', name: 'خاتم', emoji: '💍', coins: 120 },
-  { id: 'perfume', name: 'عطر', emoji: '🧴', coins: 200 },
-  { id: 'crown', name: 'تاج', emoji: '👑', coins: 500 },
-  { id: 'diamond', name: 'ألماس', emoji: '💎', coins: 1000 },
-  { id: 'yacht', name: 'يخت', emoji: '🛥️', coins: 2500 },
-  { id: 'castle', name: 'قصر', emoji: '🏰', coins: 5000 }
+  { id: 'hand_heart', name: 'قلب باليد', emoji: '🫶', coins: 10 },
+  { id: 'mic', name: 'مايك', emoji: '🎙️', coins: 19 },
+  { id: 'lily', name: 'زنبقة', emoji: '🪷', coins: 29 },
+  { id: 'teddy', name: 'دبدوب', emoji: '🧸', coins: 39 },
+  { id: 'cake', name: 'كيكة', emoji: '🎂', coins: 59 },
+  { id: 'heart_pink', name: 'قلب وردي', emoji: '🩷', coins: 99 },
+  { id: 'lipstick', name: 'أحمر شفاه', emoji: '💄', coins: 139 },
+  { id: 'ring', name: 'خاتم', emoji: '💍', coins: 199 },
+  { id: 'heels', name: 'حذاء', emoji: '👠', coins: 299 },
+  { id: 'rocket', name: 'صاروخ', emoji: '🚀', coins: 399 },
+  { id: 'bouquet', name: 'باقة ورد', emoji: '💐', coins: 499 },
+  { id: 'bag', name: 'حقيبة', emoji: '👜', coins: 599 },
+  { id: 'car', name: 'سيارة', emoji: '🚗', coins: 600 },
+  { id: 'necklace', name: 'عقد', emoji: '📿', coins: 2000 },
+  { id: 'castle', name: 'قصر', emoji: '🏰', coins: 4000 },
+  { id: 'yacht', name: 'يخت', emoji: '🛥️', coins: 14000 }
 ];
 let giftsTargetContext = 'chat';
 let selectedGiftId = GIFTS_CATALOG[0].id;
@@ -2919,6 +2990,10 @@ async function confirmSendGift() {
   if (!isFemale()) {
     currentUser.coins = Math.max(0, currentCoins - gift.coins);
     saveLocalFallback();
+  } else {
+    currentUser.earningsCoins = Number(currentUser.earningsCoins || 0) + gift.coins;
+    currentUser.weekCoins = Number(currentUser.weekCoins || 0) + gift.coins;
+    saveLocalFallback();
   }
 
   const nowStr = new Date().toTimeString().slice(0, 5);
@@ -2928,7 +3003,7 @@ async function confirmSendGift() {
     const thread = girlThreads.find(t => t.id === activeThreadId);
     if (thread) {
       thread.messages = thread.messages || [];
-      thread.messages.push({ from: 'user', text: giftText, time: nowStr });
+      thread.messages.push({ from: 'user', text: giftText, gift: gift, time: nowStr });
       openChatThread(thread.id);
     }
     if (backendOnline && authToken) {
