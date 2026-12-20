@@ -4369,13 +4369,18 @@ function handleChatImageAttach(e) {
     const thread = girlThreads.find(t => t.id === activeThreadId);
     if (!thread) return;
     const nowStr = new Date().toTimeString().slice(0, 5);
-    const imgMsg = `<img src="${dataUrl}" class="max-w-[180px] rounded-xl border border-pink-200" alt="صورة">`;
-    thread.messages.push({ from: 'user', text: imgMsg, time: nowStr });
+    const imgMsg = `<img src="${dataUrl}" onclick="window.open(this.src,'_blank')" class="max-w-[210px] rounded-xl border border-pink-200 cursor-pointer" alt="صورة">`;
+    thread.messages.push({ from: 'user', text: imgMsg, imageData: dataUrl, time: nowStr });
     openChatThread(thread.id);
     if (backendOnline && authToken) {
       apiFetch('/api/messages/send', {
         method: 'POST',
-        body: JSON.stringify({ threadId: thread.id, recipientId: thread.partnerId || thread.id, text: '[صورة]' })
+        body: JSON.stringify({
+          threadId: thread.id,
+          recipientId: thread.partnerId || thread.id,
+          text: '[صورة]',
+          imageData: dataUrl
+        })
       }).catch(() => {});
     }
   });
