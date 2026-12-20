@@ -1361,6 +1361,16 @@ app.post('/api/admin/withdrawals/decision', requireAdmin, (req, res) => {
 
 
 // ==================== Ruya v16 Safety, Ledger, Backup & FCM ====================
+function requireAuth(req, res, next) {
+  const db = loadDB();
+  const user = getUserByToken(req, db);
+  if (!user) return res.status(401).json({ error: 'غير مصرح' });
+  req.user = user;
+  req.db = db;
+  next();
+}
+
+
 function recordLedgerEntry(db, userId, entry) {
   db.ledger = db.ledger || [];
   db.ledger.unshift({
