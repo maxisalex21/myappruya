@@ -1120,37 +1120,63 @@ async function seedWelcomeMessages(isNewMaleSignup = false) {
   if (backendOnline && authToken) {
     try {
       const [msgRes, dirUsers] = await Promise.all([
-        apiFetch('/api/messages').catch(() => ({ messages: [] })),
+        apiFetch('/api/messages').catch(() => ({ messages: [], threads: [] })),
         fetchRealDirectoryUsers().catch(() => [])
       ]);
-      const existingMap = new Map(girlThreads.map(t => [String(t.id), t]));
-      const serverThreads = buildWelcomeThreadsFromList(msgRes.messages || []);
+      if (msgRes && msgRes.user) {
+        currentUser = msgRes.user;
+        saveLocalFallback();
+      }
       const merged = [];
+      const rawThreads = Array.isArray(msgRes.threads) ? msgRes.threads : [];
 
-      serverThreads.forEach(st => {
-        const prev = existingMap.get(String(st.id));
-        merged.push(prev && Array.isArray(prev.messages) && prev.messages.length > 0 ? { ...st, messages: prev.messages, unread: prev.unread } : st);
+      rawThreads.forEach(st => {
+        const partnerId = String(st.partnerId || st.id || '');
+        if (!partnerId) return;
+        const lastDt = st.lastTime ? new Date(st.lastTime) : new Date();
+        const lastTimeStr = isNaN(lastDt.getTime()) ? 'الآن' : lastDt.toTimeString().slice(0, 5);
+        const mappedMsgs = (st.messages || []).map(m => {
+          const dt = m.createdAt ? new Date(m.createdAt) : new Date();
+          return {
+            id: m.id,
+            from: m.from === 'user' ? 'user' : 'other',
+            text: m.text || '',
+            gift: m.gift || null,
+            time: isNaN(dt.getTime()) ? 'الآن' : dt.toTimeString().slice(0, 5)
+          };
+        });
+        merged.push({
+          id: partnerId,
+          partnerId: partnerId,
+          partnerEmail: st.partnerEmail || '',
+          name: st.partnerName || 'مستخدم',
+          level: st.partnerVerified ? 'موثقة' : null,
+          time: lastTimeStr,
+          unread: Number(st.unread || 0),
+          welcomeText: st.lastText || 'ابدأ المراسلة الآن',
+          avatarData: st.partnerAvatar || null,
+          svg: st.partnerAvatar
+            ? `<img src="${st.partnerAvatar}" class="w-full h-full object-cover" alt="">`
+            : createUserAvatarHTML({ name: st.partnerName, avatarData: st.partnerAvatar, gender: st.partnerGender || (isFemale() ? 'male' : 'female') }),
+          messages: mappedMsgs
+        });
       });
 
       (dirUsers || []).forEach(u => {
         const uid = String(u.id);
         if (merged.some(t => String(t.id) === uid)) return;
-        const prev = existingMap.get(uid);
-        if (prev) {
-          merged.push(prev);
-        } else {
-          merged.push({
-            id: uid,
-            name: u.name || 'مستخدم',
-            level: u.isVerified ? 'موثقة' : null,
-            time: 'الآن',
-            unread: 0,
-            welcomeText: 'ابدأ المراسلة الآن',
-            avatarData: u.avatarData || null,
-            svg: u.svg || createUserAvatarHTML(u),
-            messages: []
-          });
-        }
+        merged.push({
+          id: uid,
+          partnerId: uid,
+          name: u.name || 'مستخدم',
+          level: u.isVerified ? 'موثقة' : null,
+          time: 'الآن',
+          unread: 0,
+          welcomeText: 'ابدأ المراسلة الآن',
+          avatarData: u.avatarData || null,
+          svg: u.svg || createUserAvatarHTML(u),
+          messages: []
+        });
       });
 
       girlThreads = merged;
@@ -1258,7 +1284,7 @@ function openChatThread(threadId) {
   renderMessagesList(false);
 
   if (backendOnline && authToken && !String(thread.id).startsWith('team_ruya')) {
-    apiFetch('/api/messages/read', { method: 'POST', body: JSON.stringify({ messageId: thread.id }) }).catch(() => {});
+    apiFetch('/api/messages/read', { method: 'POST', body: JSON.stringify({ partnerId: thread.partnerId || thread.id, threadId: thread.id }) }).catch(() => {});
   }
 
   document.getElementById('chat-thread-avatar').innerHTML = thread.svg;
@@ -1314,7 +1340,7 @@ async function sendChatMessage(e) {
     try {
       await apiFetch('/api/messages/send', {
         method: 'POST',
-        body: JSON.stringify({ threadId: thread.id, text: txt })
+        body: JSON.stringify({ threadId: thread.id, recipientId: thread.partnerId || thread.id, recipientEmail: thread.partnerEmail || '', text: txt })
       });
     } catch {}
   }
