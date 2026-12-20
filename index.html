@@ -424,6 +424,8 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
     <button type="button" data-fx="snap_crown" onclick="selectCallEffect('snap_crown')" class="call-fx-chip">👑 تاج</button>
     <button type="button" data-fx="snap_hearts" onclick="selectCallEffect('snap_hearts')" class="call-fx-chip">💖 قلوب</button>
     <button type="button" data-fx="snap_glasses" onclick="selectCallEffect('snap_glasses')" class="call-fx-chip">🕶️ نظارة</button>
+    <button type="button" data-fx="snap_shemagh" onclick="selectCallEffect('snap_shemagh')" class="call-fx-chip">🧣 شماغ</button>
+    <button type="button" data-fx="snap_mustache" onclick="selectCallEffect('snap_mustache')" class="call-fx-chip">🧔 شارب</button>
     <button type="button" data-fx="hide_blur" onclick="selectCallEffect('hide_blur')" class="call-fx-chip">🌫️ تغبيش</button>
     <button type="button" data-fx="hide_mask" onclick="selectCallEffect('hide_mask')" class="call-fx-chip">🎭 قناع إخفاء</button>
     <button type="button" data-fx="hide_cam" onclick="selectCallEffect('hide_cam')" class="call-fx-chip">🙈 إخفاء كلي</button>
@@ -3033,55 +3035,299 @@ function toggleCallEffectsBar() {
   drawer.classList.toggle('hidden');
 }
 
+let faceLandmarkerInstance = null;
+let faceLandmarkerLoading = false;
+let smoothedFacePose = null;
+let lastFaceDetectTs = 0;
+
+async function ensureFaceLandmarker() {
+  if (faceLandmarkerInstance) return faceLandmarkerInstance;
+  if (faceLandmarkerLoading) return null;
+  faceLandmarkerLoading = true;
+  try {
+    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+    const { FaceLandmarker, FilesetResolver } = vision;
+    const filesetResolver = await FilesetResolver.forVisionTasks(
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+    );
+    faceLandmarkerInstance = await FaceLandmarker.createFromOptions(filesetResolver, {
+      baseOptions: {
+        modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+        delegate: 'GPU'
+      },
+      runningMode: 'VIDEO',
+      numFaces: 1
+    });
+    return faceLandmarkerInstance;
+  } catch {
+    return null;
+  } finally {
+    faceLandmarkerLoading = false;
+  }
+}
+
+function updateSmoothedFacePose(landmarks, w, h) {
+  if (!landmarks || !landmarks.length) return;
+  const leftEye = landmarks[33];
+  const rightEye = landmarks[263];
+  const noseTip = landmarks[1];
+  const forehead = landmarks[10];
+  const chin = landmarks[152];
+  const upperLip = landmarks[13];
+  if (!leftEye || !rightEye || !noseTip || !forehead || !chin) return;
+
+  const lx = leftEye.x * w, ly = leftEye.y * h;
+  const rx = rightEye.x * w, ry = rightEye.y * h;
+  const eyeDist = Math.max(24, Math.hypot(rx - lx, ry - ly));
+  const roll = Math.atan2(ry - ly, rx - lx);
+  const faceH = Math.max(60, Math.hypot(chin.x * w - forehead.x * w, chin.y * h - forehead.y * h));
+
+  const target = {
+    eyeMidX: (lx + rx) * 0.5,
+    eyeMidY: (ly + ry) * 0.5,
+    noseX: noseTip.x * w,
+    noseY: noseTip.y * h,
+    foreheadX: forehead.x * w,
+    foreheadY: forehead.y * h,
+    chinX: chin.x * w,
+    chinY: chin.y * h,
+    lipX: (upperLip ? upperLip.x : noseTip.x) * w,
+    lipY: (upperLip ? upperLip.y : noseTip.y + 0.05) * h,
+    eyeDist,
+    faceH,
+    roll,
+    detected: true
+  };
+
+  if (!smoothedFacePose) {
+    smoothedFacePose = target;
+  } else {
+    const a = 0.42;
+    for (const k of Object.keys(target)) {
+      if (k === 'detected') smoothedFacePose.detected = true;
+      else smoothedFacePose[k] = smoothedFacePose[k] * (1 - a) + target[k] * a;
+    }
+  }
+}
+
 function drawSnapOverlays(ctx, w, h, fx) {
-  const cx = w * 0.5;
-  const cy = h * 0.44;
+  const now = performance.now();
+  const pose = (smoothedFacePose && (now - lastFaceDetectTs) < 600) ? smoothedFacePose : null;
+  const cx = pose ? pose.noseX : w * 0.5;
+  const cy = pose ? pose.noseY : h * 0.44;
+  const eyeX = pose ? pose.eyeMidX : w * 0.5;
+  const eyeY = pose ? pose.eyeMidY : h * 0.41;
+  const scale = pose ? Math.max(0.55, Math.min(2.1, pose.eyeDist / 115)) : Math.max(0.7, w / 640);
+  const roll = pose ? pose.roll : 0;
+
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
 
   if (fx === 'snap_ears') {
-    ctx.font = `${Math.round(w * 0.2)}px serif`;
-    ctx.fillText('🐱', cx, h * 0.22);
-    ctx.font = `${Math.round(w * 0.11)}px serif`;
-    ctx.fillText('🐾', w * 0.2, h * 0.84);
-    ctx.fillText('🐾', w * 0.8, h * 0.84);
+    ctx.save();
+    ctx.translate(pose ? pose.foreheadX : cx, pose ? pose.foreheadY : h * 0.25);
+    ctx.rotate(roll);
+    const drawEar = (side) => {
+      ctx.save();
+      ctx.translate(side * 86 * scale, -18 * scale);
+      ctx.rotate(side * -0.28);
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, 26 * scale);
+      ctx.quadraticCurveTo(-18 * scale, -64 * scale, 0, -68 * scale);
+      ctx.quadraticCurveTo(18 * scale, -64 * scale, 36 * scale, 26 * scale);
+      ctx.closePath();
+      ctx.fillStyle = '#fff1f2';
+      ctx.fill();
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = '#db2777';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-18 * scale, 18 * scale);
+      ctx.quadraticCurveTo(-6 * scale, -36 * scale, 0, -40 * scale);
+      ctx.quadraticCurveTo(6 * scale, -36 * scale, 18 * scale, 18 * scale);
+      ctx.closePath();
+      ctx.fillStyle = '#f472b6';
+      ctx.fill();
+      ctx.restore();
+    };
+    drawEar(-1);
+    drawEar(1);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(roll);
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 3 * scale;
+    ctx.lineCap = 'round';
+    [-1, 1].forEach(side => {
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(side * 58 * scale, 18 * scale + k * 9 * scale);
+        ctx.quadraticCurveTo(side * 96 * scale, 14 * scale + k * 14 * scale, side * 124 * scale, 22 * scale + k * 16 * scale);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
   } else if (fx === 'snap_crown') {
-    ctx.font = `${Math.round(w * 0.22)}px serif`;
-    ctx.fillText('👑', cx, h * 0.16);
-    ctx.font = `${Math.round(w * 0.09)}px serif`;
-    ctx.fillText('✨', w * 0.25, h * 0.24);
-    ctx.fillText('✨', w * 0.75, h * 0.24);
+    ctx.save();
+    ctx.translate(pose ? pose.foreheadX : cx, (pose ? pose.foreheadY : h * 0.22) - 42 * scale);
+    ctx.rotate(roll);
+    const grad = ctx.createLinearGradient(0, -52 * scale, 0, 26 * scale);
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.5, '#f59e0b');
+    grad.addColorStop(1, '#b45309');
+    ctx.beginPath();
+    ctx.moveTo(-88 * scale, 22 * scale);
+    ctx.lineTo(-102 * scale, -34 * scale);
+    ctx.lineTo(-44 * scale, 4 * scale);
+    ctx.lineTo(0, -54 * scale);
+    ctx.lineTo(44 * scale, 4 * scale);
+    ctx.lineTo(102 * scale, -34 * scale);
+    ctx.lineTo(88 * scale, 22 * scale);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 3.5 * scale;
+    ctx.strokeStyle = '#fffbeb';
+    ctx.stroke();
+
+    const gems = [
+      { x: 0, y: -14 * scale, c: '#ec4899' },
+      { x: -48 * scale, y: 8 * scale, c: '#38bdf8' },
+      { x: 48 * scale, y: 8 * scale, c: '#34d399' }
+    ];
+    gems.forEach(g => {
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 7.5 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = g.c;
+      ctx.fill();
+    });
+    ctx.restore();
   } else if (fx === 'snap_hearts') {
     const t = Date.now() * 0.004;
-    const bob = Math.sin(t) * 10;
-    ctx.font = `${Math.round(w * 0.14)}px serif`;
-    ctx.fillText('💖', w * 0.22, h * 0.28 + bob);
-    ctx.fillText('💕', w * 0.78, h * 0.32 - bob);
-    ctx.fillText('💗', cx, h * 0.18 + bob * 0.6);
+    const drawHeart = (x, y, s, alpha, rot) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(s, s);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.bezierCurveTo(-18, -8, -32, 6, 0, 32);
+      ctx.bezierCurveTo(32, 6, 18, -8, 0, 10);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffe4e6';
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawHeart(cx - 125 * scale, eyeY - 55 * scale + Math.sin(t) * 12, 1.15 * scale, 0.9, -0.2);
+    drawHeart(cx + 125 * scale, eyeY - 45 * scale + Math.cos(t) * 12, 1.05 * scale, 0.88, 0.22);
+    drawHeart(pose ? pose.foreheadX : cx, (pose ? pose.foreheadY : h * 0.2) - 65 * scale + Math.sin(t * 1.2) * 8, 1.35 * scale, 0.95, 0);
+    drawHeart(cx - 95 * scale, cy + 95 * scale + Math.cos(t * 0.9) * 10, 0.85 * scale, 0.78, -0.15);
+    drawHeart(cx + 95 * scale, cy + 105 * scale + Math.sin(t * 0.9) * 10, 0.85 * scale, 0.78, 0.15);
   } else if (fx === 'snap_glasses') {
-    ctx.font = `${Math.round(w * 0.24)}px serif`;
-    ctx.fillText('🕶️', cx, cy - h * 0.04);
+    ctx.save();
+    ctx.translate(eyeX, eyeY);
+    ctx.rotate(roll);
+    const lensW = 76 * scale;
+    const lensH = 44 * scale;
+    const gap = 16 * scale;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 4 * scale;
+    const roundRect = (x, y, ww, hh, r) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, ww, hh, r);
+      ctx.fill();
+      ctx.stroke();
+    };
+    roundRect(-gap / 2 - lensW, -lensH / 2, lensW, lensH, 14 * scale);
+    roundRect(gap / 2, -lensH / 2, lensW, lensH, 14 * scale);
+    ctx.beginPath();
+    ctx.moveTo(-gap / 2, -lensH * 0.15);
+    ctx.lineTo(gap / 2, -lensH * 0.15);
+    ctx.stroke();
+    ctx.restore();
+  } else if (fx === 'snap_shemagh') {
+    // شماغ أحمر/أبيض يتتبع الرأس والكتفين
+    ctx.save();
+    ctx.translate(pose ? pose.foreheadX : cx, (pose ? pose.foreheadY : h * 0.22) - 12 * scale);
+    ctx.rotate(roll);
+    const rX = 152 * scale;
+    const rY = 175 * scale;
+    ctx.beginPath();
+    ctx.moveTo(-rX, 240 * scale);
+    ctx.quadraticCurveTo(-rX * 1.08, 10 * scale, 0, -45 * scale);
+    ctx.quadraticCurveTo(rX * 1.08, 10 * scale, rX, 240 * scale);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fill();
+    ctx.lineWidth = 6 * scale;
+    ctx.strokeStyle = '#dc2626';
+    ctx.stroke();
+
+    // خطوط شبكة الشماغ الحمراء
+    ctx.strokeStyle = 'rgba(220, 38, 38, 0.42)';
+    ctx.lineWidth = 2.2 * scale;
+    for (let x = -rX; x <= rX; x += 22 * scale) {
+      ctx.beginPath();
+      ctx.moveTo(x, -30 * scale);
+      ctx.lineTo(x * 1.15, 240 * scale);
+      ctx.stroke();
+    }
+    // عقال أسود
+    ctx.beginPath();
+    ctx.ellipse(0, -10 * scale, 106 * scale, 16 * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.restore();
+  } else if (fx === 'snap_mustache') {
+    // شارب كثيف يتبع أسفل الأنف مباشرة
+    ctx.save();
+    ctx.translate(pose ? pose.lipX : cx, (pose ? pose.lipY : cy + 32) - 6 * scale);
+    ctx.rotate(roll);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-24 * scale, -14 * scale, -56 * scale, 4 * scale, -64 * scale, 18 * scale);
+    ctx.bezierCurveTo(-40 * scale, 22 * scale, -16 * scale, 14 * scale, 0, 10 * scale);
+    ctx.bezierCurveTo(16 * scale, 14 * scale, 40 * scale, 22 * scale, 64 * scale, 18 * scale);
+    ctx.bezierCurveTo(56 * scale, 4 * scale, 24 * scale, -14 * scale, 0, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#18181b';
+    ctx.fill();
+    ctx.restore();
   } else if (fx === 'hide_mask') {
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#4c0519');
-    grad.addColorStop(0.5, '#9d174d');
-    grad.addColorStop(1, '#31102f');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    ctx.font = `${Math.round(w * 0.32)}px serif`;
-    ctx.fillText('🎭', cx, cy);
-    ctx.fillStyle = 'rgba(255,255,255,.9)';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('الوجه مخفي بقناع', cx, h * 0.74);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(roll);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 118 * scale, 138 * scale, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdf2f8';
+    ctx.fill();
+    ctx.lineWidth = 5 * scale;
+    ctx.strokeStyle = '#f59e0b';
+    ctx.stroke();
+    ctx.fillStyle = '#3b0722';
+    ctx.beginPath();
+    ctx.ellipse(-42 * scale, -18 * scale, 24 * scale, 15 * scale, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(42 * scale, -18 * scale, 24 * scale, 15 * scale, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 26 * scale, 38 * scale, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.lineWidth = 4 * scale;
+    ctx.strokeStyle = '#db2777';
+    ctx.stroke();
+    ctx.restore();
   } else if (fx === 'hide_cam') {
     ctx.fillStyle = '#140510';
     ctx.fillRect(0, 0, w, h);
-    ctx.font = `${Math.round(w * 0.28)}px serif`;
-    ctx.fillText('🙈', cx, cy);
     ctx.fillStyle = '#fbcfe8';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('إخفاء الكاميرا مؤقتاً', cx, h * 0.74);
+    ctx.textAlign = 'center';
+    ctx.fillText('إخفاء الكاميرا مؤقتاً', w * 0.5, h * 0.55);
   }
   ctx.restore();
 }
@@ -3109,8 +3355,12 @@ async function ensureEffectsCompositor() {
     const audioTracks = localStream.getAudioTracks();
     fxProcessedStream = new MediaStream([...cap.getVideoTracks(), ...audioTracks]);
   }
+
+  ensureFaceLandmarker().catch(() => {});
+
   if (!fxAnimId) {
-    const renderFrame = () => {
+    let lastDetectCall = 0;
+    const renderFrame = (ts) => {
       if (!fxCtx || !fxCanvas || !fxSourceVideo) return;
       const w = fxCanvas.width;
       const h = fxCanvas.height;
@@ -3134,6 +3384,21 @@ async function ensureEffectsCompositor() {
         fxCtx.fillRect(0, 0, w, h);
       }
       fxCtx.restore();
+
+      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 85) {
+        lastDetectCall = ts;
+        try {
+          const res = faceLandmarkerInstance.detectForVideo(fxSourceVideo, ts);
+          if (res && res.faceLandmarks && res.faceLandmarks[0]) {
+            const lm = res.faceLandmarks[0].map(pt => ({
+              x: isMirrored ? (1 - pt.x) : pt.x,
+              y: pt.y
+            }));
+            updateSmoothedFacePose(lm, w, h);
+            lastFaceDetectTs = performance.now();
+          }
+        } catch {}
+      }
 
       if (activeCallEffect === 'beauty') {
         const glow = fxCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.1, w * 0.5, h * 0.5, w * 0.65);
@@ -3186,6 +3451,11 @@ async function selectCallEffect(fx) {
   }
   const procTrack = procStream.getVideoTracks()[0];
   if (procTrack) await replaceOutgoingVideoTrackInPeerConnection(procTrack);
+  try {
+    if (window.RuyaNativeCallFX && typeof window.RuyaNativeCallFX.setEffect === 'function') {
+      window.RuyaNativeCallFX.setEffect(activeCallEffect);
+    }
+  } catch {}
   showToast('تم تفعيل التأثير على الكاميرا والبث', 'success');
 }
 
