@@ -2065,6 +2065,7 @@ let photosVisuallyMatched = false;
 
 function computeImageSignature(dataUrl, cb) {
   const img = new Image();
+  img.onerror = () => cb({ bits: [], gray: [] });
   img.onload = () => {
     const c = document.createElement('canvas');
     c.width = 24;
@@ -4246,7 +4247,7 @@ async function ensureEffectsCompositor() {
       }
       fxCtx.restore();
 
-      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 85) {
+      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 150) {
         lastDetectCall = ts;
         try {
           const res = faceLandmarkerInstance.detectForVideo(fxSourceVideo, ts);
@@ -5292,10 +5293,11 @@ window.renderCoinPackages = function() {
 
   // مؤقت التحديث التلقائي
   setInterval(() => {
-    if (currentUser && authToken && backendOnline) {
+    if (!currentUser || !authToken || !backendOnline || document.hidden) return;
+    if (currentScreen === 'messages' || currentFeedTab === 'posts') {
       syncRealtimeData(false);
     }
-  }, 4000);
+  }, 12000);
 
   // ربط أحداث WebSocket الفورية للمنشورات والرسائل
   const origConnectWs = window.connectPresenceSocket;
@@ -5347,7 +5349,7 @@ window.renderCoinPackages = function() {
         sessionStorage.removeItem(CALL_STATE_KEY);
       }
     } catch {}
-  }, 2000);
+  }, 6000);
 
   window.addEventListener('load', () => {
     setTimeout(() => {
