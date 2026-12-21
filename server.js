@@ -280,8 +280,17 @@ app.post('/api/auth/google/native', async (req, res) => {
   }
 });
 
-app.post('/api/auth/google', (req, res) => {
-  const { name, email, avatarData, googleId, gender, isVerified, ageConfirmed, faceMatched } = req.body || {};
+app.post('/api/auth/google', async (req, res) => {
+  const { credential, name, avatarData, gender, isVerified, ageConfirmed, faceMatched } = req.body || {};
+  let email, googleId;
+  try {
+    if (!process.env.GOOGLE_CLIENT_ID) throw new Error('GOOGLE_CLIENT_ID غير مضبوط');
+    const payload = await verifyGoogleIdToken(String(credential || ''));
+    email = payload.email;
+    googleId = payload.sub;
+  } catch (err) {
+    return res.status(401).json({ error: err.message });
+  }
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (!cleanEmail || !cleanEmail.includes('@')) {
     return res.status(400).json({ error: 'بريد Google غير صالح' });
