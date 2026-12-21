@@ -630,6 +630,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
   <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
     <button type="button" data-fx="none" onclick="selectCallEffect('none')" class="call-fx-chip active">طبيعي</button>
     <button type="button" data-fx="beauty" onclick="selectCallEffect('beauty')" class="call-fx-chip">🌸 جمال</button>
+    <button type="button" data-fx="_panel" onclick="toggleBeautyPanel()" class="call-fx-chip">🪄 تجميل متقدم</button>
     <button type="button" data-fx="snap_ears" onclick="selectCallEffect('snap_ears')" class="call-fx-chip">🐱 أذنان</button>
     <button type="button" data-fx="snap_crown" onclick="selectCallEffect('snap_crown')" class="call-fx-chip">👑 تاج</button>
     <button type="button" data-fx="snap_hearts" onclick="selectCallEffect('snap_hearts')" class="call-fx-chip">💖 قلوب</button>
@@ -639,6 +640,18 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
     <button type="button" data-fx="hide_blur" onclick="selectCallEffect('hide_blur')" class="call-fx-chip">🌫️ تغبيش</button>
     <button type="button" data-fx="hide_mask" onclick="selectCallEffect('hide_mask')" class="call-fx-chip">🎭 قناع إخفاء</button>
     <button type="button" data-fx="hide_cam" onclick="selectCallEffect('hide_cam')" class="call-fx-chip">🙈 إخفاء كلي</button>
+  </div>
+  <div id="beauty-panel" class="hidden mt-2 px-1 space-y-2.5 border-t border-white/10 pt-2.5">
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🤍 تبييض الوجه</span><span id="bty-val-whiten">0</span></div>
+      <input type="range" min="0" max="100" value="0" data-bty="whiten" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>✨ ترتيب الوجه (تنعيم وتوحيد البشرة)</span><span id="bty-val-smooth">0</span></div>
+      <input type="range" min="0" max="100" value="0" data-bty="smooth" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>👃 تصغير الأنف</span><span id="bty-val-nose">0</span></div>
+      <input type="range" min="0" max="100" value="0" data-bty="nose" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🪄 حجم الوجه تلقائي (يكبّر النحيف ويصغّر العريض)</span><span id="bty-val-faceAuto">0</span></div>
+      <input type="range" min="0" max="100" value="0" data-bty="faceAuto" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>↔️ حجم الوجه يدوي (سالب = تصغير ، موجب = تكبير)</span><span id="bty-val-faceManual">0</span></div>
+      <input type="range" min="-100" max="100" value="0" data-bty="faceManual" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
   </div>
 </div>
 <div class="mt-auto relative z-20 p-6 pb-8 flex items-center justify-center gap-5 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
@@ -3739,7 +3752,7 @@ async function flipCamera() {
       try { await fxSourceVideo.play(); } catch {}
     }
 
-    if (activeCallEffect && activeCallEffect !== 'none') {
+    if (fxWanted()) {
       const procStream = await ensureEffectsCompositor();
       const procTrack = procStream && procStream.getVideoTracks()[0];
       if (localVideoEl && procStream) {
@@ -3768,7 +3781,7 @@ async function flipCamera() {
           fxSourceVideo.srcObject = new MediaStream([fbTrack]);
           try { await fxSourceVideo.play(); } catch {}
         }
-        const outTrack = (activeCallEffect && activeCallEffect !== 'none' && fxProcessedStream)
+        const outTrack = (fxWanted() && fxProcessedStream)
           ? fxProcessedStream.getVideoTracks()[0]
           : fbTrack;
         if (outTrack) await replaceOutgoingVideoTrackInPeerConnection(outTrack);
@@ -3793,7 +3806,7 @@ let fxProcessedStream = null;
 let rawCameraStream = null;
 
 function getOutgoingVideoTrack() {
-  if (activeCallEffect && activeCallEffect !== 'none' && fxProcessedStream) {
+  if (fxWanted() && fxProcessedStream) {
     const tracks = fxProcessedStream.getVideoTracks();
     if (tracks && tracks.length && tracks[0].readyState === 'live') return tracks[0];
   }
@@ -3876,6 +3889,8 @@ function stopCallEffectsPipeline() {
   }
   fxCanvas = null;
   fxCtx = null;
+  fxBeautyMask = null; fxBeautyMaskCtx = null; fxBeautyLayer = null; fxBeautyLayerCtx = null;
+  resetBeauty();
   activeCallEffect = 'none';
   currentCameraFacingMode = 'user';
   const drawer = document.getElementById('call-effects-drawer');
@@ -4197,7 +4212,7 @@ async function ensureEffectsCompositor() {
     fxCanvas = document.createElement('canvas');
     fxCanvas.width = 640;
     fxCanvas.height = 480;
-    fxCtx = fxCanvas.getContext('2d');
+    fxCtx = fxCanvas.getContext('2d', { willReadFrequently: true });
   }
   if (!fxSourceVideo) {
     fxSourceVideo = document.createElement('video');
@@ -4259,7 +4274,7 @@ async function ensureEffectsCompositor() {
       }
       fxCtx.restore();
 
-      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 85) {
+      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > (beautyIsOn() ? 40 : 85)) {
         lastDetectCall = ts;
         try {
           const res = faceLandmarkerInstance.detectForVideo(fxSourceVideo, ts);
@@ -4269,9 +4284,14 @@ async function ensureEffectsCompositor() {
               y: pt.y
             }));
             updateSmoothedFacePose(lm, w, h);
+            updateBeautyLandmarks(lm, w, h);
             lastFaceDetectTs = performance.now();
           }
         } catch {}
+      }
+
+      if (beautyIsOn() && fxFaceLM && (performance.now() - lastFaceDetectTs) < 600) {
+        try { applyBeautyEffects(fxCtx, w, h); } catch {}
       }
 
       if (activeCallEffect === 'beauty') {
@@ -4292,8 +4312,9 @@ async function ensureEffectsCompositor() {
   return fxProcessedStream;
 }
 
-async function selectCallEffect(fx) {
+async function selectCallEffect(fx, silent = false) {
   activeCallEffect = fx || 'none';
+  if (activeCallEffect === 'none' && !silent && beautyIsOn()) resetBeauty();
   document.querySelectorAll('.call-fx-chip').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.fx === activeCallEffect);
   });
@@ -4301,7 +4322,7 @@ async function selectCallEffect(fx) {
   const localVideoEl = document.getElementById('local-video');
   const fallbackEl = document.getElementById('camera-fallback');
 
-  if (activeCallEffect === 'none') {
+  if (activeCallEffect === 'none' && !beautyIsOn()) {
     if (localStream && localVideoEl) {
       localVideoEl.srcObject = localStream;
       localVideoEl.classList.remove('hidden');
@@ -4317,7 +4338,7 @@ async function selectCallEffect(fx) {
         }
       }
     }
-    showToast('تم إيقاف الفلاتر والسنابات', 'info');
+    if (!silent) showToast('تم إيقاف الفلاتر والسنابات', 'info');
     return;
   }
 
@@ -4340,8 +4361,213 @@ async function selectCallEffect(fx) {
       window.RuyaNativeCallFX.setEffect(activeCallEffect);
     }
   } catch {}
-  showToast('تم تفعيل التأثير على الكاميرا والبث', 'success');
+  if (!silent) showToast('تم تفعيل التأثير على الكاميرا والبث', 'success');
 }
+
+// ==================== فلاتر الجمال المتقدمة (تبييض / تنعيم / تصغير الأنف / تعديل حجم الوجه) ====================
+// كل القيم من 0 إلى 1، ما عدا faceManual من -1 إلى +1
+const beautyCfg = { whiten: 0, smooth: 0, nose: 0, faceAuto: 0, faceManual: 0 };
+let beautyWasOn = false;
+let fxFaceLM = null;          // معالم الوجه (مُنعَّمة) بإحداثيات الكانفس المُطبَّعة
+let fxFaceKTarget = 0;        // هدف التعديل التلقائي لحجم الوجه من -1 (نحيف: تكبير) إلى +1 (عريض: تصغير)
+let fxFaceKSmooth = 0;
+let fxBeautyMask = null, fxBeautyMaskCtx = null, fxBeautyLayer = null, fxBeautyLayerCtx = null;
+
+// نسبة (عرض الوجه ÷ طول الوجه) — ما تحت THIN يُعتبر نحيفاً فيُكبَّر، وما فوق WIDE يُعتبر عريضاً فيُصغَّر.
+// عدّل الرقمين إذا حبيت الفلتر يكون أحسّ أو أخفّ في الحكم على الوجه.
+const FACE_RATIO_THIN = 0.76;
+const FACE_RATIO_WIDE = 0.88;
+const FACE_K_MAX = 0.27;      // أقصى قوة للتعديل (≈ 8% من عرض الوجه)
+const NOSE_K_MAX = 0.55;      // أقصى قوة لتصغير الأنف
+
+const BTY_FACE_OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+const BTY_LIPS = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
+const BTY_EYE_L = [263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466];
+const BTY_EYE_R = [33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246];
+const BTY_BROW_L = [276,283,282,295,285,300,293,334,296,336];
+const BTY_BROW_R = [46,53,52,65,55,70,63,105,66,107];
+
+function beautyIsOn() {
+  return beautyCfg.whiten > 0 || beautyCfg.smooth > 0 || beautyCfg.nose > 0 || beautyCfg.faceAuto > 0 || beautyCfg.faceManual !== 0;
+}
+
+function fxWanted() {
+  return (activeCallEffect && activeCallEffect !== 'none') || beautyIsOn();
+}
+
+function updateBeautyLandmarks(lm, w, h) {
+  if (!lm || lm.length < 468) return;
+  if (!fxFaceLM || fxFaceLM.length !== lm.length) {
+    fxFaceLM = lm.map(p => ({ x: p.x, y: p.y }));
+  } else {
+    const a = 0.55;
+    for (let i = 0; i < lm.length; i++) {
+      fxFaceLM[i].x = fxFaceLM[i].x * (1 - a) + lm[i].x * a;
+      fxFaceLM[i].y = fxFaceLM[i].y * (1 - a) + lm[i].y * a;
+    }
+  }
+  // حساب التعديل التلقائي: نحيف → تكبير، عريض → تصغير. لا نحدّثه إذا الوجه ملتفت (حتى لا يُظنّ نحيفاً)
+  const L = lm[234], R = lm[454], T = lm[10], B = lm[152], N = lm[1];
+  const fw = Math.abs(R.x - L.x) * w;
+  const fh = Math.hypot((B.x - T.x) * w, (B.y - T.y) * h);
+  if (fw < 20 || fh < 20) return;
+  const yaw = ((N.x - (L.x + R.x) / 2) * w) / fw;
+  if (Math.abs(yaw) > 0.12) return;
+  const ratio = fw / fh;
+  let dev = 0;
+  if (ratio < FACE_RATIO_THIN) dev = ratio - FACE_RATIO_THIN;
+  else if (ratio > FACE_RATIO_WIDE) dev = ratio - FACE_RATIO_WIDE;
+  fxFaceKTarget = Math.max(-1, Math.min(1, dev * 12));
+}
+
+// تشويه موضعي أفقي داخل شكل بيضاوي. k>0 يسحب المحتوى للداخل (تصغير)، k<0 يدفعه للخارج (تكبير)
+function warpEllipse(ctx, cw, ch, cx, cy, rx, ry, k, power) {
+  const x0 = Math.max(0, Math.floor(cx - rx)), x1 = Math.min(cw, Math.ceil(cx + rx));
+  const y0 = Math.max(0, Math.floor(cy - ry)), y1 = Math.min(ch, Math.ceil(cy + ry));
+  const bw = x1 - x0, bh = y1 - y0;
+  if (bw < 8 || bh < 8) return;
+  const src = ctx.getImageData(x0, y0, bw, bh);
+  const dst = ctx.createImageData(bw, bh);
+  const s = src.data, d = dst.data;
+  d.set(s);
+  const irx = 1 / rx, iry = 1 / ry, maxX = bw - 1.001;
+  for (let y = 0; y < bh; y++) {
+    const dy = (y0 + y + 0.5 - cy) * iry;
+    const dy2 = dy * dy;
+    if (dy2 >= 1) continue;
+    for (let x = 0; x < bw; x++) {
+      const px = x0 + x + 0.5;
+      const dx = (px - cx) * irx;
+      const dd = dx * dx + dy2;
+      if (dd >= 1) continue;
+      let f = 1 - dd;
+      if (power === 2) f *= f;
+      let fx = x + (px - cx) * k * f;
+      if (fx < 0) fx = 0; else if (fx > maxX) fx = maxX;
+      const ix = fx | 0, tx = fx - ix;
+      const i0 = (y * bw + ix) * 4, i1 = i0 + 4, o = (y * bw + x) * 4;
+      d[o]     = s[i0]     * (1 - tx) + s[i1]     * tx;
+      d[o + 1] = s[i0 + 1] * (1 - tx) + s[i1 + 1] * tx;
+      d[o + 2] = s[i0 + 2] * (1 - tx) + s[i1 + 2] * tx;
+    }
+  }
+  ctx.putImageData(dst, x0, y0);
+}
+
+function btyPath(c, idx, lm, sx, sy) {
+  c.beginPath();
+  for (let n = 0; n < idx.length; n++) {
+    const p = lm[idx[n]];
+    if (n === 0) c.moveTo(p.x * sx, p.y * sy); else c.lineTo(p.x * sx, p.y * sy);
+  }
+  c.closePath();
+}
+
+function ensureBeautyBuffers(w, h) {
+  if (!fxBeautyMask) {
+    fxBeautyMask = document.createElement('canvas');
+    fxBeautyMask.width = w >> 1;
+    fxBeautyMask.height = h >> 1;
+    fxBeautyMaskCtx = fxBeautyMask.getContext('2d');
+  }
+  if (!fxBeautyLayer) {
+    fxBeautyLayer = document.createElement('canvas');
+    fxBeautyLayer.width = w;
+    fxBeautyLayer.height = h;
+    fxBeautyLayerCtx = fxBeautyLayer.getContext('2d');
+  }
+}
+
+// تبييض + تنعيم البشرة داخل حدود الوجه فقط (مع استثناء العيون والحواجب والشفاه)
+function applyBeautySkin(ctx, w, h, lm) {
+  ensureBeautyBuffers(w, h);
+  const mw = fxBeautyMask.width, mh = fxBeautyMask.height, m = fxBeautyMaskCtx;
+  m.globalCompositeOperation = 'source-over';
+  m.clearRect(0, 0, mw, mh);
+  m.filter = 'blur(5px)';
+  m.fillStyle = '#fff';
+  btyPath(m, BTY_FACE_OVAL, lm, mw, mh);
+  m.fill();
+  m.globalCompositeOperation = 'destination-out';
+  m.filter = 'blur(2px)';
+  [BTY_EYE_L, BTY_EYE_R, BTY_LIPS, BTY_BROW_L, BTY_BROW_R].forEach(idx => { btyPath(m, idx, lm, mw, mh); m.fill(); });
+  m.filter = 'none';
+  m.globalCompositeOperation = 'source-over';
+
+  const wh = beautyCfg.whiten, sm = beautyCfg.smooth;
+  const l = fxBeautyLayerCtx;
+  l.save();
+  l.clearRect(0, 0, w, h);
+  l.filter = `brightness(${(1 + 0.28 * wh).toFixed(3)}) contrast(${(1 - 0.07 * wh).toFixed(3)}) saturate(${(1 - 0.08 * wh).toFixed(3)}) blur(${(sm * 2.2).toFixed(2)}px)`;
+  if (isMirrored) { l.translate(w, 0); l.scale(-1, 1); }
+  l.drawImage(fxSourceVideo, 0, 0, w, h);
+  l.restore();
+  l.globalCompositeOperation = 'destination-in';
+  l.drawImage(fxBeautyMask, 0, 0, w, h);
+  l.globalCompositeOperation = 'source-over';
+
+  ctx.save();
+  ctx.globalAlpha = sm > 0 ? 0.55 + 0.35 * sm : 1;
+  ctx.drawImage(fxBeautyLayer, 0, 0, w, h);
+  ctx.restore();
+}
+
+function applyBeautyEffects(ctx, w, h) {
+  const lm = fxFaceLM;
+  if (!lm || lm.length < 468) return;
+  const P = i => ({ x: lm[i].x * w, y: lm[i].y * h });
+
+  if (beautyCfg.whiten > 0 || beautyCfg.smooth > 0) applyBeautySkin(ctx, w, h, lm);
+
+  // تعديل حجم الوجه: تلقائي (نحيف يكبر / عريض يصغر) + يدوي
+  fxFaceKSmooth += (fxFaceKTarget - fxFaceKSmooth) * 0.1;
+  const faceK = (fxFaceKSmooth * beautyCfg.faceAuto + beautyCfg.faceManual) * FACE_K_MAX;
+  if (Math.abs(faceK) > 0.005) {
+    const L = P(234), R = P(454), T = P(10), B = P(152);
+    const fw = Math.abs(R.x - L.x), fh = Math.hypot(B.x - T.x, B.y - T.y);
+    warpEllipse(ctx, w, h, (L.x + R.x) / 2, (T.y + B.y) / 2 + fh * 0.03, fw * 0.78, fh * 0.62, faceK, 1);
+  }
+
+  // تصغير الأنف
+  if (beautyCfg.nose > 0) {
+    const wl = P(129), wr = P(358), tip = P(4), bridge = P(168);
+    const nw = Math.abs(wr.x - wl.x), len = Math.max(10, tip.y - bridge.y);
+    warpEllipse(ctx, w, h, (wl.x + wr.x) / 2, tip.y - len * 0.3, nw * 0.95, len * 0.7, beautyCfg.nose * NOSE_K_MAX, 2);
+  }
+}
+
+function resetBeauty() {
+  Object.keys(beautyCfg).forEach(k => { beautyCfg[k] = 0; });
+  beautyWasOn = false;
+  fxFaceLM = null;
+  fxFaceKTarget = 0;
+  fxFaceKSmooth = 0;
+  document.querySelectorAll('[data-bty]').forEach(inp => {
+    inp.value = 0;
+    const lab = document.getElementById('bty-val-' + inp.dataset.bty);
+    if (lab) lab.textContent = '0';
+  });
+}
+
+function onBeautySlider(el) {
+  const key = el.dataset.bty;
+  if (!(key in beautyCfg)) return;
+  beautyCfg[key] = Number(el.value) / 100;
+  const lab = document.getElementById('bty-val-' + key);
+  if (lab) lab.textContent = el.value;
+  const on = beautyIsOn();
+  if (on !== beautyWasOn) {
+    beautyWasOn = on;
+    if (on && !faceLandmarkerInstance) showToast('جاري تجهيز كشف الوجه...', 'info');
+    selectCallEffect(activeCallEffect, true);
+  }
+}
+
+function toggleBeautyPanel() {
+  const p = document.getElementById('beauty-panel');
+  if (p) p.classList.toggle('hidden');
+}
+
 
 
 // ==================== الدفع والشحن عبر الخادم ====================
