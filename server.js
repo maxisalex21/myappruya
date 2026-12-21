@@ -101,7 +101,7 @@ function loadDB() {
     if (!Array.isArray(parsed.messages)) parsed.messages = [];
     return parsed;
   } catch {
-    return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [] };
+    return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [], ledger: [] };
   }
 }
 
@@ -302,7 +302,7 @@ app.post('/api/auth/google/native', async (req, res) => {
     const token = crypto.randomBytes(24).toString('hex');
     db.sessions[token] = user.email;
     saveDB(db);
-    res.json({ token, user: sanitizeUser(user), isNew });
+    res.json({ token, user: sanitizeUser(user), isNew, welcomeMessages: isNew && user.gender === 'male' ? (db.messages || []).filter(m => m.recipientEmail === user.email) : [] });
   } catch (err) {
     res.status(401).json({ error: err.message || 'فشل تسجيل الدخول الأصلي عبر Google' });
   }
@@ -856,6 +856,16 @@ function sendToUser(targetUserId, payload) {
     }
   });
   return delivered;
+}
+
+
+function broadcastToAllUsers(payload) {
+  const raw = JSON.stringify(payload);
+  userSockets.forEach((set) => {
+    set.forEach((client) => {
+      if (client.readyState === 1) client.send(raw);
+    });
+  });
 }
 
 function broadcastPresence(userId, isOnline) {
@@ -1690,6 +1700,7 @@ app.post('/api/topup/submit-card', (req, res) => {
   };
   db.usedCardHashes.push(codeHash);
   db.topupRequests.unshift(reqObj);
+  if (typeof recordLedgerEntry === 'function') recordLedgerEntry(db, user.id, { type: 'topup_pending', title: `طلب شحن كارت ${reqObj.carrier} (${reqObj.amountIqd} د.ع)`, coins: 0, status: 'pending' });
   saveDB(db);
   res.json({ ok: true, request: { ...reqObj, cardCodeRaw: undefined } });
 });
