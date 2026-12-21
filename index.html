@@ -45,6 +45,203 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 .call-fx-chip.active{background:linear-gradient(90deg,#ec4899,#f59e0b);border-color:#fde68a;color:#1f0714;box-shadow:0 4px 12px rgba(236,72,153,.35)}
 
 
+
+/* ============ Ruya 3D Auth Screen Styles ============ */
+.auth-3d-stage {
+  background: radial-gradient(circle at 18% 12%, #ffe4f1 0%, #fbcfe8 32%, #fdf2f8 68%, #fce7f3 100%);
+  position: relative;
+  perspective: 1100px;
+}
+.auth-3d-orb {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  filter: blur(2px);
+  z-index: 0;
+}
+.auth-3d-orb-1 {
+  width: 150px;
+  height: 150px;
+  top: -36px;
+  right: -38px;
+  background: radial-gradient(circle at 30% 30%, #f9a8d4, #db2777 75%, #831843);
+  opacity: 0.42;
+  box-shadow: inset -12px -12px 28px rgba(131,24,67,0.35), 0 18px 40px rgba(219,39,119,0.28);
+  animation: orb-float-3d 6s ease-in-out infinite;
+}
+.auth-3d-orb-2 {
+  width: 110px;
+  height: 110px;
+  bottom: 42px;
+  left: -30px;
+  background: radial-gradient(circle at 35% 30%, #fde68a, #f472b6 58%, #be185d);
+  opacity: 0.36;
+  box-shadow: inset -8px -8px 20px rgba(131,24,67,0.25), 0 16px 32px rgba(236,72,153,0.25);
+  animation: orb-float-3d 7.5s ease-in-out infinite reverse;
+}
+.auth-3d-orb-3 {
+  width: 68px;
+  height: 68px;
+  top: 28%;
+  left: 16px;
+  background: radial-gradient(circle at 32% 28%, #ffffff, #f472b6 62%, #be185d);
+  opacity: 0.32;
+  animation: orb-float-3d 5.5s ease-in-out infinite 1s;
+}
+@keyframes orb-float-3d {
+  0%, 100% { transform: translateY(0px) translateZ(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) translateZ(18px) rotate(4deg); }
+}
+.auth-3d-logo {
+  background: linear-gradient(145deg, #f472b6 0%, #db2777 52%, #9d174d 100%);
+  border-radius: 24px;
+  box-shadow:
+    0 12px 24px rgba(157, 23, 77, 0.34),
+    0 6px 0 #831843,
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -4px 8px rgba(80, 7, 36, 0.32);
+  transform: rotateX(10deg) translateY(0);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+}
+.auth-3d-logo::after {
+  content: '';
+  position: absolute;
+  inset: 3px 6px auto 6px;
+  height: 40%;
+  border-radius: 18px 18px 40% 40%;
+  background: linear-gradient(180deg, rgba(255,255,255,0.45), rgba(255,255,255,0));
+  pointer-events: none;
+}
+.auth-3d-logo:hover {
+  transform: rotateX(0deg) translateY(-3px) scale(1.03);
+}
+.auth-3d-pill {
+  background: linear-gradient(145deg, rgba(255,255,255,0.92), rgba(252,231,243,0.92));
+  border: 1px solid rgba(255,255,255,0.9);
+  box-shadow:
+    0 8px 18px rgba(190, 24, 93, 0.14),
+    0 3px 0 rgba(244, 114, 182, 0.35),
+    inset 0 1px 1px rgba(255,255,255,1);
+}
+.auth-3d-card {
+  background: linear-gradient(160deg, rgba(255,255,255,0.88) 0%, rgba(253,242,248,0.80) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 28px;
+  box-shadow:
+    0 22px 44px rgba(131, 24, 67, 0.16),
+    0 8px 0 rgba(244, 114, 182, 0.22),
+    inset 0 2px 2px rgba(255, 255, 255, 0.98),
+    inset 0 -3px 8px rgba(219, 39, 119, 0.06);
+  transform: translateZ(12px);
+}
+.auth-3d-tabs {
+  background: linear-gradient(180deg, rgba(249,168,212,0.34), rgba(252,231,243,0.68));
+  box-shadow: inset 0 2px 6px rgba(157, 23, 77, 0.12), 0 1px 0 rgba(255,255,255,0.8);
+  border: 1px solid rgba(255,255,255,0.65);
+}
+.auth-3d-tab-active {
+  background: linear-gradient(145deg, #ffffff 0%, #fdf2f8 100%);
+  color: #500724;
+  font-weight: 900;
+  box-shadow:
+    0 6px 14px rgba(190, 24, 93, 0.16),
+    0 3px 0 rgba(236, 72, 153, 0.22),
+    inset 0 1px 1px #ffffff;
+  transform: translateY(-1px);
+}
+.auth-3d-tab-idle {
+  color: #9d174d;
+  font-weight: 700;
+}
+.auth-3d-input {
+  background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+  border: 1.5px solid #fbcfe8;
+  box-shadow:
+    inset 0 2px 5px rgba(157, 23, 77, 0.07),
+    0 2px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.2s ease;
+}
+.auth-3d-input:focus {
+  border-color: #db2777;
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 3px rgba(219, 39, 119, 0.08),
+    0 0 0 3px rgba(236, 72, 153, 0.18),
+    0 6px 14px rgba(219, 39, 119, 0.12);
+}
+.auth-3d-avatar-ring {
+  background: linear-gradient(145deg, #ffffff, #fce7f3);
+  border: 2.5px dashed #ec4899;
+  box-shadow:
+    0 12px 24px rgba(219, 39, 119, 0.18),
+    0 4px 0 rgba(244, 114, 182, 0.35),
+    inset 0 2px 6px rgba(255,255,255,1);
+}
+.auth-3d-gender-active {
+  background: linear-gradient(145deg, #fce7f3 0%, #fbcfe8 100%);
+  border: 2px solid #db2777;
+  color: #500724;
+  box-shadow:
+    0 8px 16px rgba(219, 39, 119, 0.20),
+    0 4px 0 #be185d,
+    inset 0 1px 2px rgba(255,255,255,0.85);
+  transform: translateY(-2px);
+}
+.auth-3d-gender-idle {
+  background: linear-gradient(145deg, #ffffff 0%, #fdf2f8 100%);
+  border: 1.5px solid #fbcfe8;
+  color: #9d174d;
+  box-shadow:
+    0 5px 12px rgba(157, 23, 77, 0.08),
+    0 3px 0 #f9a8d4,
+    inset 0 1px 1px #ffffff;
+}
+.auth-3d-btn-primary {
+  background: linear-gradient(145deg, #f472b6 0%, #ec4899 35%, #db2777 75%, #be185d 100%);
+  box-shadow:
+    0 12px 22px rgba(219, 39, 119, 0.36),
+    0 5px 0 #831843,
+    inset 0 2px 2px rgba(255, 255, 255, 0.45);
+  transform: translateY(0);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.auth-3d-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 26px rgba(219, 39, 119, 0.42),
+    0 6px 0 #831843,
+    inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.auth-3d-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 4px 10px rgba(219, 39, 119, 0.28),
+    0 2px 0 #831843,
+    inset 0 2px 4px rgba(80, 7, 36, 0.2);
+}
+.auth-3d-btn-google {
+  background: linear-gradient(145deg, #ffffff 0%, #fdf2f8 100%);
+  border: 1.5px solid #fbcfe8;
+  box-shadow:
+    0 8px 16px rgba(157, 23, 77, 0.10),
+    0 4px 0 rgba(244, 114, 182, 0.35),
+    inset 0 1px 1px #ffffff;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.auth-3d-btn-google:hover {
+  transform: translateY(-1px);
+  background: #ffffff;
+}
+.auth-3d-btn-google:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 3px 8px rgba(157, 23, 77, 0.10),
+    0 2px 0 rgba(244, 114, 182, 0.35);
+}
+
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -67,148 +264,159 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 
 <div id="toast-container" class="absolute top-12 left-3 right-3 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-<!-- ============ 1. شاشة التسجيل ============ -->
-<section id="screen-auth" class="flex-1 flex flex-col justify-between p-5 bg-pink-50 overflow-y-auto">
-<div class="text-center mt-1">
-<div class="w-16 h-16 mx-auto rounded-3xl flex items-center justify-center shadow-lg shadow-pink-500/30 mb-2" style="background:linear-gradient(135deg,#ec4899,#db2777)">
-<svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-</div>
-<h1 class="text-xl font-black text-pink-950">Ruya رؤيا</h1>
-<p class="text-[11px] text-pink-700 mt-0.5">دردشة فيديو مباشرة • جودة اقتصادية 480p</p>
-<div class="mt-2 inline-flex items-center gap-1.5 bg-pink-100 border border-pink-300 text-pink-800 text-[11px] font-bold px-3 py-1 rounded-full">
-<span>🎁</span><span>هدية الترحيب: <b>20 ثانية مجانية + 3 مطابقات</b></span>
-</div>
-</div>
+<!-- ============ 1. شاشة التسجيل (تصميم 3D حديث) ============ -->
+<section id="screen-auth" class="auth-3d-stage flex-1 flex flex-col justify-between p-4 sm:p-5 overflow-y-auto overflow-x-hidden">
+  <!-- عناصر إضاءة وكرات ثلاثية الأبعاد في الخلفية -->
+  <div class="auth-3d-orb auth-3d-orb-1"></div>
+  <div class="auth-3d-orb auth-3d-orb-2"></div>
+  <div class="auth-3d-orb auth-3d-orb-3"></div>
 
-<div class="my-3">
-<div class="grid grid-cols-2 bg-pink-100/90 p-1 rounded-2xl mb-3">
-<button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm transition-all">إنشاء حساب جديد</button>
-<button type="button" id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-xs font-bold rounded-xl text-pink-700 hover:text-pink-950 transition-all">تسجيل الدخول</button>
-</div>
-
-<form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-2.5">
-<!-- إضافة صورة الملف الشخصي للولد والبنت أثناء التسجيل -->
-<div id="field-avatar-wrapper" class="flex flex-col items-center gap-1.5 py-1">
-  <label class="relative cursor-pointer group">
-    <div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-white border-2 border-dashed border-pink-400 flex items-center justify-center overflow-hidden text-pink-600 font-black text-xl">
-      <span>📷</span>
+  <!-- الشعار والعنوان -->
+  <div class="text-center mt-1 relative z-10">
+    <div class="auth-3d-logo w-[72px] h-[72px] mx-auto flex items-center justify-center mb-3">
+      <svg class="w-9 h-9 text-white drop-shadow-md" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
     </div>
-    <span class="absolute bottom-0 left-0 w-5 h-5 rounded-full bg-pink-600 text-white text-[11px] font-black flex items-center justify-center shadow">+</span>
-    <input type="file" id="input-signup-avatar" accept="image/*" onchange="handleSignupAvatarUpload(event)" class="hidden">
-  </label>
-  <span class="text-[10px] font-bold text-pink-700">إضافة صورة شخصية (اختياري للولد والبنت)</span>
-</div>
-
-<div id="field-name-wrapper">
-<label class="block text-xs font-bold text-pink-950 mb-1">الاسم المستعار</label>
-<input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition">
-</div>
-
-<div id="field-gender-wrapper">
-<label class="block text-xs font-bold text-pink-950 mb-1">تحديد الجنس</label>
-<div class="grid grid-cols-2 gap-2">
-<button type="button" id="gender-btn-male" onclick="selectGender('male')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♂️</span><span>ذكر</span></button>
-<button type="button" id="gender-btn-female" onclick="selectGender('female')" class="py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♀️</span><span>أنثى</span></button>
-</div>
-</div>
-
-<!-- توثيق الإناث الحقيقي -->
-<div id="female-verification-box" class="hidden bg-pink-100/90 border border-pink-300 rounded-2xl p-3 space-y-2.5">
-<div class="flex items-center justify-between">
-<span class="text-xs font-black text-pink-950">🛡️ توثيق الحساب الأنثوي الحقيقي (إجباري)</span>
-<span id="verification-status-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">غير مكتمل</span>
-</div>
-<p class="text-[10px] text-pink-900 leading-relaxed">يُمنع الاعتماد على صورة ثابتة أو صورة سابقة أو أي جسم غير وجه حقيقي. يجب تشغيل الكاميرا الحية، تنفيذ حركة حقيقية أثناء الفحص، ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
-
-<div class="bg-white rounded-xl p-2.5 border border-pink-200 space-y-2">
-<div class="flex items-center justify-between gap-2">
-<div class="flex items-center gap-2 min-w-0">
-<span id="photo-match-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
-<div id="girl-match-photo-preview" class="w-9 h-9 rounded-full bg-pink-50 border border-pink-200 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-pink-600">♀</div>
-<div class="min-w-0">
-<div class="text-[11px] font-extrabold text-slate-800">تصوير وجه حقيقي بالكاميرا + صورة مكمّلة متطابقة</div>
-<div id="girl-photo-match-status" class="text-[10px] text-slate-500 truncate">مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة</div>
-</div>
-</div>
-</div>
-<div class="grid grid-cols-2 gap-1.5 pt-0.5">
-<button type="button" onclick="openGirlVerificationCamera()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
-  <span>📷</span><span id="btn-cam-capture-label">تصوير حي بالكاميرا</span>
-</button>
-<label class="cursor-pointer bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1">
-  <span>🖼️</span><span id="btn-upload-extra-label">رفع صورة مكمّلة</span>
-  <input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
-</label>
-</div>
-</div>
-
-<div class="bg-white rounded-xl p-2.5 border border-pink-200">
-<div class="flex items-center justify-between gap-2">
-<div class="flex items-center gap-2">
-<span id="face-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">2</span>
-<div>
-<div class="text-[11px] font-extrabold text-slate-800">فحص الحيوية الحية ومطابقة الصور</div>
-<div id="face-status-text" class="text-[10px] text-slate-500">يتطلب كاميرا حية حقيقية + حركة وجه + تطابق الصور</div>
-</div>
-</div>
-<button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0">فحص الحيوية</button>
-</div>
-<div id="face-scan-viewport" class="hidden mt-2.5 relative h-40 rounded-xl overflow-hidden bg-pink-950 border border-pink-400/50 flex items-center justify-center">
-<video id="biometric-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
-<canvas id="biometric-motion-canvas" class="hidden"></canvas>
-<div id="biometric-fallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-pink-950 to-rose-950 text-white px-3 text-center">
-<span class="text-[10px] text-rose-300 font-bold">تعذر تشغيل الكاميرا الحية — التوثيق يتطلب كاميرا حقيقية نشطة</span>
-</div>
-<div id="liveness-challenge-badge" class="hidden absolute top-2 left-2 right-2 bg-black/75 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg text-center">
-حرّكي رأسك أو وجهك بوضوح أمام الكاميرا الآن...
-</div>
-<div class="absolute inset-0 border-2 border-dashed border-emerald-400/70 rounded-xl pointer-events-none"></div>
-<div class="face-scan-beam absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399] pointer-events-none"></div>
-<span id="face-scan-progress-badge" class="absolute bottom-1.5 right-2 bg-black/75 text-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full">0%</span>
-</div>
-</div>
-
-<label class="bg-white rounded-xl p-2.5 border border-pink-200 flex items-center justify-between gap-2 cursor-pointer">
-  <div class="flex items-center gap-2">
-    <span id="age18-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
-    <div>
-      <div class="text-[11px] font-extrabold text-slate-800">تأكيد العمر (18 سنة فأكثر)</div>
-      <div class="text-[10px] text-slate-500">أقر بأن عمري لا يقل عن 18 عاماً</div>
+    <h1 class="text-2xl font-black text-pink-950 tracking-tight drop-shadow-sm">Ruya رؤيا</h1>
+    <p class="text-[11px] font-semibold text-pink-800/80 mt-0.5">دردشة فيديو مباشرة • جودة اقتصادية 480p</p>
+    <div class="auth-3d-pill mt-2.5 inline-flex items-center gap-1.5 text-pink-900 text-[11px] font-bold px-3.5 py-1.5 rounded-full">
+      <span>🎁</span><span>هدية الترحيب: <b>20 ثانية مجانية + 3 مطابقات</b></span>
     </div>
   </div>
-  <input type="checkbox" id="checkbox-age-18" onchange="refreshVerificationStatusUI()" class="w-4 h-4 accent-pink-600 rounded cursor-pointer shrink-0">
-</label>
-</div>
 
-<div>
-<label class="block text-xs font-bold text-pink-950 mb-1">البريد الإلكتروني</label>
-<input type="text" id="input-email" required placeholder="name@example.com" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
-</div>
+  <!-- البطاقة الزجاجية ثلاثية الأبعاد -->
+  <div class="auth-3d-card my-3 p-4 relative z-10">
+    <div class="auth-3d-tabs grid grid-cols-2 p-1.5 rounded-2xl mb-3.5 gap-1">
+      <button type="button" id="tab-signup" onclick="switchAuthMode('signup')" class="auth-3d-tab-active py-2 text-xs rounded-xl transition-all">إنشاء حساب جديد</button>
+      <button type="button" id="tab-login" onclick="switchAuthMode('login')" class="auth-3d-tab-idle py-2 text-xs rounded-xl hover:text-pink-950 transition-all">تسجيل الدخول</button>
+    </div>
 
-<div>
-<label class="block text-xs font-bold text-pink-950 mb-1">كلمة المرور</label>
-<input type="password" id="input-password" required placeholder="••••••••" class="w-full bg-white border border-pink-200 rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none focus:border-pink-500 focus:bg-white transition" dir="ltr">
-</div>
+    <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+      <!-- إضافة صورة الملف الشخصي للولد والبنت أثناء التسجيل -->
+      <div id="field-avatar-wrapper" class="flex flex-col items-center gap-1.5 py-1">
+        <label class="relative cursor-pointer group">
+          <div id="signup-avatar-preview" class="auth-3d-avatar-ring w-[74px] h-[74px] rounded-full flex items-center justify-center overflow-hidden text-pink-600 font-black text-2xl transition-transform group-hover:scale-105">
+            <span>📷</span>
+          </div>
+          <span class="absolute -bottom-0.5 -left-0.5 w-6 h-6 rounded-full text-white text-xs font-black flex items-center justify-center border-2 border-white shadow-md" style="background:linear-gradient(145deg,#ec4899,#9d174d)">+</span>
+          <input type="file" id="input-signup-avatar" accept="image/*" onchange="handleSignupAvatarUpload(event)" class="hidden">
+        </label>
+        <span class="text-[10px] font-bold text-pink-800/80">إضافة صورة شخصية (اختياري للولد والبنت)</span>
+      </div>
 
-<button type="submit" id="auth-submit-btn" class="w-full text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-pink-500/30 transition transform active:scale-[.98] flex items-center justify-center gap-2 text-xs" style="background:linear-gradient(90deg,#ec4899,#db2777)"><span>إنشاء حساب جديد</span></button>
+      <div id="field-name-wrapper">
+        <label class="block text-xs font-extrabold text-pink-950 mb-1 pr-1">الاسم المستعار</label>
+        <input type="text" id="input-name" placeholder="اكتب اسمك هنا..." class="auth-3d-input w-full rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none">
+      </div>
 
-<div class="relative flex items-center justify-center my-2">
-  <div class="border-t border-pink-200 w-full"></div>
-  <span class="bg-pink-50 px-2.5 text-[10px] font-bold text-pink-500 shrink-0">أو</span>
-  <div class="border-t border-pink-200 w-full"></div>
-</div>
+      <div id="field-gender-wrapper">
+        <label class="block text-xs font-extrabold text-pink-950 mb-1.5 pr-1">تحديد الجنس</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="gender-btn-male" onclick="selectGender('male')" class="auth-3d-gender-active py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♂️</span><span>ذكر</span></button>
+          <button type="button" id="gender-btn-female" onclick="selectGender('female')" class="auth-3d-gender-idle py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition"><span>♀️</span><span>أنثى</span></button>
+        </div>
+      </div>
 
-<button type="button" id="google-auth-btn" onclick="triggerGoogleSignIn()" class="w-full bg-white hover:bg-pink-50 border border-pink-200 text-slate-800 font-extrabold py-2.5 rounded-2xl shadow-sm transition transform active:scale-[.98] flex items-center justify-center gap-2.5 text-xs">
-  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
-    <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
-    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
-  </svg>
-  <span id="google-auth-btn-label">المتابعة باستخدام حساب Google</span>
-</button>
-</form>
-</div>
+      <!-- توثيق الإناث الحقيقي -->
+      <div id="female-verification-box" class="hidden bg-pink-100/90 border border-pink-300 rounded-2xl p-3 space-y-2.5 shadow-inner">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-pink-950">🛡️ توثيق الحساب الأنثوي الحقيقي (إجباري)</span>
+          <span id="verification-status-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">غير مكتمل</span>
+        </div>
+        <p class="text-[10px] text-pink-900 leading-relaxed">يُمنع الاعتماد على صورة ثابتة أو صورة سابقة أو أي جسم غير وجه حقيقي. يجب تشغيل الكاميرا الحية، تنفيذ حركة حقيقية أثناء الفحص، ومطابقة الصورة المكمّلة مع صورة الكاميرا الحية.</p>
+
+        <div class="bg-white rounded-xl p-2.5 border border-pink-200 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="photo-match-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">1</span>
+              <div id="girl-match-photo-preview" class="w-9 h-9 rounded-full bg-pink-50 border border-pink-200 flex items-center justify-center overflow-hidden shrink-0 text-xs font-black text-pink-600">♀</div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-extrabold text-slate-800">تصوير وجه حقيقي بالكاميرا + صورة مكمّلة متطابقة</div>
+                <div id="girl-photo-match-status" class="text-[10px] text-slate-500 truncate">مطلوب التقاط صورة حية من الكاميرا ورفع صورة مكمّلة</div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button type="button" onclick="openGirlVerificationCamera()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1 shadow-sm">
+              <span>📷</span><span id="btn-cam-capture-label">تصوير حي بالكاميرا</span>
+            </button>
+            <label class="cursor-pointer bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1 shadow-sm">
+              <span>🖼️</span><span id="btn-upload-extra-label">رفع صورة مكمّلة</span>
+              <input type="file" id="input-girl-match-photo" accept="image/*" onchange="handleGirlMatchPhotoUpload(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-2.5 border border-pink-200 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="face-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">2</span>
+              <div>
+                <div class="text-[11px] font-extrabold text-slate-800">فحص الحيوية الحية ومطابقة الصور</div>
+                <div id="face-status-text" class="text-[10px] text-slate-500">يتطلب كاميرا حية حقيقية + حركة وجه + تطابق الصور</div>
+              </div>
+            </div>
+            <button type="button" id="btn-start-face-scan" onclick="startFaceBiometricScan()" class="bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition shrink-0 shadow-sm">فحص الحيوية</button>
+          </div>
+          <div id="face-scan-viewport" class="hidden mt-2.5 relative h-40 rounded-xl overflow-hidden bg-pink-950 border border-pink-400/50 flex items-center justify-center">
+            <video id="biometric-video" autoplay muted playsinline class="w-full h-full object-cover mirror-video hidden"></video>
+            <canvas id="biometric-motion-canvas" class="hidden"></canvas>
+            <div id="biometric-fallback" class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-pink-950 to-rose-950 text-white px-3 text-center">
+              <span class="text-[10px] text-rose-300 font-bold">تعذر تشغيل الكاميرا الحية — التوثيق يتطلب كاميرا حقيقية نشطة</span>
+            </div>
+            <div id="liveness-challenge-badge" class="hidden absolute top-2 left-2 right-2 bg-black/75 text-amber-300 text-[10px] font-extrabold px-2.5 py-1 rounded-lg text-center">
+              حرّكي رأسك أو وجهك بوضوح أمام الكاميرا الآن...
+            </div>
+            <div class="absolute inset-0 border-2 border-dashed border-emerald-400/70 rounded-xl pointer-events-none"></div>
+            <div class="face-scan-beam absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_10px_#34d399] pointer-events-none"></div>
+            <span id="face-scan-progress-badge" class="absolute bottom-1.5 right-2 bg-black/75 text-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full">0%</span>
+          </div>
+        </div>
+
+        <label class="bg-white rounded-xl p-2.5 border border-pink-200 flex items-center justify-between gap-2 cursor-pointer shadow-sm">
+          <div class="flex items-center gap-2">
+            <span id="age18-check-icon" class="w-5 h-5 rounded-full bg-pink-100 text-pink-700 text-[10px] font-black flex items-center justify-center shrink-0">3</span>
+            <div>
+              <div class="text-[11px] font-extrabold text-slate-800">تأكيد العمر (18 سنة فأكثر)</div>
+              <div class="text-[10px] text-slate-500">أقر بأن عمري لا يقل عن 18 عاماً</div>
+            </div>
+          </div>
+          <input type="checkbox" id="checkbox-age-18" onchange="refreshVerificationStatusUI()" class="w-4 h-4 accent-pink-600 rounded cursor-pointer shrink-0">
+        </label>
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold text-pink-950 mb-1 pr-1">البريد الإلكتروني</label>
+        <input type="text" id="input-email" required placeholder="name@example.com" class="auth-3d-input w-full rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none" dir="ltr">
+      </div>
+
+      <div>
+        <label class="block text-xs font-extrabold text-pink-950 mb-1 pr-1">كلمة المرور</label>
+        <input type="password" id="input-password" required placeholder="••••••••" class="auth-3d-input w-full rounded-2xl py-2.5 px-3.5 text-xs text-slate-900 focus:outline-none" dir="ltr">
+      </div>
+
+      <div class="pt-1">
+        <button type="submit" id="auth-submit-btn" class="auth-3d-btn-primary w-full text-white font-black py-3.5 rounded-2xl flex items-center justify-center gap-2 text-xs tracking-wide">
+          <span>إنشاء حساب جديد</span>
+        </button>
+      </div>
+
+      <div class="relative flex items-center justify-center py-1">
+        <div class="border-t border-pink-200/90 w-full"></div>
+        <span class="bg-pink-50/90 px-3 text-[10px] font-extrabold text-pink-600 shrink-0 rounded-full">أو</span>
+        <div class="border-t border-pink-200/90 w-full"></div>
+      </div>
+
+      <button type="button" id="google-auth-btn" onclick="triggerGoogleSignIn()" class="auth-3d-btn-google w-full text-slate-800 font-extrabold py-2.5 rounded-2xl flex items-center justify-center gap-2.5 text-xs">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span id="google-auth-btn-label">المتابعة باستخدام حساب Google</span>
+      </button>
+    </form>
+  </div>
 </section>
 
 <!-- ============ 2. الشاشة الرئيسية ============ -->
@@ -1702,8 +1910,8 @@ function handleProfileAvatarChange(e) {
 // ==================== التسجيل والدخول ====================
 function switchAuthMode(mode) {
   authMode = mode;
-  document.getElementById('tab-signup').className = mode==='signup'?'py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm':'py-2 text-xs font-bold rounded-xl text-pink-700';
-  document.getElementById('tab-login').className = mode==='login'?'py-2 text-xs font-extrabold rounded-xl bg-white text-pink-950 shadow-sm':'py-2 text-xs font-bold rounded-xl text-pink-700';
+  document.getElementById('tab-signup').className = mode==='signup'?'auth-3d-tab-active py-2 text-xs rounded-xl transition-all':'auth-3d-tab-idle py-2 text-xs rounded-xl hover:text-pink-950 transition-all';
+  document.getElementById('tab-login').className = mode==='login'?'auth-3d-tab-active py-2 text-xs rounded-xl transition-all':'auth-3d-tab-idle py-2 text-xs rounded-xl hover:text-pink-950 transition-all';
   document.getElementById('field-name-wrapper').classList.toggle('hidden', mode==='login');
   document.getElementById('field-gender-wrapper').classList.toggle('hidden', mode==='login');
   document.getElementById('field-avatar-wrapper').classList.toggle('hidden', mode==='login');
@@ -1713,8 +1921,8 @@ function switchAuthMode(mode) {
 
 function selectGender(g) {
   selectedGender = g;
-  document.getElementById('gender-btn-male').className = g==='male'?'py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5';
-  document.getElementById('gender-btn-female').className = g==='female'?'py-2.5 px-3 rounded-2xl border-2 border-pink-600 bg-pink-100 text-pink-950 text-xs font-extrabold flex items-center justify-center gap-1.5':'py-2.5 px-3 rounded-2xl border-2 border-pink-200 bg-white text-pink-800 text-xs font-extrabold flex items-center justify-center gap-1.5';
+  document.getElementById('gender-btn-male').className = g==='male'?'auth-3d-gender-active py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition':'auth-3d-gender-idle py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
+  document.getElementById('gender-btn-female').className = g==='female'?'auth-3d-gender-active py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition':'auth-3d-gender-idle py-2.5 px-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition';
   document.getElementById('female-verification-box').classList.toggle('hidden', g!=='female');
 }
 
