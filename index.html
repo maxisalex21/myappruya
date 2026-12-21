@@ -659,7 +659,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 <section id="screen-packages" class="hidden flex-1 flex flex-col bg-pink-50 overflow-hidden">
 <header class="bg-pink-50 px-4 pt-2 pb-3 flex items-center justify-between shrink-0">
 <div class="flex items-center gap-2">
-<button onclick="navigateTo('home')" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full transition">
+<button onclick="goBack()" class="w-8 h-8 flex items-center justify-center text-pink-900 hover:bg-pink-100 rounded-full transition">
 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
 </button>
 <h2 class="text-xl font-black text-pink-950">شحن عُملات</h2>
@@ -1794,11 +1794,85 @@ function callCurrentChatPartner() {
   initiateCallWithUser(rndId, 'private');
 }
 
-function navigateTo(screen) {
+let currentScreen = 'auth';
+let navHistory = [];
+
+function getTopOpenOverlayId() {
+  const overlays = [
+    'girl-camera-modal',
+    'incoming-call-modal',
+    'google-auth-modal',
+    'edit-name-modal',
+    'checkout-modal',
+    'gifts-modal',
+    'girl-profile-modal',
+    'social-lists-modal',
+    'ledger-modal',
+    'chat-thread-drawer'
+  ];
+  for (const id of overlays) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains('hidden')) return id;
+  }
+  return null;
+}
+
+function closeOverlayById(id) {
+  if (id === 'girl-camera-modal') return closeGirlVerificationCamera();
+  if (id === 'incoming-call-modal') return rejectIncomingCall();
+  if (id === 'google-auth-modal') return closeGoogleAuthModal();
+  if (id === 'edit-name-modal') return closeEditNameModal();
+  if (id === 'checkout-modal') return closeCheckoutModal();
+  if (id === 'gifts-modal') return closeGiftsModal();
+  if (id === 'girl-profile-modal') return closeProfileModal();
+  if (id === 'social-lists-modal') return closeSocialModal();
+  if (id === 'ledger-modal') return closeLedgerModal();
+  if (id === 'chat-thread-drawer') return closeChatThread();
+}
+
+function goBack() {
+  const topOverlay = getTopOpenOverlayId();
+  if (topOverlay) {
+    closeOverlayById(topOverlay);
+    return true;
+  }
+  if (currentScreen === 'call') {
+    endCallManually();
+    return true;
+  }
+  if (currentScreen === 'auth') {
+    return false;
+  }
+  while (navHistory.length > 0) {
+    const prev = navHistory.pop();
+    if (prev && prev !== currentScreen && prev !== 'auth' && prev !== 'call') {
+      navigateTo(prev, { recordHistory: false });
+      return true;
+    }
+  }
+  navigateTo(currentUser ? 'home' : 'auth', { recordHistory: false });
+  return true;
+}
+
+window.RuyaBackHandler = { handleBack: goBack };
+window.addEventListener('popstate', () => {
+  if (currentUser && currentScreen !== 'auth') {
+    goBack();
+  }
+});
+
+function navigateTo(screen, opts = {}) {
   if ((screen === 'earnings' || screen === 'withdraw') && currentUser && !isFemale()) {
     showToast('هذه الأقسام مخصصة لحسابات الإناث فقط', 'warning');
     screen = 'profile';
   }
+  const recordHistory = opts.recordHistory !== false;
+  if (recordHistory && currentScreen && currentScreen !== screen && currentScreen !== 'call') {
+    navHistory.push(currentScreen);
+    if (navHistory.length > 25) navHistory.shift();
+    try { history.pushState({ screen }, ''); } catch {}
+  }
+  currentScreen = screen;
   ['auth','home','call','packages','profile','earnings','withdraw','match','messages'].forEach(s => {
     const el = document.getElementById(`screen-${s}`);
     if (el) el.classList.add('hidden');
