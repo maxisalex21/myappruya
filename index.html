@@ -1532,6 +1532,7 @@ function buildWelcomeThreadsFromList(msgs) {
     const timeStr = isNaN(dt.getTime()) ? 'الآن' : dt.toTimeString().slice(0, 5);
     return {
       id: m.id || ('msg_' + i),
+      partnerId: m.senderId ? String(m.senderId) : undefined,
       name: m.senderName || 'حساب بنت',
       level: m.senderVerified ? 'موثقة' : null,
       time: timeStr,
@@ -1830,13 +1831,31 @@ async function sendChatMessage(e) {
 }
 
 function callCurrentChatPartner() {
-  closeChatThread();
-  if (!BROADCASTERS.length) {
-    showToast(isFemale() ? 'لا يوجد شباب متاحين حالياً للاتصال' : 'لا توجد بنات متاحات حالياً للاتصال', 'warning');
+  // نحدد الشريك من المحادثة المفتوحة قبل إغلاقها (الإغلاق يصفّر activeThreadId)
+  const thread = girlThreads.find(t => String(t.id) === String(activeThreadId));
+  if (!thread) {
+    showToast('افتح محادثة أولاً', 'warning');
     return;
   }
-  const rndId = BROADCASTERS[Math.floor(Math.random() * BROADCASTERS.length)].id;
-  initiateCallWithUser(rndId, 'private');
+  const partnerId = String(thread.partnerId || thread.id || '');
+  if (!partnerId || String(thread.id).startsWith('team_ruya')) {
+    showToast('لا يمكن إجراء مكالمة فيديو مع هذا الحساب', 'warning');
+    return;
+  }
+  if (currentUser && String(currentUser.id) === partnerId) {
+    showToast('لا يمكنك الاتصال بنفسك', 'warning');
+    return;
+  }
+  const partner = {
+    id: partnerId,
+    name: thread.name || 'مستخدم',
+    country: thread.country || 'العراق',
+    flag: thread.flag || '🇮🇶',
+    avatarData: thread.avatarData || null,
+    svg: thread.svg || createUserAvatarHTML({ name: thread.name, avatarData: thread.avatarData })
+  };
+  closeChatThread();
+  initiateCallWithUser(partnerId, 'private', partner);
 }
 
 let currentScreen = 'auth';
@@ -2816,7 +2835,7 @@ function messageProfilePerson() {
   setTimeout(() => openChatThread(thread.id), 90);
 }
 
-function startCallFromProfile() { const id = profileModalPerson?.id; closeProfileModal(); if (id) initiateCallWithUser(id, 'private'); }
+function startCallFromProfile() { const p = profileModalPerson; const id = p?.id; closeProfileModal(); if (id) initiateCallWithUser(String(id), 'private', p); }
 
 function renderMatchRadar() {
   const pos = [{top:'8%',left:'35%'},{top:'20%',left:'72%'},{top:'38%',left:'20%'},{top:'52%',left:'68%'},{top:'62%',left:'42%'},{top:'75%',left:'18%'}];
@@ -3359,12 +3378,13 @@ function endCallCleanupOnly() {
   isCallConnected = false;
 }
 
-function initiateCallWithUser(id, mode='private') {
+function initiateCallWithUser(id, mode='private', partnerOverride=null) {
   if (!currentUser) return;
   if (!isFemale() && !(mode==='match' && (currentUser.freeMatchesLeft||0)>0 && (currentUser.freeMatchSecondsLeft||0)>0) && (currentUser.coins||0)<=0 && (currentUser.remainingSeconds||0)<=0) {
     showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
-  const partner = BROADCASTERS.find(b => String(b.id)===String(id)) || BROADCASTERS[0];
+  const partner = BROADCASTERS.find(b => String(b.id)===String(id))
+    || (partnerOverride && String(partnerOverride.id)===String(id) ? partnerOverride : null);
   if (!partner) {
     showToast(isFemale() ? 'لا يوجد شباب متاحين للاتصال حالياً' : 'لا توجد بنات متاحات للاتصال حالياً', 'warning');
     return;
