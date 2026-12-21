@@ -821,6 +821,25 @@ function sendToUser(targetUserId, payload) {
   return delivered;
 }
 
+function broadcastPresence(userId, isOnline) {
+  const payload = JSON.stringify({
+    type: 'presence-update',
+    userId: String(userId),
+    isOnline: Boolean(isOnline)
+  });
+  userSockets.forEach((set, uid) => {
+    if (String(uid) === String(userId)) return;
+    set.forEach(client => {
+      if (client.readyState === 1) client.send(payload);
+    });
+  });
+}
+
+function isUserOnline(userId) {
+  const sockSet = userSockets.get(String(userId));
+  return Boolean(sockSet && [...sockSet].some(c => c.readyState === 1));
+}
+
 wss.on('connection', (ws) => {
   let currentUserId = null;
   let currentRoom = null;
@@ -841,6 +860,7 @@ wss.on('connection', (ws) => {
       if (ws.readyState === 1) {
         ws.send(JSON.stringify({ type: 'registered', userId: currentUserId }));
       }
+      broadcastPresence(currentUserId, true);
       return;
     }
 
@@ -852,10 +872,39 @@ wss.on('connection', (ws) => {
         caller: msg.caller || {}
       });
       if (!delivered && currentUserId) {
+        let missedMsg = null;
+        try {
+          const db = loadDB();
+          const callerUser = (db.users || []).find(u => String(u.id) === String(currentUserId));
+          const calleeUser = (db.users || []).find(u => String(u.id) === String(msg.toUserId));
+          if (callerUser && calleeUser) {
+            db.messages = db.messages || [];
+            missedMsg = {
+              id: 'MISS-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+              threadId: String(calleeUser.id),
+              senderId: String(callerUser.id),
+              senderEmail: callerUser.email,
+              senderName: callerUser.name,
+              senderAvatar: callerUser.avatarData || null,
+              senderVerified: Boolean(callerUser.isVerified),
+              recipientId: String(calleeUser.id),
+              recipientEmail: calleeUser.email,
+              recipientName: calleeUser.name,
+              text: 'مكالمة فيديو فائتة',
+              isMissedCall: true,
+              callMode: msg.mode || 'private',
+              unread: true,
+              createdAt: new Date().toISOString()
+            };
+            db.messages.push(missedMsg);
+            saveDB(db);
+          }
+        } catch (e) {}
         sendToUser(currentUserId, {
           type: 'call-offline',
           toUserId: String(msg.toUserId),
-          roomId: String(msg.roomId || '')
+          roomId: String(msg.roomId || ''),
+          missedCallMessage: missedMsg
         });
       }
       return;
@@ -937,6 +986,15 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'chat-typing' && msg.toUserId) {
+      sendToUser(msg.toUserId, {
+        type: 'chat-typing',
+        fromUserId: currentUserId,
+        typing: Boolean(msg.typing)
+      });
+      return;
+    }
+
     if (msg.type === 'signal' && msg.toUserId) {
       sendToUser(msg.toUserId, {
         type: 'signal',
@@ -961,7 +1019,10 @@ wss.on('connection', (ws) => {
     if (currentUserId && userSockets.has(currentUserId)) {
       const set = userSockets.get(currentUserId);
       set.delete(ws);
-      if (set.size === 0) userSockets.delete(currentUserId);
+      if (set.size === 0) {
+        userSockets.delete(currentUserId);
+        broadcastPresence(currentUserId, false);
+      }
     }
     if (currentRoom && rooms.has(currentRoom)) {
       const peers = rooms.get(currentRoom);
@@ -1144,6 +1205,7 @@ app.get('/api/messages', (req, res) => {
         partnerAvatar: otherUser ? (otherUser.avatarData || null) : (isFromMe ? null : (m.senderAvatar || null)),
         partnerGender: otherUser ? otherUser.gender : null,
         partnerVerified: otherUser ? Boolean(otherUser.isVerified) : Boolean(m.senderVerified),
+        partnerOnline: otherUser ? isUserOnline(otherUser.id) : false,
         unread: 0,
         lastTime: m.createdAt || new Date().toISOString(),
         lastText: m.text || '',
@@ -1159,6 +1221,7 @@ app.get('/api/messages', (req, res) => {
       text: m.text,
       imageData: m.imageData || null,
       gift: m.gift || null,
+      isMissedCall: Boolean(m.isMissedCall),
       createdAt: m.createdAt,
       unread: Boolean(m.unread)
     });
@@ -1288,6 +1351,13 @@ app.post('/api/messages/read', (req, res) => {
     }
   });
   saveDB(db);
+  if (targetPartner) {
+    sendToUser(targetPartner, {
+      type: 'messages-read',
+      byUserId: myId,
+      readAt: new Date().toISOString()
+    });
+  }
   res.json({ ok: true });
 });
 
