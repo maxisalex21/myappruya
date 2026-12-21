@@ -484,6 +484,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 
 <div id="users-grid" class="grid grid-cols-2 gap-2.5"></div>
+<div id="posts-feed-container" class="hidden space-y-3 pb-6"></div>
 </div>
 
 <nav class="bg-pink-50 border-t border-pink-200 px-6 py-2.5 flex items-center justify-between z-30 shrink-0">
@@ -505,6 +506,7 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
 </div>
 </button>
 </nav>
+<button type="button" id="fab-create-post" onclick="openCreatePostModal()" title="إنشاء منشور" class="hidden absolute bottom-20 left-4 z-30 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center text-3xl font-black active:scale-95 transition" style="background:linear-gradient(135deg,#9333ea,#db2777)">+</button>
 </section>
 
 <!-- ============ 2.5 شاشة المطابقة العشوائية ============ -->
@@ -1371,7 +1373,6 @@ async function fetchRealDirectoryUsers() {
 const WITHDRAW_AMOUNTS = [12000,20000,50000,100000,200000,500000];
 
 let authMode = 'signup';
-let authSubmitting = false;
 let selectedGender = 'male';
 let signupAvatarData = null;
 let girlPhotoMatched = false;
@@ -1415,15 +1416,6 @@ async function apiFetch(path, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'حدث خطأ في الاتصال بالخادم');
   return data;
-}
-
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function showToast(msg, type='info') {
@@ -1777,7 +1769,7 @@ function openChatThread(threadId) {
     return `
       <div class="flex ${m.from === 'user' ? 'justify-start' : 'justify-end'}">
         <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-xs font-bold ${m.from === 'user' ? 'bg-[#db2777] text-white' : 'bg-white text-pink-950 border border-pink-200'}">
-          <div>${buildChatImageHTML(m.imageData) || (String(m.text || '').startsWith('<audio') ? m.text : escapeHtml(m.text))}</div>
+          <div>${buildChatImageHTML(m.imageData) || m.text}</div>
           <div class="text-[9px] opacity-80 mt-1 text-left">${m.time || ''}${readBadge}</div>
         </div>
       </div>
@@ -2065,7 +2057,6 @@ let photosVisuallyMatched = false;
 
 function computeImageSignature(dataUrl, cb) {
   const img = new Image();
-  img.onerror = () => cb({ bits: [], gray: [] });
   img.onload = () => {
     const c = document.createElement('canvas');
     c.width = 24;
@@ -2419,11 +2410,6 @@ async function startFaceBiometricScan() {
 
 async function handleAuthSubmit(e) {
   e.preventDefault();
-  if (authSubmitting) return;
-  authSubmitting = true;
-  const submitBtn = document.getElementById('auth-submit-btn');
-  if (submitBtn) submitBtn.disabled = true;
-  try {
   const name = document.getElementById('input-name').value.trim();
   const email = document.getElementById('input-email').value.trim().toLowerCase();
   const password = document.getElementById('input-password').value;
@@ -2469,9 +2455,6 @@ async function handleAuthSubmit(e) {
     } else {
       showToast('الخادم غير متصل حالياً - استخدم الدخول السريع للتجربة','warning');
     }
-  } finally {
-    authSubmitting = false;
-    if (submitBtn) submitBtn.disabled = false;
   }
 }
 
@@ -2731,23 +2714,10 @@ function switchFeedTab(tab) {
   currentFeedTab = tab;
   ['popular','new','posts'].forEach(t => {
     const btn = document.getElementById(`feed-tab-${t}`);
-    if (!btn) return;
     btn.className = t===tab ? 'relative text-xl font-black text-pink-950 pb-1.5' : 'relative text-lg font-bold text-pink-400 pb-1.5';
-    const ind = btn.querySelector('.tab-indicator');
-    if (ind) ind.classList.toggle('hidden', t!==tab);
+    btn.querySelector('.tab-indicator').classList.toggle('hidden', t!==tab);
   });
-  const isPosts = tab === 'posts';
-  const grid = document.getElementById('users-grid');
-  const postsBox = document.getElementById('posts-feed-container');
-  const fab = document.getElementById('fab-create-post');
-  if (grid) grid.classList.toggle('hidden', isPosts);
-  if (postsBox) postsBox.classList.toggle('hidden', !isPosts);
-  if (fab) fab.classList.toggle('hidden', !isPosts);
-  if (isPosts) {
-    loadPostsFeed();
-  } else {
-    renderUsersGrid();
-  }
+  renderUsersGrid();
 }
 
 function cycleCountryFilter() {
@@ -4247,7 +4217,7 @@ async function ensureEffectsCompositor() {
       }
       fxCtx.restore();
 
-      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 150) {
+      if (faceLandmarkerInstance && fxSourceVideo.readyState >= 2 && (ts - lastDetectCall) > 85) {
         lastDetectCall = ts;
         try {
           const res = faceLandmarkerInstance.detectForVideo(fxSourceVideo, ts);
@@ -5224,153 +5194,335 @@ window.renderCoinPackages = function() {
 </script>
 
 
+<!-- نافذة إنشاء منشور جديد (مشابهة لتصميم التطبيق) -->
+<div id="create-post-modal" class="hidden absolute inset-0 bg-pink-50 z-50 flex flex-col">
+  <header class="px-4 pt-3 pb-2.5 flex items-center justify-between border-b border-pink-200 bg-white shrink-0">
+    <button type="button" id="btn-submit-post" onclick="submitNewPost()" class="px-4 py-1.5 rounded-full bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black shadow transition">نشر</button>
+    <h3 class="text-sm font-black text-pink-950">إنشاء المنشور</h3>
+    <button type="button" onclick="closeCreatePostModal()" class="w-8 h-8 rounded-full bg-pink-100 text-pink-900 font-black flex items-center justify-center">✕</button>
+  </header>
+  <div class="flex-1 overflow-y-auto p-4 space-y-4">
+    <div class="flex items-start gap-3">
+      <label class="cursor-pointer w-28 h-28 rounded-2xl bg-pink-100 border-2 border-dashed border-pink-300 flex flex-col items-center justify-center overflow-hidden shrink-0 hover:bg-pink-200/60 transition">
+        <div id="create-post-image-preview" class="w-full h-full flex flex-col items-center justify-center text-pink-600">
+          <span class="text-3xl font-light">+</span>
+          <span class="text-[10px] font-bold mt-0.5">إضافة صورة</span>
+        </div>
+        <input type="file" id="input-post-image" accept="image/*" onchange="handlePostImageSelect(event)" class="hidden">
+      </label>
+      <div class="flex-1 text-[11px] text-pink-800/80 font-bold leading-relaxed pt-2">
+        شارك لحظاتك وصورك مع الجميع! يمكن للجميع التفاعل بـ ❤️ والتعليق بشكل خاص (أنت فقط وصاحب التعليق ترون النص).
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl border border-pink-200 p-3 shadow-sm">
+      <textarea id="input-post-caption" maxlength="300" rows="5" oninput="updatePostCharCount()" placeholder="اكتب هنا..." class="w-full text-sm text-pink-950 font-semibold focus:outline-none resize-none bg-transparent"></textarea>
+      <div class="text-left text-[11px] font-bold text-pink-400 mt-1"><span id="post-char-count">0</span>/300</div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة التعليقات الخاصة على المنشور -->
+<div id="post-comments-modal" class="hidden absolute inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end justify-center p-3">
+  <div class="bg-pink-50 w-full rounded-3xl overflow-hidden shadow-2xl max-h-[82vh] flex flex-col border border-pink-200">
+    <div class="p-3.5 bg-white border-b border-pink-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-black text-pink-950">التعليقات (<span id="post-comments-modal-count">0</span>)</h3>
+        <p id="post-comments-privacy-hint" class="text-[10px] font-bold text-pink-600">التعليقات خاصة: يراها صاحب المنشور وكاتب التعليق فقط</p>
+      </div>
+      <button type="button" onclick="closePostCommentsModal()" class="w-8 h-8 rounded-full bg-pink-100 text-pink-900 font-black">✕</button>
+    </div>
+    <div id="post-comments-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+    <form onsubmit="submitPostComment(event)" class="p-2.5 bg-white border-t border-pink-200 flex items-center gap-2 shrink-0">
+      <input type="text" id="input-post-comment" maxlength="300" placeholder="اكتب تعليقك الخاص..." class="flex-1 bg-pink-50 border border-pink-200 rounded-full px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-pink-500">
+      <button type="submit" class="bg-[#db2777] hover:bg-pink-700 text-white text-xs font-black px-4 py-2 rounded-full shrink-0">إرسال</button>
+    </form>
+  </div>
+</div>
+
+
 <script>
-// ==================== التحديث التلقائي وحماية المكالمة أثناء التحديث ====================
-(function setupAutoSyncAndCallGuard() {
-  let lastMsgSyncTs = 0;
-  let lastPostSyncTs = 0;
-  let syncInFlight = false;
+// ==================== Ruya Posts & Private Comments Logic ====================
+let postsCache = [];
+let newPostImageData = null;
+let activeCommentsPostId = null;
 
-  function isInActiveCall() {
-    return currentScreen === 'call' || Boolean(activeCallPartnerId) || Boolean(peerConnection);
-  }
+function openCreatePostModal() {
+  if (!currentUser) return showToast('يرجى تسجيل الدخول أولاً', 'warning');
+  newPostImageData = null;
+  const cap = document.getElementById('input-post-caption');
+  if (cap) cap.value = '';
+  const cnt = document.getElementById('post-char-count');
+  if (cnt) cnt.textContent = '0';
+  const prev = document.getElementById('create-post-image-preview');
+  if (prev) prev.innerHTML = '<span class="text-3xl font-light">+</span><span class="text-[10px] font-bold mt-0.5">إضافة صورة</span>';
+  const inp = document.getElementById('input-post-image');
+  if (inp) inp.value = '';
+  document.getElementById('create-post-modal').classList.remove('hidden');
+}
 
-  async function syncRealtimeData(force = false) {
-    if (!currentUser || !authToken || !backendOnline || syncInFlight) return;
-    if (document.hidden && !force) return;
-    syncInFlight = true;
-    try {
-      const now = Date.now();
-      // مزامنة الرسائل والشارات دائماً (حتى أثناء المكالمة بدون قطعها)
-      if (force || (now - lastMsgSyncTs) >= 3500) {
-        lastMsgSyncTs = now;
-        const prevActiveThread = activeThreadId;
-        const prevDrawerOpen = !document.getElementById('chat-thread-drawer')?.classList.contains('hidden');
-        const prevCount = girlThreads.reduce((s, t) => s + (t.messages ? t.messages.length : 0), 0);
-        await seedWelcomeMessages(false);
-        const newCount = girlThreads.reduce((s, t) => s + (t.messages ? t.messages.length : 0), 0);
-        updateUnreadBadges();
-        if (currentScreen === 'messages' && !prevDrawerOpen) {
-          renderMessagesList(false);
-        }
-        if (prevDrawerOpen && prevActiveThread && newCount !== prevCount) {
-          const box = document.getElementById('chat-thread-messages');
-          const nearBottom = !box || (box.scrollHeight - box.scrollTop - box.clientHeight < 120);
-          openChatThread(prevActiveThread);
-          if (!nearBottom && box) box.scrollTop = box.scrollTop;
-        }
-      }
+function closeCreatePostModal() {
+  const m = document.getElementById('create-post-modal');
+  if (m) m.classList.add('hidden');
+}
 
-      // مزامنة المنشورات والتعليقات واللايكات تلقائياً
-      if (force || (now - lastPostSyncTs) >= 4500) {
-        lastPostSyncTs = now;
-        if (currentFeedTab === 'posts' && currentScreen === 'home') {
-          const commentsOpen = !document.getElementById('post-comments-modal')?.classList.contains('hidden');
-          const prevPostId = activeCommentsPostId;
-          await loadPostsFeed();
-          if (commentsOpen && prevPostId) {
-            const updatedPost = postsCache.find(p => String(p.id) === String(prevPostId));
-            if (updatedPost) {
-              document.getElementById('post-comments-modal-count').textContent = String(updatedPost.commentsCount || 0);
-              const listEl = document.getElementById('post-comments-list');
-              const visible = Array.isArray(updatedPost.visibleComments) ? updatedPost.visibleComments : [];
-              if (listEl) {
-                listEl.innerHTML = visible.length ? visible.map(c => {
-                  const av = c.userAvatar
-                    ? `<img src="${c.userAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0">`
-                    : `<div class="w-8 h-8 rounded-full bg-pink-200 text-pink-900 font-black flex items-center justify-center text-xs shrink-0">${(c.userName || 'م').charAt(0)}</div>`;
-                  return `<div class="bg-white rounded-2xl p-2.5 border border-pink-100 flex items-start gap-2.5">${av}<div class="flex-1 min-w-0"><div class="text-xs font-black text-pink-950">${c.userName} ${c.isMine ? '<span class="text-[9px] text-pink-600 font-bold">(تعليقك)</span>' : ''}</div><div class="text-xs font-semibold text-slate-800 mt-0.5 break-words">${String(c.text || '').replace(/</g,'&lt;')}</div></div></div>`;
-                }).join('') : `<div class="text-center py-8 text-xs font-bold text-pink-600">لا توجد تعليقات مرئية لك حالياً</div>`;
-              }
-            }
-          }
-        }
-      }
-    } catch {} finally {
-      syncInFlight = false;
-    }
-  }
+function updatePostCharCount() {
+  const cap = document.getElementById('input-post-caption');
+  const cnt = document.getElementById('post-char-count');
+  if (cap && cnt) cnt.textContent = String((cap.value || '').length);
+}
 
-  // مؤقت التحديث التلقائي
-  setInterval(() => {
-    if (!currentUser || !authToken || !backendOnline || document.hidden) return;
-    if (currentScreen === 'messages' || currentFeedTab === 'posts') {
-      syncRealtimeData(false);
-    }
-  }, 12000);
-
-  // ربط أحداث WebSocket الفورية للمنشورات والرسائل
-  const origConnectWs = window.connectPresenceSocket;
-  if (typeof origConnectWs === 'function') {
-    window.connectPresenceSocket = function() {
-      origConnectWs.apply(this, arguments);
-      if (presenceWs && !presenceWs.__ruyaAutoHooked) {
-        presenceWs.__ruyaAutoHooked = true;
-        presenceWs.addEventListener('message', (ev) => {
-          try {
-            const msg = JSON.parse(ev.data);
-            if (msg && msg.type === 'post-updated') {
-              syncRealtimeData(true);
-            } else if (msg && (msg.type === 'new-message' || msg.type === 'messages-read' || msg.type === 'gift-received')) {
-              updateUnreadBadges();
-            }
-          } catch {}
-        });
-      }
-    };
-  }
-
-  // حماية المكالمة أثناء تحديث الصفحة (Reload / Refresh)
-  const origInitAppCheck = () => {
-    if (isInActiveCall() && typeof flushCallSyncOnExit === 'function') {
-      flushCallSyncOnExit();
-    }
-  };
-  window.addEventListener('beforeunload', (e) => {
-    if (isInActiveCall()) {
-      origInitAppCheck();
-      e.preventDefault();
-      e.returnValue = '';
-    }
+function handlePostImageSelect(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  readImageAsDataURL(file, (dataUrl) => {
+    newPostImageData = dataUrl;
+    const prev = document.getElementById('create-post-image-preview');
+    if (prev) prev.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" alt="preview">`;
   });
+}
 
-  // استعادة حالة المكالمة بعد تحديث الصفحة إذا كان هناك اتصال نشط مسجل مؤقتاً
-  const CALL_STATE_KEY = 'ruya_active_call_guard';
-  setInterval(() => {
-    try {
-      if (isInActiveCall() && currentUser && activeCallPartnerId) {
-        sessionStorage.setItem(CALL_STATE_KEY, JSON.stringify({
-          partnerId: String(activeCallPartnerId),
-          roomId: String(activeCallRoomId || ''),
-          mode: callMode,
-          ts: Date.now()
-        }));
-      } else {
-        sessionStorage.removeItem(CALL_STATE_KEY);
+async function submitNewPost() {
+  if (!currentUser) return;
+  const caption = (document.getElementById('input-post-caption')?.value || '').trim();
+  if (!caption && !newPostImageData) {
+    return showToast('يرجى كتابة نص أو إضافة صورة للمنشور', 'warning');
+  }
+  const btn = document.getElementById('btn-submit-post');
+  if (btn) btn.disabled = true;
+  try {
+    if (backendOnline && authToken) {
+      const res = await apiFetch('/api/posts', {
+        method: 'POST',
+        body: JSON.stringify({ caption, imageData: newPostImageData })
+      });
+      if (res && res.post) {
+        postsCache.unshift(res.post);
       }
+    } else {
+      postsCache.unshift({
+        id: 'LOCAL-POST-' + Date.now(),
+        authorId: currentUser.id || 'me',
+        authorName: currentUser.name,
+        authorAvatar: currentUser.avatarData || null,
+        authorGender: currentUser.gender,
+        authorVerified: Boolean(currentUser.isVerified),
+        authorOnline: true,
+        caption,
+        imageData: newPostImageData,
+        likesCount: 0,
+        isLiked: false,
+        commentsCount: 0,
+        visibleComments: [],
+        isOwner: true,
+        createdAt: new Date().toISOString()
+      });
+    }
+    closeCreatePostModal();
+    showToast('تم نشر المنشور بنجاح ✓', 'success');
+    renderPostsFeed();
+  } catch (err) {
+    showToast(err.message || 'تعذر نشر المنشور', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function loadPostsFeed() {
+  const container = document.getElementById('posts-feed-container');
+  if (!container) return;
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch('/api/posts');
+      postsCache = Array.isArray(res.posts) ? res.posts : [];
     } catch {}
-  }, 6000);
+  }
+  renderPostsFeed();
+}
 
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      try {
-        const raw = sessionStorage.getItem(CALL_STATE_KEY);
-        sessionStorage.removeItem(CALL_STATE_KEY);
-        if (!raw || !currentUser) return;
-        const st = JSON.parse(raw);
-        if (st && st.partnerId && (Date.now() - Number(st.ts || 0)) < 25000) {
-          const partner = BROADCASTERS.find(b => String(b.id) === String(st.partnerId));
-          if (partner) {
-            showToast('تمت استعادة شاشة المكالمة بعد التحديث — جاري إعادة الربط...', 'info');
-            initiateCallWithUser(partner.id, st.mode || 'private');
-          }
-        }
-      } catch {}
-    }, 1800);
-  });
+function renderPostsFeed() {
+  const container = document.getElementById('posts-feed-container');
+  if (!container) return;
+  if (!postsCache.length) {
+    container.innerHTML = `
+      <div class="bg-white/90 border border-pink-200 rounded-3xl p-8 text-center my-4">
+        <div class="text-4xl mb-2">📸</div>
+        <div class="text-sm font-black text-pink-950">لا توجد منشورات بعد</div>
+        <div class="text-[11px] text-pink-600 font-bold mt-1">اضغط على زر (+) بالأسفل لنشر أول منشور!</div>
+      </div>
+    `;
+    return;
+  }
 
-  window.RuyaAutoSync = { syncRealtimeData };
-})();
+  container.innerHTML = postsCache.map(p => {
+    const avatar = p.authorAvatar
+      ? `<img src="${p.authorAvatar}" class="w-10 h-10 rounded-full object-cover border border-pink-200">`
+      : `<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-600 to-rose-500 text-white font-black flex items-center justify-center text-sm">${(p.authorName || 'م').charAt(0)}</div>`;
+    const dt = p.createdAt ? new Date(p.createdAt) : new Date();
+    const timeLabel = isNaN(dt.getTime()) ? 'الآن' : dt.toLocaleDateString('ar', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `
+      <article class="bg-white rounded-3xl overflow-hidden border border-pink-200 shadow-sm">
+        <div class="p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            ${avatar}
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-black text-pink-950">${p.authorName}</span>
+                ${p.authorVerified ? '<span class="bg-amber-100 text-amber-800 text-[9px] font-black px-1.5 py-0.5 rounded-full">✓</span>' : ''}
+              </div>
+              <div class="text-[10px] font-bold text-pink-500">${p.authorOnline ? '🟢 متصل' : '⚪'} • ${timeLabel}</div>
+            </div>
+          </div>
+          ${p.isOwner
+            ? `<button type="button" onclick="deletePost('${p.id}')" class="text-[10px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">حذف</button>`
+            : `<button type="button" onclick="openProfileModal('${p.authorId}')" class="text-[10px] font-black text-pink-700 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">عرض</button>`}
+        </div>
+        ${p.imageData ? `<div class="w-full max-h-[380px] overflow-hidden bg-pink-950"><img src="${p.imageData}" onclick="previewChatImage(this.src)" class="w-full max-h-[380px] object-cover cursor-pointer" alt="post"></div>` : ''}
+        ${p.caption ? `<div class="px-3.5 pt-2.5 text-xs font-bold text-pink-950 leading-relaxed whitespace-pre-wrap">${p.caption.replace(/</g,'&lt;')}</div>` : ''}
+        <div class="px-3.5 py-2.5 flex items-center justify-between border-t border-pink-100 mt-2">
+          <div class="flex items-center gap-4">
+            <button type="button" onclick="togglePostLike('${p.id}')" class="flex items-center gap-1.5 text-xs font-black ${p.isLiked ? 'text-rose-600' : 'text-pink-800'} active:scale-95 transition">
+              <span class="text-lg leading-none">${p.isLiked ? '❤️' : '🤍'}</span>
+              <span>${p.likesCount || 0}</span>
+            </button>
+            <button type="button" onclick="openPostCommentsModal('${p.id}')" class="flex items-center gap-1.5 text-xs font-black text-pink-800 active:scale-95 transition">
+              <span class="text-base leading-none">💬</span>
+              <span>${p.commentsCount || 0}</span>
+            </button>
+          </div>
+          <span class="text-[10px] font-bold text-pink-400">التعليقات خاصة 🔒</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+async function togglePostLike(postId) {
+  const post = postsCache.find(p => String(p.id) === String(postId));
+  if (!post) return;
+  if (backendOnline && authToken) {
+    try {
+      const res = await apiFetch(`/api/posts/${encodeURIComponent(postId)}/like`, { method: 'POST' });
+      post.likesCount = res.likesCount;
+      post.isLiked = res.isLiked;
+      renderPostsFeed();
+      return;
+    } catch (err) {
+      return showToast(err.message, 'error');
+    }
+  }
+  post.isLiked = !post.isLiked;
+  post.likesCount = Math.max(0, (post.likesCount || 0) + (post.isLiked ? 1 : -1));
+  renderPostsFeed();
+}
+
+async function deletePost(postId) {
+  if (backendOnline && authToken) {
+    try {
+      await apiFetch(`/api/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+    } catch (err) {
+      return showToast(err.message, 'error');
+    }
+  }
+  postsCache = postsCache.filter(p => String(p.id) !== String(postId));
+  renderPostsFeed();
+  showToast('تم حذف المنشور', 'info');
+}
+
+function openPostCommentsModal(postId) {
+  const post = postsCache.find(p => String(p.id) === String(postId));
+  if (!post) return;
+  activeCommentsPostId = String(post.id);
+  document.getElementById('post-comments-modal-count').textContent = String(post.commentsCount || 0);
+  const hint = document.getElementById('post-comments-privacy-hint');
+  if (hint) {
+    hint.textContent = post.isOwner
+      ? 'أنت صاحب المنشور — يمكنك رؤية جميع التعليقات'
+      : 'خصوصية مفعّلة: يظهر لك تعليقك فقط (الباقي مخفي)';
+  }
+  const listEl = document.getElementById('post-comments-list');
+  const visible = Array.isArray(post.visibleComments) ? post.visibleComments : [];
+  if (!visible.length) {
+    listEl.innerHTML = `<div class="text-center py-8 text-xs font-bold text-pink-600">${post.commentsCount > 0 ? `يوجد ${post.commentsCount} تعليق مخفي لخصوصية أصحابها — يمكنك كتابة تعليقك أدناه` : 'لا توجد تعليقات بعد — كن أول من يعلق!'}</div>`;
+  } else {
+    listEl.innerHTML = visible.map(c => {
+      const av = c.userAvatar
+        ? `<img src="${c.userAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0">`
+        : `<div class="w-8 h-8 rounded-full bg-pink-200 text-pink-900 font-black flex items-center justify-center text-xs shrink-0">${(c.userName || 'م').charAt(0)}</div>`;
+      return `
+        <div class="bg-white rounded-2xl p-2.5 border border-pink-100 flex items-start gap-2.5">
+          ${av}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-pink-950">${c.userName} ${c.isMine ? '<span class="text-[9px] text-pink-600 font-bold">(تعليقك)</span>' : ''}</span>
+            </div>
+            <div class="text-xs font-semibold text-slate-800 mt-0.5 break-words">${String(c.text || '').replace(/</g,'&lt;')}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  document.getElementById('post-comments-modal').classList.remove('hidden');
+}
+
+function closePostCommentsModal() {
+  document.getElementById('post-comments-modal').classList.add('hidden');
+  activeCommentsPostId = null;
+}
+
+async function submitPostComment(e) {
+  e.preventDefault();
+  if (!activeCommentsPostId) return;
+  const input = document.getElementById('input-post-comment');
+  const text = (input ? input.value : '').trim();
+  if (!text) return;
+  const post = postsCache.find(p => String(p.id) === String(activeCommentsPostId));
+  if (!post) return;
+
+  try {
+    if (backendOnline && authToken) {
+      const res = await apiFetch(`/api/posts/${encodeURIComponent(activeCommentsPostId)}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ text })
+      });
+      if (res && res.post) {
+        const idx = postsCache.findIndex(p => String(p.id) === String(activeCommentsPostId));
+        if (idx >= 0) postsCache[idx] = res.post;
+      }
+    } else {
+      post.commentsCount = (post.commentsCount || 0) + 1;
+      post.visibleComments = post.visibleComments || [];
+      post.visibleComments.push({
+        id: 'LOCAL-CMT-' + Date.now(),
+        userId: currentUser.id || 'me',
+        userName: currentUser.name,
+        userAvatar: currentUser.avatarData || null,
+        text,
+        isMine: true,
+        createdAt: new Date().toISOString()
+      });
+    }
+    if (input) input.value = '';
+    renderPostsFeed();
+    openPostCommentsModal(activeCommentsPostId);
+    showToast('تم إرسال تعليقك الخاص ✓', 'success');
+  } catch (err) {
+    showToast(err.message || 'تعذر إرسال التعليق', 'error');
+  }
+}
+
+// Hook into switchFeedTab to toggle between Users Grid and Posts Feed
+const _origSwitchFeedTab = window.switchFeedTab;
+window.switchFeedTab = function(tab) {
+  if (typeof _origSwitchFeedTab === 'function') _origSwitchFeedTab(tab);
+  const isPosts = tab === 'posts';
+  const grid = document.getElementById('users-grid');
+  const feed = document.getElementById('posts-feed-container');
+  const fab = document.getElementById('fab-create-post');
+  if (grid) grid.classList.toggle('hidden', isPosts);
+  if (feed) feed.classList.toggle('hidden', !isPosts);
+  if (fab) fab.classList.toggle('hidden', !isPosts);
+  if (isPosts) loadPostsFeed();
+};
 </script>
 
 </body>
