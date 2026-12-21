@@ -1371,6 +1371,7 @@ async function fetchRealDirectoryUsers() {
 const WITHDRAW_AMOUNTS = [12000,20000,50000,100000,200000,500000];
 
 let authMode = 'signup';
+let authSubmitting = false;
 let selectedGender = 'male';
 let signupAvatarData = null;
 let girlPhotoMatched = false;
@@ -2417,6 +2418,11 @@ async function startFaceBiometricScan() {
 
 async function handleAuthSubmit(e) {
   e.preventDefault();
+  if (authSubmitting) return;
+  authSubmitting = true;
+  const submitBtn = document.getElementById('auth-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+  try {
   const name = document.getElementById('input-name').value.trim();
   const email = document.getElementById('input-email').value.trim().toLowerCase();
   const password = document.getElementById('input-password').value;
@@ -2462,6 +2468,9 @@ async function handleAuthSubmit(e) {
     } else {
       showToast('الخادم غير متصل حالياً - استخدم الدخول السريع للتجربة','warning');
     }
+  } finally {
+    authSubmitting = false;
+    if (submitBtn) submitBtn.disabled = false;
   }
 }
 
@@ -2721,10 +2730,23 @@ function switchFeedTab(tab) {
   currentFeedTab = tab;
   ['popular','new','posts'].forEach(t => {
     const btn = document.getElementById(`feed-tab-${t}`);
+    if (!btn) return;
     btn.className = t===tab ? 'relative text-xl font-black text-pink-950 pb-1.5' : 'relative text-lg font-bold text-pink-400 pb-1.5';
-    btn.querySelector('.tab-indicator').classList.toggle('hidden', t!==tab);
+    const ind = btn.querySelector('.tab-indicator');
+    if (ind) ind.classList.toggle('hidden', t!==tab);
   });
-  renderUsersGrid();
+  const isPosts = tab === 'posts';
+  const grid = document.getElementById('users-grid');
+  const postsBox = document.getElementById('posts-feed-container');
+  const fab = document.getElementById('fab-create-post');
+  if (grid) grid.classList.toggle('hidden', isPosts);
+  if (postsBox) postsBox.classList.toggle('hidden', !isPosts);
+  if (fab) fab.classList.toggle('hidden', !isPosts);
+  if (isPosts) {
+    loadPostsFeed();
+  } else {
+    renderUsersGrid();
+  }
 }
 
 function cycleCountryFilter() {
@@ -5198,6 +5220,155 @@ window.renderCoinPackages = function() {
     loadMyTopupRequests();
   }
 };
+</script>
+
+
+<script>
+// ==================== التحديث التلقائي وحماية المكالمة أثناء التحديث ====================
+(function setupAutoSyncAndCallGuard() {
+  let lastMsgSyncTs = 0;
+  let lastPostSyncTs = 0;
+  let syncInFlight = false;
+
+  function isInActiveCall() {
+    return currentScreen === 'call' || Boolean(activeCallPartnerId) || Boolean(peerConnection);
+  }
+
+  async function syncRealtimeData(force = false) {
+    if (!currentUser || !authToken || !backendOnline || syncInFlight) return;
+    if (document.hidden && !force) return;
+    syncInFlight = true;
+    try {
+      const now = Date.now();
+      // مزامنة الرسائل والشارات دائماً (حتى أثناء المكالمة بدون قطعها)
+      if (force || (now - lastMsgSyncTs) >= 3500) {
+        lastMsgSyncTs = now;
+        const prevActiveThread = activeThreadId;
+        const prevDrawerOpen = !document.getElementById('chat-thread-drawer')?.classList.contains('hidden');
+        const prevCount = girlThreads.reduce((s, t) => s + (t.messages ? t.messages.length : 0), 0);
+        await seedWelcomeMessages(false);
+        const newCount = girlThreads.reduce((s, t) => s + (t.messages ? t.messages.length : 0), 0);
+        updateUnreadBadges();
+        if (currentScreen === 'messages' && !prevDrawerOpen) {
+          renderMessagesList(false);
+        }
+        if (prevDrawerOpen && prevActiveThread && newCount !== prevCount) {
+          const box = document.getElementById('chat-thread-messages');
+          const nearBottom = !box || (box.scrollHeight - box.scrollTop - box.clientHeight < 120);
+          openChatThread(prevActiveThread);
+          if (!nearBottom && box) box.scrollTop = box.scrollTop;
+        }
+      }
+
+      // مزامنة المنشورات والتعليقات واللايكات تلقائياً
+      if (force || (now - lastPostSyncTs) >= 4500) {
+        lastPostSyncTs = now;
+        if (currentFeedTab === 'posts' && currentScreen === 'home') {
+          const commentsOpen = !document.getElementById('post-comments-modal')?.classList.contains('hidden');
+          const prevPostId = activeCommentsPostId;
+          await loadPostsFeed();
+          if (commentsOpen && prevPostId) {
+            const updatedPost = postsCache.find(p => String(p.id) === String(prevPostId));
+            if (updatedPost) {
+              document.getElementById('post-comments-modal-count').textContent = String(updatedPost.commentsCount || 0);
+              const listEl = document.getElementById('post-comments-list');
+              const visible = Array.isArray(updatedPost.visibleComments) ? updatedPost.visibleComments : [];
+              if (listEl) {
+                listEl.innerHTML = visible.length ? visible.map(c => {
+                  const av = c.userAvatar
+                    ? `<img src="${c.userAvatar}" class="w-8 h-8 rounded-full object-cover shrink-0">`
+                    : `<div class="w-8 h-8 rounded-full bg-pink-200 text-pink-900 font-black flex items-center justify-center text-xs shrink-0">${(c.userName || 'م').charAt(0)}</div>`;
+                  return `<div class="bg-white rounded-2xl p-2.5 border border-pink-100 flex items-start gap-2.5">${av}<div class="flex-1 min-w-0"><div class="text-xs font-black text-pink-950">${c.userName} ${c.isMine ? '<span class="text-[9px] text-pink-600 font-bold">(تعليقك)</span>' : ''}</div><div class="text-xs font-semibold text-slate-800 mt-0.5 break-words">${String(c.text || '').replace(/</g,'&lt;')}</div></div></div>`;
+                }).join('') : `<div class="text-center py-8 text-xs font-bold text-pink-600">لا توجد تعليقات مرئية لك حالياً</div>`;
+              }
+            }
+          }
+        }
+      }
+    } catch {} finally {
+      syncInFlight = false;
+    }
+  }
+
+  // مؤقت التحديث التلقائي
+  setInterval(() => {
+    if (currentUser && authToken && backendOnline) {
+      syncRealtimeData(false);
+    }
+  }, 4000);
+
+  // ربط أحداث WebSocket الفورية للمنشورات والرسائل
+  const origConnectWs = window.connectPresenceSocket;
+  if (typeof origConnectWs === 'function') {
+    window.connectPresenceSocket = function() {
+      origConnectWs.apply(this, arguments);
+      if (presenceWs && !presenceWs.__ruyaAutoHooked) {
+        presenceWs.__ruyaAutoHooked = true;
+        presenceWs.addEventListener('message', (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.type === 'post-updated') {
+              syncRealtimeData(true);
+            } else if (msg && (msg.type === 'new-message' || msg.type === 'messages-read' || msg.type === 'gift-received')) {
+              updateUnreadBadges();
+            }
+          } catch {}
+        });
+      }
+    };
+  }
+
+  // حماية المكالمة أثناء تحديث الصفحة (Reload / Refresh)
+  const origInitAppCheck = () => {
+    if (isInActiveCall() && typeof flushCallSyncOnExit === 'function') {
+      flushCallSyncOnExit();
+    }
+  };
+  window.addEventListener('beforeunload', (e) => {
+    if (isInActiveCall()) {
+      origInitAppCheck();
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // استعادة حالة المكالمة بعد تحديث الصفحة إذا كان هناك اتصال نشط مسجل مؤقتاً
+  const CALL_STATE_KEY = 'ruya_active_call_guard';
+  setInterval(() => {
+    try {
+      if (isInActiveCall() && currentUser && activeCallPartnerId) {
+        sessionStorage.setItem(CALL_STATE_KEY, JSON.stringify({
+          partnerId: String(activeCallPartnerId),
+          roomId: String(activeCallRoomId || ''),
+          mode: callMode,
+          ts: Date.now()
+        }));
+      } else {
+        sessionStorage.removeItem(CALL_STATE_KEY);
+      }
+    } catch {}
+  }, 2000);
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem(CALL_STATE_KEY);
+        sessionStorage.removeItem(CALL_STATE_KEY);
+        if (!raw || !currentUser) return;
+        const st = JSON.parse(raw);
+        if (st && st.partnerId && (Date.now() - Number(st.ts || 0)) < 25000) {
+          const partner = BROADCASTERS.find(b => String(b.id) === String(st.partnerId));
+          if (partner) {
+            showToast('تمت استعادة شاشة المكالمة بعد التحديث — جاري إعادة الربط...', 'info');
+            initiateCallWithUser(partner.id, st.mode || 'private');
+          }
+        }
+      } catch {}
+    }, 1800);
+  });
+
+  window.RuyaAutoSync = { syncRealtimeData };
+})();
 </script>
 
 </body>
