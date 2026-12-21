@@ -41,15 +41,22 @@ const COIN_PACKAGES = [
 app.use(cors());
 // رؤيا رؤيا - أمان، Rate Limit، وترويسات حماية
 const rateBuckets = new Map();
+const rateCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of rateBuckets.entries()) {
+    if (!v || now > v.resetAt) rateBuckets.delete(k);
+  }
+}, 60000);
+if (typeof rateCleanupTimer.unref === 'function') rateCleanupTimer.unref();
+
 function rateLimit(maxReq, windowMs) {
   return (req, res, next) => {
-    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
     const key = `${ip}:${req.path}`;
     const now = Date.now();
-    const rec = rateBuckets.get(key) || { count: 0, resetAt: now + windowMs };
-    if (now > rec.resetAt) {
-      rec.count = 0;
-      rec.resetAt = now + windowMs;
+    let rec = rateBuckets.get(key);
+    if (!rec || now > rec.resetAt) {
+      rec = { count: 0, resetAt: now + windowMs };
     }
     rec.count += 1;
     rateBuckets.set(key, rec);
@@ -84,32 +91,77 @@ app.use(
 
 app.use(express.static(__dirname));
 
-// -------------------- قاعدة بيانات دائمة في ملف JSON --------------------
+// -------------------- قاعدة بيانات دائمة مع كاش وحفظ غير حاجز لمنع التجمد --------------------
+let dbCache = null;
+let saveTimer = null;
+let saveInFlight = false;
+let savePending = false;
+
+function normalizeDB(parsed) {
+  const db = (parsed && typeof parsed === 'object') ? parsed : {};
+  if (!Array.isArray(db.users)) db.users = [];
+  if (!Array.isArray(db.orders)) db.orders = [];
+  if (!Array.isArray(db.withdrawals)) db.withdrawals = [];
+  if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
+  if (!Array.isArray(db.messages)) db.messages = [];
+  if (!Array.isArray(db.posts)) db.posts = [];
+  if (!Array.isArray(db.ledger)) db.ledger = [];
+  return db;
+}
+
 function loadDB() {
+  if (dbCache) return dbCache;
   ensureDbDir();
   if (!fs.existsSync(DB_FILE)) {
-    const initial = { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
+    const initial = normalizeDB({ users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [], ledger: [] });
+    fs.writeFileSync(DB_FILE, JSON.stringify(initial), 'utf-8');
+    dbCache = initial;
+    return dbCache;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-    if (!Array.isArray(parsed.users)) parsed.users = [];
-    if (!Array.isArray(parsed.orders)) parsed.orders = [];
-    if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
-    if (!parsed.sessions || typeof parsed.sessions !== 'object') parsed.sessions = {};
-    if (!Array.isArray(parsed.messages)) parsed.messages = [];
-    return parsed;
+    dbCache = normalizeDB(parsed);
   } catch {
-    return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [], ledger: [] };
+    dbCache = normalizeDB({});
   }
+  return dbCache;
+}
+
+function flushDBToDisk() {
+  if (!dbCache) return;
+  if (saveInFlight) {
+    savePending = true;
+    return;
+  }
+  saveInFlight = true;
+  savePending = false;
+  ensureDbDir();
+  if (Array.isArray(dbCache.messages) && dbCache.messages.length > 4000) {
+    dbCache.messages = dbCache.messages.slice(-4000);
+  }
+  const payload = JSON.stringify(dbCache);
+  const tmpFile = `${DB_FILE}.tmp.${process.pid}`;
+  fs.writeFile(tmpFile, payload, 'utf-8', (writeErr) => {
+    if (writeErr) {
+      saveInFlight = false;
+      if (savePending) flushDBToDisk();
+      return;
+    }
+    fs.rename(tmpFile, DB_FILE, () => {
+      saveInFlight = false;
+      if (savePending) flushDBToDisk();
+    });
+  });
 }
 
 function saveDB(db) {
-  ensureDbDir();
-  const tmpFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
-  fs.renameSync(tmpFile, DB_FILE);
+  dbCache = normalizeDB(db);
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    flushDBToDisk();
+  }, 250);
+  if (typeof saveTimer.unref === 'function') saveTimer.unref();
 }
 
 function hashPassword(password) {
@@ -841,9 +893,21 @@ app.get('/api/social/lists', (req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
 const userSockets = new Map();
 const rooms = new Map();
+
+const wsHeartbeat = setInterval(() => {
+  wss.clients.forEach((client) => {
+    if (client.isAlive === false) {
+      try { client.terminate(); } catch {}
+      return;
+    }
+    client.isAlive = false;
+    try { client.ping(); } catch {}
+  });
+}, 30000);
+if (typeof wsHeartbeat.unref === 'function') wsHeartbeat.unref();
 
 function sendToUser(targetUserId, payload) {
   const set = userSockets.get(String(targetUserId));
@@ -888,6 +952,8 @@ function isUserOnline(userId) {
 }
 
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
   let currentUserId = null;
   let currentRoom = null;
 
