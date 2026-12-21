@@ -59,7 +59,7 @@ app.use(express.static(__dirname));
 function loadDB() {
   ensureDbDir();
   if (!fs.existsSync(DB_FILE)) {
-    const initial = { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
+    const initial = { users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [] };
     fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
     return initial;
   }
@@ -70,6 +70,7 @@ function loadDB() {
     if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
     if (!parsed.sessions || typeof parsed.sessions !== 'object') parsed.sessions = {};
     if (!Array.isArray(parsed.messages)) parsed.messages = [];
+    if (!Array.isArray(parsed.posts)) parsed.posts = [];
     return parsed;
   } catch {
     return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
@@ -1749,6 +1750,187 @@ app.post('/api/admin/topup/decision', requireAdminOrToken, (req, res) => {
 
   saveDB(db);
   res.json({ ok: true, request: item });
+});
+
+
+// ==================== Ruya Posts & Private Comments System ====================
+function ensurePostsDB(db) {
+  if (!Array.isArray(db.posts)) db.posts = [];
+}
+
+function formatPostForViewer(post, viewer, db) {
+  const viewerId = viewer ? String(viewer.id) : '';
+  const isOwner = viewerId && String(post.authorId) === viewerId;
+  const author = (db.users || []).find(u => String(u.id) === String(post.authorId));
+  const likes = Array.isArray(post.likes) ? post.likes.map(String) : [];
+  const allComments = Array.isArray(post.comments) ? post.comments : [];
+
+  // الخصوصية الصارمة: صاحب المنشور يرى جميع التعليقات، وغيره يرى تعليقه فقط
+  const visibleComments = allComments
+    .filter(c => isOwner || (viewerId && String(c.userId) === viewerId))
+    .map(c => {
+      const cUser = (db.users || []).find(u => String(u.id) === String(c.userId));
+      return {
+        id: c.id,
+        userId: c.userId,
+        userName: cUser ? cUser.name : (c.userName || 'مستخدم'),
+        userAvatar: cUser ? (cUser.avatarData || null) : (c.userAvatar || null),
+        userGender: cUser ? cUser.gender : (c.userGender || 'male'),
+        text: c.text,
+        createdAt: c.createdAt,
+        isMine: viewerId && String(c.userId) === viewerId
+      };
+    });
+
+  return {
+    id: post.id,
+    authorId: post.authorId,
+    authorName: author ? author.name : (post.authorName || 'مستخدم'),
+    authorAvatar: author ? (author.avatarData || null) : (post.authorAvatar || null),
+    authorGender: author ? author.gender : (post.authorGender || 'male'),
+    authorVerified: author ? Boolean(author.isVerified) : Boolean(post.authorVerified),
+    authorOnline: author ? isUserOnline(author.id) : false,
+    caption: post.caption || '',
+    imageData: post.imageData || null,
+    likesCount: likes.length,
+    isLiked: viewerId ? likes.includes(viewerId) : false,
+    commentsCount: allComments.length,
+    visibleComments,
+    isOwner,
+    createdAt: post.createdAt
+  };
+}
+
+app.get('/api/posts', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const authorFilter = req.query.authorId ? String(req.query.authorId) : null;
+  let list = db.posts.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  if (authorFilter) {
+    list = list.filter(p => String(p.authorId) === authorFilter);
+  }
+  const posts = list.map(p => formatPostForViewer(p, me, db));
+  res.json({ posts });
+});
+
+app.post('/api/posts', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const { caption, imageData } = req.body || {};
+  const cleanCaption = String(caption || '').trim().slice(0, 300);
+  const cleanImage = (typeof imageData === 'string' && imageData.startsWith('data:image/')) ? imageData : null;
+
+  if (!cleanCaption && !cleanImage) {
+    return res.status(400).json({ error: 'يرجى كتابة نص أو اختيار صورة للمنشور' });
+  }
+
+  const newPost = {
+    id: 'POST-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+    authorId: String(me.id),
+    authorName: me.name,
+    authorAvatar: me.avatarData || null,
+    authorGender: me.gender,
+    authorVerified: Boolean(me.isVerified),
+    caption: cleanCaption,
+    imageData: cleanImage,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  };
+
+  db.posts.unshift(newPost);
+  saveDB(db);
+  res.json({ ok: true, post: formatPostForViewer(newPost, me, db) });
+});
+
+app.post('/api/posts/:id/like', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const post = db.posts.find(p => String(p.id) === String(req.params.id));
+  if (!post) return res.status(404).json({ error: 'المنشور غير موجود' });
+
+  if (!Array.isArray(post.likes)) post.likes = [];
+  const myId = String(me.id);
+  const idx = post.likes.indexOf(myId);
+  let isLiked = false;
+  if (idx >= 0) {
+    post.likes.splice(idx, 1);
+    isLiked = false;
+  } else {
+    post.likes.push(myId);
+    isLiked = true;
+    if (String(post.authorId) !== myId && typeof sendToUser === 'function') {
+      sendToUser(String(post.authorId), {
+        type: 'social-notification',
+        kind: 'post-like',
+        text: `❤️ ${me.name} أعجب بمنشورك`
+      });
+    }
+  }
+
+  saveDB(db);
+  res.json({ ok: true, likesCount: post.likes.length, isLiked });
+});
+
+app.post('/api/posts/:id/comments', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const post = db.posts.find(p => String(p.id) === String(req.params.id));
+  if (!post) return res.status(404).json({ error: 'المنشور غير موجود' });
+
+  const cleanText = String((req.body || {}).text || '').trim().slice(0, 300);
+  if (!cleanText) return res.status(400).json({ error: 'يرجى كتابة التعليق أولاً' });
+
+  if (!Array.isArray(post.comments)) post.comments = [];
+  const comment = {
+    id: 'CMT-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+    userId: String(me.id),
+    userName: me.name,
+    userAvatar: me.avatarData || null,
+    userGender: me.gender,
+    text: cleanText,
+    createdAt: new Date().toISOString()
+  };
+  post.comments.push(comment);
+  saveDB(db);
+
+  if (String(post.authorId) !== String(me.id) && typeof sendToUser === 'function') {
+    sendToUser(String(post.authorId), {
+      type: 'social-notification',
+      kind: 'post-comment',
+      text: `💬 ${me.name} علّق على منشورك`
+    });
+  }
+
+  res.json({ ok: true, post: formatPostForViewer(post, me, db) });
+});
+
+app.delete('/api/posts/:id', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const idx = db.posts.findIndex(p => String(p.id) === String(req.params.id));
+  if (idx < 0) return res.status(404).json({ error: 'المنشور غير موجود' });
+  if (String(db.posts[idx].authorId) !== String(me.id)) {
+    return res.status(403).json({ error: 'لا يمكنك حذف منشور لا يخصك' });
+  }
+  db.posts.splice(idx, 1);
+  saveDB(db);
+  res.json({ ok: true });
 });
 
 app.get('/api/health', (_req, res) => {
