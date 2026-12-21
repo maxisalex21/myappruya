@@ -39,42 +39,6 @@ const COIN_PACKAGES = [
 ];
 
 app.use(cors());
-// رؤيا رؤيا - أمان، Rate Limit، وترويسات حماية
-const rateBuckets = new Map();
-const rateCleanupTimer = setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of rateBuckets.entries()) {
-    if (!v || now > v.resetAt) rateBuckets.delete(k);
-  }
-}, 60000);
-if (typeof rateCleanupTimer.unref === 'function') rateCleanupTimer.unref();
-
-function rateLimit(maxReq, windowMs) {
-  return (req, res, next) => {
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
-    const key = `${ip}:${req.path}`;
-    const now = Date.now();
-    let rec = rateBuckets.get(key);
-    if (!rec || now > rec.resetAt) {
-      rec = { count: 0, resetAt: now + windowMs };
-    }
-    rec.count += 1;
-    rateBuckets.set(key, rec);
-    if (rec.count > maxReq) {
-      return res.status(429).json({ error: 'تم تجاوز حد الطلبات، يرجى المحاولة بعد قليل' });
-    }
-    next();
-  };
-}
-
-app.disable('x-powered-by');
-app.use((req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  next();
-});
-
 app.use(express.json({ limit: '15mb' })); // يدعم رفع صور الملف الشخصي (Base64)
 
 // خدمة Digital Asset Links الخاصة بـ TWA مع ترويسة JSON صريحة وبدون إعادة توجيه
@@ -91,77 +55,33 @@ app.use(
 
 app.use(express.static(__dirname));
 
-// -------------------- قاعدة بيانات دائمة مع كاش وحفظ غير حاجز لمنع التجمد --------------------
-let dbCache = null;
-let saveTimer = null;
-let saveInFlight = false;
-let savePending = false;
-
-function normalizeDB(parsed) {
-  const db = (parsed && typeof parsed === 'object') ? parsed : {};
-  if (!Array.isArray(db.users)) db.users = [];
-  if (!Array.isArray(db.orders)) db.orders = [];
-  if (!Array.isArray(db.withdrawals)) db.withdrawals = [];
-  if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
-  if (!Array.isArray(db.messages)) db.messages = [];
-  if (!Array.isArray(db.posts)) db.posts = [];
-  if (!Array.isArray(db.ledger)) db.ledger = [];
-  return db;
-}
-
+// -------------------- قاعدة بيانات دائمة في ملف JSON --------------------
 function loadDB() {
-  if (dbCache) return dbCache;
   ensureDbDir();
   if (!fs.existsSync(DB_FILE)) {
-    const initial = normalizeDB({ users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [], ledger: [] });
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial), 'utf-8');
-    dbCache = initial;
-    return dbCache;
+    const initial = { users: [], orders: [], withdrawals: [], sessions: {}, messages: [], posts: [] };
+    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-    dbCache = normalizeDB(parsed);
+    if (!Array.isArray(parsed.users)) parsed.users = [];
+    if (!Array.isArray(parsed.orders)) parsed.orders = [];
+    if (!Array.isArray(parsed.withdrawals)) parsed.withdrawals = [];
+    if (!parsed.sessions || typeof parsed.sessions !== 'object') parsed.sessions = {};
+    if (!Array.isArray(parsed.messages)) parsed.messages = [];
+    if (!Array.isArray(parsed.posts)) parsed.posts = [];
+    return parsed;
   } catch {
-    dbCache = normalizeDB({});
+    return { users: [], orders: [], withdrawals: [], sessions: {}, messages: [] };
   }
-  return dbCache;
-}
-
-function flushDBToDisk() {
-  if (!dbCache) return;
-  if (saveInFlight) {
-    savePending = true;
-    return;
-  }
-  saveInFlight = true;
-  savePending = false;
-  ensureDbDir();
-  if (Array.isArray(dbCache.messages) && dbCache.messages.length > 4000) {
-    dbCache.messages = dbCache.messages.slice(-4000);
-  }
-  const payload = JSON.stringify(dbCache);
-  const tmpFile = `${DB_FILE}.tmp.${process.pid}`;
-  fs.writeFile(tmpFile, payload, 'utf-8', (writeErr) => {
-    if (writeErr) {
-      saveInFlight = false;
-      if (savePending) flushDBToDisk();
-      return;
-    }
-    fs.rename(tmpFile, DB_FILE, () => {
-      saveInFlight = false;
-      if (savePending) flushDBToDisk();
-    });
-  });
 }
 
 function saveDB(db) {
-  dbCache = normalizeDB(db);
-  if (saveTimer) return;
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    flushDBToDisk();
-  }, 250);
-  if (typeof saveTimer.unref === 'function') saveTimer.unref();
+  ensureDbDir();
+  const tmpFile = `${DB_FILE}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
+  fs.renameSync(tmpFile, DB_FILE);
 }
 
 function hashPassword(password) {
@@ -199,7 +119,7 @@ function getUserByToken(req, db) {
 }
 
 // -------------------- نقاط API: الحسابات والملف الشخصي --------------------
-app.post('/api/auth/signup', rateLimit(15, 60000), (req, res) => {
+app.post('/api/auth/signup', (req, res) => {
   const { name, email, password, gender, avatarData, isVerified, ageConfirmed, faceMatched } = req.body || {};
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'يرجى إدخال الاسم والبريد وكلمة المرور' });
@@ -255,7 +175,7 @@ app.post('/api/auth/signup', rateLimit(15, 60000), (req, res) => {
   res.json({ token, user: sanitizeUser(newUser), welcomeMessages });
 });
 
-app.post('/api/auth/login', rateLimit(20, 60000), (req, res) => {
+app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
   const db = loadDB();
@@ -354,7 +274,7 @@ app.post('/api/auth/google/native', async (req, res) => {
     const token = crypto.randomBytes(24).toString('hex');
     db.sessions[token] = user.email;
     saveDB(db);
-    res.json({ token, user: sanitizeUser(user), isNew, welcomeMessages: isNew && user.gender === 'male' ? (db.messages || []).filter(m => m.recipientEmail === user.email) : [] });
+    res.json({ token, user: sanitizeUser(user), isNew });
   } catch (err) {
     res.status(401).json({ error: err.message || 'فشل تسجيل الدخول الأصلي عبر Google' });
   }
@@ -704,14 +624,6 @@ app.post('/api/withdraw/request', (req, res) => {
     createdAt: new Date().toISOString()
   };
   db.withdrawals.push(withdrawal);
-  if (typeof recordLedgerEntry === 'function') {
-    recordLedgerEntry(db, user.id, {
-      type: 'withdraw',
-      title: `طلب سحب USDT (${network})`,
-      coins: -amount,
-      status: 'pending_review'
-    });
-  }
   saveDB(db);
 
   res.json({ withdrawal, user: sanitizeUser(user) });
@@ -893,21 +805,9 @@ app.get('/api/social/lists', (req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
+const wss = new WebSocketServer({ server, path: '/ws' });
 const userSockets = new Map();
 const rooms = new Map();
-
-const wsHeartbeat = setInterval(() => {
-  wss.clients.forEach((client) => {
-    if (client.isAlive === false) {
-      try { client.terminate(); } catch {}
-      return;
-    }
-    client.isAlive = false;
-    try { client.ping(); } catch {}
-  });
-}, 30000);
-if (typeof wsHeartbeat.unref === 'function') wsHeartbeat.unref();
 
 function sendToUser(targetUserId, payload) {
   const set = userSockets.get(String(targetUserId));
@@ -920,16 +820,6 @@ function sendToUser(targetUserId, payload) {
     }
   });
   return delivered;
-}
-
-
-function broadcastToAllUsers(payload) {
-  const raw = JSON.stringify(payload);
-  userSockets.forEach((set) => {
-    set.forEach((client) => {
-      if (client.readyState === 1) client.send(raw);
-    });
-  });
 }
 
 function broadcastPresence(userId, isOnline) {
@@ -952,8 +842,6 @@ function isUserOnline(userId) {
 }
 
 wss.on('connection', (ws) => {
-  ws.isAlive = true;
-  ws.on('pong', () => { ws.isAlive = true; });
   let currentUserId = null;
   let currentRoom = null;
 
@@ -1207,24 +1095,6 @@ app.post('/api/gifts/send', (req, res) => {
     createdAt: new Date().toISOString()
   };
   db.messages.push(msg);
-  if (typeof recordLedgerEntry === 'function') {
-    if (user.gender !== 'female' && gCoins > 0) {
-      recordLedgerEntry(db, user.id, {
-        type: 'gift_sent',
-        title: `هدية ${giftPayload.emoji} ${giftPayload.name} إلى ${recipient ? recipient.name : 'مستخدم'}`,
-        coins: -gCoins,
-        status: 'completed'
-      });
-    }
-    if (recipient && recipient.gender === 'female' && gCoins > 0) {
-      recordLedgerEntry(db, recipient.id, {
-        type: 'gift_received',
-        title: `هدية ${giftPayload.emoji} ${giftPayload.name} من ${user.name}`,
-        coins: gCoins,
-        status: 'completed'
-      });
-    }
-  }
   saveDB(db);
 
   if (recipient) {
@@ -1766,7 +1636,6 @@ app.post('/api/topup/submit-card', (req, res) => {
   };
   db.usedCardHashes.push(codeHash);
   db.topupRequests.unshift(reqObj);
-  if (typeof recordLedgerEntry === 'function') recordLedgerEntry(db, user.id, { type: 'topup_pending', title: `طلب شحن كارت ${reqObj.carrier} (${reqObj.amountIqd} د.ع)`, coins: 0, status: 'pending' });
   saveDB(db);
   res.json({ ok: true, request: { ...reqObj, cardCodeRaw: undefined } });
 });
@@ -1881,6 +1750,187 @@ app.post('/api/admin/topup/decision', requireAdminOrToken, (req, res) => {
 
   saveDB(db);
   res.json({ ok: true, request: item });
+});
+
+
+// ==================== Ruya Posts & Private Comments System ====================
+function ensurePostsDB(db) {
+  if (!Array.isArray(db.posts)) db.posts = [];
+}
+
+function formatPostForViewer(post, viewer, db) {
+  const viewerId = viewer ? String(viewer.id) : '';
+  const isOwner = viewerId && String(post.authorId) === viewerId;
+  const author = (db.users || []).find(u => String(u.id) === String(post.authorId));
+  const likes = Array.isArray(post.likes) ? post.likes.map(String) : [];
+  const allComments = Array.isArray(post.comments) ? post.comments : [];
+
+  // الخصوصية الصارمة: صاحب المنشور يرى جميع التعليقات، وغيره يرى تعليقه فقط
+  const visibleComments = allComments
+    .filter(c => isOwner || (viewerId && String(c.userId) === viewerId))
+    .map(c => {
+      const cUser = (db.users || []).find(u => String(u.id) === String(c.userId));
+      return {
+        id: c.id,
+        userId: c.userId,
+        userName: cUser ? cUser.name : (c.userName || 'مستخدم'),
+        userAvatar: cUser ? (cUser.avatarData || null) : (c.userAvatar || null),
+        userGender: cUser ? cUser.gender : (c.userGender || 'male'),
+        text: c.text,
+        createdAt: c.createdAt,
+        isMine: viewerId && String(c.userId) === viewerId
+      };
+    });
+
+  return {
+    id: post.id,
+    authorId: post.authorId,
+    authorName: author ? author.name : (post.authorName || 'مستخدم'),
+    authorAvatar: author ? (author.avatarData || null) : (post.authorAvatar || null),
+    authorGender: author ? author.gender : (post.authorGender || 'male'),
+    authorVerified: author ? Boolean(author.isVerified) : Boolean(post.authorVerified),
+    authorOnline: author ? isUserOnline(author.id) : false,
+    caption: post.caption || '',
+    imageData: post.imageData || null,
+    likesCount: likes.length,
+    isLiked: viewerId ? likes.includes(viewerId) : false,
+    commentsCount: allComments.length,
+    visibleComments,
+    isOwner,
+    createdAt: post.createdAt
+  };
+}
+
+app.get('/api/posts', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const authorFilter = req.query.authorId ? String(req.query.authorId) : null;
+  let list = db.posts.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  if (authorFilter) {
+    list = list.filter(p => String(p.authorId) === authorFilter);
+  }
+  const posts = list.map(p => formatPostForViewer(p, me, db));
+  res.json({ posts });
+});
+
+app.post('/api/posts', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const { caption, imageData } = req.body || {};
+  const cleanCaption = String(caption || '').trim().slice(0, 300);
+  const cleanImage = (typeof imageData === 'string' && imageData.startsWith('data:image/')) ? imageData : null;
+
+  if (!cleanCaption && !cleanImage) {
+    return res.status(400).json({ error: 'يرجى كتابة نص أو اختيار صورة للمنشور' });
+  }
+
+  const newPost = {
+    id: 'POST-' + crypto.randomBytes(5).toString('hex').toUpperCase(),
+    authorId: String(me.id),
+    authorName: me.name,
+    authorAvatar: me.avatarData || null,
+    authorGender: me.gender,
+    authorVerified: Boolean(me.isVerified),
+    caption: cleanCaption,
+    imageData: cleanImage,
+    likes: [],
+    comments: [],
+    createdAt: new Date().toISOString()
+  };
+
+  db.posts.unshift(newPost);
+  saveDB(db);
+  res.json({ ok: true, post: formatPostForViewer(newPost, me, db) });
+});
+
+app.post('/api/posts/:id/like', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const post = db.posts.find(p => String(p.id) === String(req.params.id));
+  if (!post) return res.status(404).json({ error: 'المنشور غير موجود' });
+
+  if (!Array.isArray(post.likes)) post.likes = [];
+  const myId = String(me.id);
+  const idx = post.likes.indexOf(myId);
+  let isLiked = false;
+  if (idx >= 0) {
+    post.likes.splice(idx, 1);
+    isLiked = false;
+  } else {
+    post.likes.push(myId);
+    isLiked = true;
+    if (String(post.authorId) !== myId && typeof sendToUser === 'function') {
+      sendToUser(String(post.authorId), {
+        type: 'social-notification',
+        kind: 'post-like',
+        text: `❤️ ${me.name} أعجب بمنشورك`
+      });
+    }
+  }
+
+  saveDB(db);
+  res.json({ ok: true, likesCount: post.likes.length, isLiked });
+});
+
+app.post('/api/posts/:id/comments', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const post = db.posts.find(p => String(p.id) === String(req.params.id));
+  if (!post) return res.status(404).json({ error: 'المنشور غير موجود' });
+
+  const cleanText = String((req.body || {}).text || '').trim().slice(0, 300);
+  if (!cleanText) return res.status(400).json({ error: 'يرجى كتابة التعليق أولاً' });
+
+  if (!Array.isArray(post.comments)) post.comments = [];
+  const comment = {
+    id: 'CMT-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+    userId: String(me.id),
+    userName: me.name,
+    userAvatar: me.avatarData || null,
+    userGender: me.gender,
+    text: cleanText,
+    createdAt: new Date().toISOString()
+  };
+  post.comments.push(comment);
+  saveDB(db);
+
+  if (String(post.authorId) !== String(me.id) && typeof sendToUser === 'function') {
+    sendToUser(String(post.authorId), {
+      type: 'social-notification',
+      kind: 'post-comment',
+      text: `💬 ${me.name} علّق على منشورك`
+    });
+  }
+
+  res.json({ ok: true, post: formatPostForViewer(post, me, db) });
+});
+
+app.delete('/api/posts/:id', (req, res) => {
+  const db = loadDB();
+  ensurePostsDB(db);
+  const me = getUserByToken(req, db);
+  if (!me) return res.status(401).json({ error: 'غير مصرح' });
+
+  const idx = db.posts.findIndex(p => String(p.id) === String(req.params.id));
+  if (idx < 0) return res.status(404).json({ error: 'المنشور غير موجود' });
+  if (String(db.posts[idx].authorId) !== String(me.id)) {
+    return res.status(403).json({ error: 'لا يمكنك حذف منشور لا يخصك' });
+  }
+  db.posts.splice(idx, 1);
+  saveDB(db);
+  res.json({ ok: true });
 });
 
 app.get('/api/health', (_req, res) => {
