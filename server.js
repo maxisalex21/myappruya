@@ -1681,6 +1681,10 @@ app.post('/api/admin/topup/decision', requireAdminOrToken, (req, res) => {
   res.json({ ok: true, request: item });
 });
 
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, timestamp: new Date().toISOString() });
+});
+
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
