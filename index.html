@@ -642,14 +642,14 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;-web
     <button type="button" data-fx="hide_cam" onclick="selectCallEffect('hide_cam')" class="call-fx-chip">🙈 إخفاء كلي</button>
   </div>
   <div id="beauty-panel" class="hidden mt-2 px-1 space-y-2.5 border-t border-white/10 pt-2.5">
-    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🤍 تبييض الوجه</span><span id="bty-val-whiten">0</span></div>
-      <input type="range" min="0" max="100" value="0" data-bty="whiten" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
-    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>✨ ترتيب الوجه (تنعيم وتوحيد البشرة)</span><span id="bty-val-smooth">0</span></div>
-      <input type="range" min="0" max="100" value="0" data-bty="smooth" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
-    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>👃 تصغير الأنف</span><span id="bty-val-nose">0</span></div>
-      <input type="range" min="0" max="100" value="0" data-bty="nose" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
-    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🪄 حجم الوجه تلقائي (يكبّر النحيف ويصغّر العريض)</span><span id="bty-val-faceAuto">0</span></div>
-      <input type="range" min="0" max="100" value="0" data-bty="faceAuto" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🤍 تبييض الوجه</span><span id="bty-val-whiten">25</span></div>
+      <input type="range" min="0" max="100" value="25" data-bty="whiten" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>✨ ترتيب الوجه (تنعيم وتوحيد البشرة)</span><span id="bty-val-smooth">45</span></div>
+      <input type="range" min="0" max="100" value="45" data-bty="smooth" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>👃 تصغير الأنف</span><span id="bty-val-nose">15</span></div>
+      <input type="range" min="0" max="100" value="15" data-bty="nose" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
+    <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>🪄 حجم الوجه تلقائي (يكبّر النحيف ويصغّر العريض)</span><span id="bty-val-faceAuto">65</span></div>
+      <input type="range" min="0" max="100" value="65" data-bty="faceAuto" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
     <label class="block"><div class="flex justify-between text-[10px] font-extrabold text-pink-100"><span>↔️ حجم الوجه يدوي (سالب = تصغير ، موجب = تكبير)</span><span id="bty-val-faceManual">0</span></div>
       <input type="range" min="-100" max="100" value="0" data-bty="faceManual" oninput="onBeautySlider(this)" class="w-full accent-pink-500"></label>
   </div>
@@ -3465,6 +3465,18 @@ async function startLiveCallSession(partner, opts = {}) {
     });
     videoEl.srcObject = localStream;
     videoEl.classList.remove('hidden'); fallbackEl.classList.add('hidden');
+    // تفعيل التجميل التلقائي المرتب على الوجه منذ بداية المكالمة
+    beautyCfg.whiten = 0.25;
+    beautyCfg.smooth = 0.45;
+    beautyCfg.nose = 0.15;
+    beautyCfg.faceAuto = 0.65;
+    beautyWasOn = true;
+    const procInit = await ensureEffectsCompositor();
+    if (procInit) {
+      videoEl.srcObject = procInit;
+      const pTrack = procInit.getVideoTracks()[0];
+      if (pTrack && peerConnection) await replaceOutgoingVideoTrackInPeerConnection(pTrack, false);
+    }
   } catch {
     videoEl.classList.add('hidden'); fallbackEl.classList.remove('hidden');
   }
@@ -4262,11 +4274,23 @@ async function ensureEffectsCompositor() {
         fxCtx.filter = 'none';
       }
 
+      const filterZoom = (activeCallEffect && activeCallEffect !== 'none' && !activeCallEffect.startsWith('hide_')) ? 1.28 : 1.0;
       if (isMirrored) {
         fxCtx.translate(w, 0);
         fxCtx.scale(-1, 1);
       }
-      if (fxSourceVideo.readyState >= 2) {
+      if (filterZoom > 1.0) {
+        const zw = w * filterZoom;
+        const zh = h * filterZoom;
+        const zx = (w - zw) * 0.5;
+        const zy = (h - zh) * 0.42;
+        if (fxSourceVideo.readyState >= 2) {
+          fxCtx.drawImage(fxSourceVideo, zx, zy, zw, zh);
+        } else {
+          fxCtx.fillStyle = '#3b0722';
+          fxCtx.fillRect(0, 0, w, h);
+        }
+      } else if (fxSourceVideo.readyState >= 2) {
         fxCtx.drawImage(fxSourceVideo, 0, 0, w, h);
       } else {
         fxCtx.fillStyle = '#3b0722';
@@ -4342,12 +4366,14 @@ async function selectCallEffect(fx, silent = false) {
     return;
   }
 
+  isMirrored = true;
   const procStream = await ensureEffectsCompositor();
   if (!procStream) {
     showToast('الكاميرا غير مفعلة حالياً لتطبيق الفلتر', 'warning');
     return;
   }
   if (localVideoEl) {
+    localVideoEl.classList.toggle('mirror-video', currentCameraFacingMode === 'user');
     localVideoEl.srcObject = procStream;
     localVideoEl.classList.remove('hidden');
     if (fallbackEl) fallbackEl.classList.add('hidden');
@@ -4366,7 +4392,7 @@ async function selectCallEffect(fx, silent = false) {
 
 // ==================== فلاتر الجمال المتقدمة (تبييض / تنعيم / تصغير الأنف / تعديل حجم الوجه) ====================
 // كل القيم من 0 إلى 1، ما عدا faceManual من -1 إلى +1
-const beautyCfg = { whiten: 0, smooth: 0, nose: 0, faceAuto: 0, faceManual: 0 };
+const beautyCfg = { whiten: 0.25, smooth: 0.45, nose: 0.15, faceAuto: 0.65, faceManual: 0 };
 let beautyWasOn = false;
 let fxFaceLM = null;          // معالم الوجه (مُنعَّمة) بإحداثيات الكانفس المُطبَّعة
 let fxFaceKTarget = 0;        // هدف التعديل التلقائي لحجم الوجه من -1 (نحيف: تكبير) إلى +1 (عريض: تصغير)
@@ -4537,7 +4563,7 @@ function applyBeautyEffects(ctx, w, h) {
 }
 
 function resetBeauty() {
-  Object.keys(beautyCfg).forEach(k => { beautyCfg[k] = 0; });
+  beautyCfg.whiten = 0; beautyCfg.smooth = 0; beautyCfg.nose = 0; beautyCfg.faceAuto = 0; beautyCfg.faceManual = 0;
   beautyWasOn = false;
   fxFaceLM = null;
   fxFaceKTarget = 0;
