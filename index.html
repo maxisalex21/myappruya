@@ -2837,17 +2837,22 @@ function messageProfilePerson() {
 
 function startCallFromProfile() { const p = profileModalPerson; const id = p?.id; closeProfileModal(); if (id) initiateCallWithUser(String(id), 'private', p); }
 
+function getOnlineBroadcasters() {
+  return BROADCASTERS.filter(b => b.isOnline && (!currentUser || String(b.id) !== String(currentUser.id)));
+}
+
 function renderMatchRadar() {
   const pos = [{top:'8%',left:'35%'},{top:'20%',left:'72%'},{top:'38%',left:'20%'},{top:'52%',left:'68%'},{top:'62%',left:'42%'},{top:'75%',left:'18%'}];
   const el = document.getElementById('match-radar-users');
   if (!el) return;
-  if (!BROADCASTERS.length) {
+  const online = getOnlineBroadcasters();
+  if (!online.length) {
     el.innerHTML = '';
     const lbl = document.getElementById('match-search-label');
-    if (lbl) lbl.textContent = isFemale() ? 'لا يوجد شباب مسجلين حالياً' : 'لا توجد بنات مسجلات حالياً';
+    if (lbl) lbl.textContent = isFemale() ? 'لا يوجد شباب متصلين حالياً' : 'لا توجد بنات متصلات حالياً';
     return;
   }
-  el.innerHTML = BROADCASTERS.slice(0,6).map((u,i)=>`<div class="absolute flex flex-col items-center" style="top:${pos[i].top};left:${pos[i].left}"><div class="w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md">${u.svg}</div></div>`).join('');
+  el.innerHTML = online.slice(0,6).map((u,i)=>`<div class="absolute flex flex-col items-center" style="top:${pos[i].top};left:${pos[i].left}"><div class="w-14 h-14 rounded-full overflow-hidden border-2 border-white shadow-md">${u.svg}</div></div>`).join('');
 }
 
 function updateMatchFreeLabel() {
@@ -2856,27 +2861,44 @@ function updateMatchFreeLabel() {
   else el.textContent = (currentUser.freeMatchesLeft||0)>0 ? `مجاني x${currentUser.freeMatchesLeft} (20 ثانية لكل مطابقة)` : '40 🪙/دقيقة';
 }
 
-function startMatchmaking() {
+async function startMatchmaking() {
   if (!currentUser) return;
   if (!isFemale() && (currentUser.freeMatchesLeft||0)<=0 && (currentUser.coins||0)<=0) {
     showToast('رصيدك صفر! اشحن عُملاتك.','warning'); navigateTo('packages'); return;
   }
-  if (!BROADCASTERS.length) {
-    showToast(isFemale() ? 'لا يوجد شباب مسجلين حالياً للمطابقة' : 'لا توجد بنات مسجلات حالياً للمطابقة', 'warning');
+  const noOnlineMsg = isFemale() ? 'لا يوجد شباب متصلين حالياً — حاول بعد قليل' : 'لا توجد بنات متصلات حالياً — حاول بعد قليل';
+  const btn = document.getElementById('match-action-btn');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  document.getElementById('match-btn-label').textContent = 'جارٍ البحث...';
+
+  // نحدّث حالة الاتصال من السيرفر قبل البحث
+  try { await fetchRealDirectoryUsers(); } catch {}
+  renderMatchRadar();
+  if (!getOnlineBroadcasters().length) {
+    btn.disabled = false; document.getElementById('match-btn-label').textContent = 'مطابقة';
+    showToast(noOnlineMsg, 'warning');
     return;
   }
-  const btn = document.getElementById('match-action-btn'); btn.disabled = true;
-  document.getElementById('match-btn-label').textContent = 'جارٍ البحث...';
+
   let c = 10000;
   clearInterval(matchSearchInterval);
   matchSearchInterval = setInterval(() => { c += Math.floor(Math.random()*5)+1; document.getElementById('match-search-number').textContent = c; }, 180);
   clearTimeout(matchTimer);
-  matchTimer = setTimeout(() => {
+  matchTimer = setTimeout(async () => {
     clearInterval(matchSearchInterval);
+    // تحديث أخير: قد يكون أحدهم قطع الاتصال أثناء البحث
+    try { await fetchRealDirectoryUsers(); } catch {}
     btn.disabled = false; document.getElementById('match-btn-label').textContent = 'مطابقة';
-    const rnd = BROADCASTERS[Math.floor(Math.random()*BROADCASTERS.length)];
+    const online = getOnlineBroadcasters();
+    if (!online.length) {
+      renderMatchRadar();
+      showToast(noOnlineMsg, 'warning');
+      return;
+    }
+    const rnd = online[Math.floor(Math.random()*online.length)];
     if (!isFemale() && (currentUser.freeMatchesLeft||0)>0) { currentUser.freeMatchesLeft--; currentUser.freeMatchSecondsLeft = FREE_MATCH_SECONDS; saveLocalFallback(); }
-    initiateCallWithUser(rnd.id, 'match');
+    initiateCallWithUser(String(rnd.id), 'match', rnd);
   }, 2200);
 }
 
